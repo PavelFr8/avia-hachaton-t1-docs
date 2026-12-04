@@ -1,0 +1,112 @@
+prefixes:
+  period_upper: 'не\s+реже\s+(?:(?:одного|один|1)\s+)?раз(?:а)?\s+в|at\s+least\s+once\s+every'
+  period_exact: 'кажд(?:ые|ый|ое|ую)\b|с\s+периодичностью\b|(?:every|each)\b'
+  upper: 'не\s+(?:более|выше|больше|превышает)\b|не\s+долж(?:ен|на|но|ны)\s+превышать\b|at\s+most\b|(?:shall\s+)?not\s+(?:exceed|more\s+than)\b|<=|≤'
+  lower: 'не\s+(?:менее|ниже|меньше)\b|at\s+least\b|not\s+less\s+than\b|>=|≥|от\b'
+  strict_upper: 'менее\b|ниже\b|less\s+than\b|<|до\b'
+  strict_lower: 'более\b|выше\b|greater\s+than\b|>'
+  exact: 'ровно\b|exactly\b'
+attribute_limits:
+  qty_min_allowed: 'минимально\s+допустим(?:ая|ый|ое|ые)\b[^.!?;\n]{0,80}(?:[—–:]|\bсоставляет)\s*$'
+  qty_max_allowed: 'максимально\s+допустим(?:ая|ый|ое|ые)\b[^.!?;\n]{0,80}(?:[—–:]|\bсоставляет)\s*$'
+protected:
+  - '(?<!\d)(?:\d{1,2}[./]\d{1,2}[./]\d{4}|\d{4}-\d{2}-\d{2})(?!\d)'
+  - '\b(?:п\.|ч\.|раздел|clause\b)\s*\d+(?:\.\d+)*'
+  - '\bГОСТ\s*(?:Р\s+)?\d+(?:[.-]\d+)*'
+  - '\b[A-ZА-ЯЁ]{2,}[-‐‑−]\d+[A-ZА-ЯЁ0-9-]*\b'
+units:
+  - symbol: мм
+    dimension: length
+    base_unit: mm
+    aliases: [мм, миллиметр, миллиметра, миллиметров, mm]
+  - symbol: см
+    dimension: length
+    base_unit: mm
+    scale: 10
+    aliases: [см, сантиметр, сантиметра, сантиметров, cm]
+  - symbol: м
+    dimension: length
+    base_unit: mm
+    scale: 1000
+    aliases: [м, метр, метра, метров, m]
+  - symbol: дюйм
+    dimension: length
+    base_unit: mm
+    scale: '25.4'
+    aliases: [дюйм, дюйма, дюймов, inch, inches, in]
+  - symbol: кг
+    dimension: mass
+    base_unit: kg
+    aliases: [кг, килограмм, килограмма, килограммов, kg]
+  - symbol: г
+    dimension: mass
+    base_unit: kg
+    scale: '1/1000'
+    aliases: [г, грамм, грамма, граммов, g]
+  - symbol: фунт
+    dimension: mass
+    base_unit: kg
+    scale: '0.45359237'
+    aliases: [фунт, фунта, фунтов, lb, lbs, pound, pounds]
+  - symbol: Па
+    dimension: pressure
+    base_unit: Pa
+    aliases: [Па, Pa]
+  - symbol: кПа
+    dimension: pressure
+    base_unit: Pa
+    scale: 1000
+    aliases: [кПа, kPa]
+  - symbol: МПа
+    dimension: pressure
+    base_unit: Pa
+    scale: 1000000
+    aliases: [МПа, MPa]
+  - symbol: бар
+    dimension: pressure
+    base_unit: Pa
+    scale: 100000
+    aliases: [бар, бара, bar]
+  - symbol: °C
+    dimension: temperature
+    base_unit: '°C'
+    aliases: ['°C', '° C', '°С', '° С']
+  - symbol: Н·м
+    dimension: torque
+    base_unit: 'N*m'
+    aliases: [Н·м, 'Н * м', 'Н*м', N·m, 'N*m', Nm]
+  - symbol: месяц
+    dimension: calendar_time
+    base_unit: month
+    aliases: [мес., мес, месяц, месяца, месяцев, month, months]
+  - symbol: год
+    dimension: calendar_time
+    base_unit: month
+    scale: 12
+    aliases: [год, года, лет, year, years]
+  - symbol: день
+    dimension: calendar_time
+    base_unit: day
+    aliases: [дн., дн, день, дня, дней, сутки, суток, сут., сут, day, days]
+  - symbol: час
+    dimension: calendar_time
+    base_unit: day
+    scale: '1/24'
+    aliases: [ч., ч, час, часа, часов, h, hr, hrs, hour, hours]
+  - symbol: лётный час
+    dimension: flight_hours
+    base_unit: FH
+    aliases: [лётный час, лётных часа, лётных часов, летный час, летных часа, летных часов, flight hour, flight hours, FH]
+  - symbol: цикл
+    dimension: flight_cycles
+    base_unit: FC
+    aliases: [лётный цикл, лётных цикла, лётных циклов, летный цикл, летных цикла, летных циклов, flight cycle, flight cycles, FC]
+  - symbol: посадка
+    dimension: landings
+    base_unit: landing
+    aliases: [посадка, посадки, посадок, landing, landings]
+  - symbol: '%'
+    dimension: ratio
+    base_unit: '1'
+    scale: '1/100'
+    aliases: ['%', процент, процента, процентов, percent]
