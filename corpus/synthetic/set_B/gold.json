@@ -1,0 +1,9 @@
+[
+  {"scenario": "B01", "verdict": "conflict", "subtype": "limits_differ", "type": "numeric", "severity": "high", "claims": [{"file": "b1_normy_shassi.txt", "clause": "3.1"}, {"file": "b4_reglament_bazy.txt", "clause": "2.1"}], "rule": "hierarchy", "winner": "b1_normy_shassi.txt"},
+  {"scenario": "B02", "verdict": "compatible", "subtype": "equal_after_conversion", "type": "units", "severity": null, "claims": [{"file": "b1_normy_shassi.txt", "clause": "3.2"}, {"file": "b5_reglament_ceha.txt", "clause": "1.2"}], "rule": null, "winner": null},
+  {"scenario": "B03", "verdict": "version", "subtype": "edition_change", "type": "reference", "severity": null, "claims": [{"file": "b3_sto_reduktor_red2.txt", "clause": "3.1"}, {"file": "b2_sto_reduktor_red3.txt", "clause": "3.1"}], "rule": "active_edition", "winner": "b2_sto_reduktor_red3.txt"},
+  {"scenario": "B04", "verdict": "compatible", "subtype": "disjoint_scope", "type": "numeric", "severity": null, "claims": [{"file": "b1_normy_shassi.txt", "clause": "3.3"}, {"file": "b4_reglament_bazy.txt", "clause": "2.2"}], "rule": null, "winner": null},
+  {"scenario": "B05", "verdict": "conflict", "subtype": "modality_clash", "type": "modality", "severity": "high", "claims": [{"file": "b1_normy_shassi.txt", "clause": "3.4"}, {"file": "b5_reglament_ceha.txt", "clause": "2.1"}], "rule": "hierarchy", "winner": "b1_normy_shassi.txt"},
+  {"scenario": "B06", "verdict": "conflict", "subtype": "incompatible", "type": "numeric", "severity": "high", "claims": [{"file": "b4_reglament_bazy.txt", "clause": "2.3"}, {"file": "b5_reglament_ceha.txt", "clause": "2.2"}], "rule": "expert", "winner": null},
+  {"scenario": "B07", "verdict": "insufficient_data", "subtype": "incomparable_basis", "type": "dates", "severity": null, "claims": [{"file": "b4_reglament_bazy.txt", "clause": "2.4"}, {"file": "b5_reglament_ceha.txt", "clause": "2.3"}], "rule": null, "winner": null}
+]
