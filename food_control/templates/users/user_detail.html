@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block title %}Мой профиль{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+
+    <div class="col-lg-8">
+
+      <h2 class="text-center mb-4">
+        Профиль
+      </h2>
+
+      <div class="card shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+
+          <div class="d-flex align-items-center mb-4">
+            <div class="rounded-circle bg-secondary-subtle d-flex align-items-center justify-content-center me-3"
+                 style="width: 64px; height: 64px; font-size: 28px;">
+              👤
+            </div>
+
+            <div>
+              <h5 class="mb-1">
+                {{ detail_user.last_name }} {{ detail_user.first_name }}
+                {% if detail_user.patronymic %}
+                  {{ detail_user.patronymic }}
+                {% endif %}
+              </h5>
+
+              <div class="text-muted small">
+                {{ detail_user.email }}
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-3">
+
+            <div class="col-md-6">
+              <div class="text-muted small">Дата регистрации</div>
+              <div>{{ detail_user.date_joined|date:"d.m.Y" }}</div>
+            </div>
+
+            <div class="col-md-6">
+              <div class="text-muted small">Класс</div>
+              <div>
+                {% if detail_user.school_class %}
+                  {{ detail_user.get_school_class_display }}
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <div class="text-muted small">Должность</div>
+              <div>
+                {% if detail_user.role %}
+                {% if detail_user.role.name == "student" %}
+                  Ученик
+                {% endif %}
+                {% if detail_user.role.name == "cook" %}
+                  Повар
+                {% endif %}
+                {% if detail_user.role.name == "admin" %}
+                  Администратор
+                {% endif %}
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <div class="text-muted small">Дата рождения</div>
+              <div>
+                {% if detail_user.birthday %}
+                  {{ detail_user.birthday|date:"d.m.Y" }}
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="col-12">
+              <div class="text-muted small">Пищевые предпочтения</div>
+              <div>
+                {% if detail_user.food_features.exists %}
+                  {% for feature in detail_user.food_features.all %}
+                    <span class="badge bg-success-subtle text-success-emphasis me-1">
+                      {{ feature }}
+                    </span>
+                  {% endfor %}
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <div class="card shadow-sm rounded-4">
+        <div class="card-body p-4">
+
+          <div class="text-muted small mb-3">
+            Выдача питания
+          </div>
+
+          <div class="d-grid gap-2 d-md-flex">
+
+            {# ===== Завтрак ===== #}
+            <form method="post"
+                  action="{% url 'meals:consume_meal' detail_user.id 'breakfast' %}">
+              {% csrf_token %}
+              <button type="submit"
+                      class="btn btn-outline-primary"
+                      {% if not has_food_access or 'breakfast' in meals_today %}
+                        disabled
+                      {% endif %}>
+                🍳 Завтрак
+              </button>
+            </form>
+
+            {# ===== Обед ===== #}
+            <form method="post"
+                  action="{% url 'meals:consume_meal' detail_user.id 'lunch' %}">
+              {% csrf_token %}
+              <button type="submit"
+                      class="btn btn-outline-success"
+                      {% if not has_food_access or 'lunch' in meals_today %}
+                        disabled
+                      {% endif %}>
+                🍲 Обед
+              </button>
+            </form>
+
+          </div>
+
+          {% if not has_food_access %}
+            <div class="text-danger small mt-3">
+              Нет активного абонемента или закончились приёмы пищи
+            </div>
+          {% endif %}
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

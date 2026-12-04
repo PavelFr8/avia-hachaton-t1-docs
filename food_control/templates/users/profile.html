@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Мой профиль{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/food-features.css' %}">
+<script src="{% static 'js/foodFeature.js' %}"></script>
+<div class="container py-5">
+  <div class="row justify-content-center">
+
+    <div class="col-lg-8">
+
+      <h2 class="text-center mb-4">
+        Мой профиль
+      </h2>
+
+      <div class="card shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+
+          <div class="d-flex align-items-center mb-4">
+            <div class="rounded-circle bg-secondary-subtle d-flex align-items-center justify-content-center me-3"
+                 style="width: 64px; height: 64px; font-size: 28px;">
+              👤
+            </div>
+
+            <div>
+              <h5 class="mb-1">
+                {{ user.last_name }} {{ user.first_name }}
+                {% if user.patronymic %}
+                  {{ user.patronymic }}
+                {% endif %}
+              </h5>
+
+              <div class="text-muted small">
+                {{ user.email }}
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-3">
+
+            <div class="col-md-6">
+              <div class="text-muted small">Дата регистрации</div>
+              <div>{{ user.date_joined|date:"d.m.Y" }}</div>
+            </div>
+
+            <div class="col-md-6">
+              <div class="text-muted small">Класс</div>
+              <div>
+                {% if user.school_class %}
+                  {{ user.get_school_class_display }}
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <div class="text-muted small">Дата рождения</div>
+              <div>
+                {% if user.birthday %}
+                  {{ user.birthday|date:"d.m.Y" }}
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </div>
+            </div>
+            
+            {% if user.role.name == "student" %}
+
+              <div class="col-12">
+                <div class="text-muted small mb-1">Пищевые предпочтения</div>
+
+                {% if user.food_features.exists %}
+                  {% for feature in user.food_features.all %}
+                    <span class="badge bg-success-subtle text-success-emphasis me-1 mb-1">
+                      {{ feature }}
+                    </span>
+                  {% endfor %}
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endif %}
+              </div>
+              <hr class="my-4">
+
+              <button
+                class="btn btn-outline-success btn-sm"
+                type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#foodFeaturesForm"
+              >
+                ✏️ Редактировать пищевые предпочтения
+              </button>
+              <div class="collapse mt-3" id="foodFeaturesForm">
+                <form method="post">
+                  {% csrf_token %}
+
+                  <div class="mb-2">
+                    <div class="text-muted small mb-1">Выбрано</div>
+                    <div id="selected-features" class="d-flex flex-wrap gap-2"></div>
+                  </div>
+
+                  <div class="mt-3">
+                    <div class="text-muted small mb-1">Можно добавить</div>
+                    <div id="available-features" class="d-flex flex-wrap gap-2"></div>
+                  </div>
+
+                  <!-- отсюда js всё раскидывает (Пашок) -->
+                  <div id="all-features" class="d-none">
+                    {% for checkbox in form.food_features %}
+                      <label class="food-chip">
+                        {{ checkbox.tag }}
+                        {{ checkbox.choice_label }}
+                      </label>
+                    {% endfor %}
+                  </div>
+
+                  <div class="mt-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-success btn-sm">
+                      Сохранить
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-outline-secondary btn-sm"
+                      data-bs-toggle="collapse"
+                      data-bs-target="#foodFeaturesForm"
+                    >
+                      Отмена
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+            <hr class="my-4">
+
+            <div>
+              <div class="text-muted small">Доступ к питанию</div>
+
+              {% if user.food_access and user.food_access.is_active %}
+                <strong>
+                  Осталось приёмов пищи: {{ user.food_access.meals_left }}
+                </strong>
+              {% else %}
+                <span class="text-muted">Нет активного доступа</span>
+              {% endif %}
+            </div>
+
+            <a href="{% url 'payments:payment' %}" class="btn btn-success btn-sm mt-2">
+              🍽 Оплатить питание
+            </a>
+            </div>
+          </div>
+        </div>
+      {% endif %}
+      <div class="card shadow-sm rounded-4">
+        <div class="card-body p-4">
+
+          <div class="d-grid gap-2 d-md-flex justify-content-md-between">
+
+            <a href="{% url 'users:password_change' %}"
+               class="btn btn-outline-success">
+              Сменить пароль
+            </a>
+
+            <form action="{% url 'users:logout' %}" method="post">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-danger">
+                Выйти
+              </button>
+            </form>
+
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
