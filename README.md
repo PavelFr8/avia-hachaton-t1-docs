@@ -152,13 +152,6 @@ python3 manage.py test
 python3 manage.py createsuperuser
 ```
 
-git init
-git add .
-git commit -m "first commit"
-git branch -M features/template
-git remote add origin https://github.com/PavelFr8/avia-hachaton-t1-docs
-git push -u origin main
-
 ### Запуск сервера
 
 ```bash
