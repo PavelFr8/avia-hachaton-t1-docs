@@ -2,7 +2,9 @@
 import adminMetricsSample from '@contracts/admin-metrics.sample.json'
 import documentsSample from '@contracts/documents.sample.json'
 import findingsSample from '@contracts/findings.sample.json'
-import type { AdminMetrics, AnalysisRun, Document, Finding } from './types'
+import { reviewPair } from './reviewPair'
+import { reviewFinding, reviewRun } from './reviewDemo'
+import type { AdminMetrics, AnalysisRun, Decision, DecisionIn, Document, DocumentText, Finding } from './types'
 
 export const mockDocuments = documentsSample as unknown as Document[]
 export const mockFindings = findingsSample as unknown as Finding[]
@@ -21,4 +23,52 @@ export const mockRun: AnalysisRun = {
   findings_by_verdict: { conflict: 8, compatible: 3, version: 2, insufficient_data: 2 },
   llm_invariance: true,
   error: null,
+}
+
+export const demoRuns = [reviewRun, mockRun]
+export const demoDocuments = [...reviewPair.map(({ document }) => document), ...mockDocuments]
+
+const setATexts = import.meta.glob<string>('../../../corpus/synthetic/set_A/*.txt', {
+  import: 'default', query: '?raw',
+})
+
+export async function demoText(docId: string): Promise<DocumentText> {
+  const local = reviewPair.find(({ document }) => document.doc_id === docId)
+  if (local) return local.text
+  const document = mockDocuments.find((item) => item.doc_id === docId)
+  const read = document && setATexts[`../../../corpus/synthetic/set_A/${document.file_name}`]
+  if (!read) throw new Error('В примере отсутствует текст документа')
+  return { doc_id: docId, source_text: await read(), clauses: [] }
+}
+
+function demoFindings(runId: string) {
+  if (runId === reviewRun.run_id) return [reviewFinding]
+  if (runId === mockRun.run_id) return mockFindings
+  throw new Error('Запуск не найден')
+}
+
+function decisionKey(runId: string, findingId: string) {
+  return `sbornik.mock.decision.v1.${runId}.${findingId}`
+}
+
+export function demoFindingsWithDecisions(runId: string): Finding[] {
+  return demoFindings(runId).map((finding) => {
+    const saved = localStorage.getItem(decisionKey(runId, finding.finding_id))
+    return saved ? { ...finding, decision: JSON.parse(saved) as Decision } : finding
+  })
+}
+
+export function saveDemoDecision(runId: string, findingId: string, body: DecisionIn): Decision {
+  const finding = demoFindings(runId).find((item) => item.finding_id === findingId)
+  if (!finding) throw new Error('Расхождение не найдено')
+  const decision: Decision = {
+    ...body,
+    decision_id: findingId.replace('FND-', 'DEC-'),
+    run_id: runId,
+    finding_id: findingId,
+    original_text: finding.proposal?.text ?? null,
+    at: new Date().toISOString(),
+  }
+  localStorage.setItem(decisionKey(runId, findingId), JSON.stringify(decision))
+  return decision
 }

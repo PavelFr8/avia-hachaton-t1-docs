@@ -1,5 +1,5 @@
 // Клиент API (docs/contract.md, раздел 5). В режиме моков — данные из contracts/.
-import { mockAdminMetrics, mockDocuments, mockFindings, mockRun } from './mocks'
+import { demoDocuments, demoFindingsWithDecisions, demoRuns, demoText, mockAdminMetrics, saveDemoDecision } from './mocks'
 import type {
   AdminMetrics,
   AnalysisRequest,
@@ -7,6 +7,7 @@ import type {
   Decision,
   DecisionIn,
   Document,
+  DocumentText,
   Finding,
   FindingFilters,
   Health,
@@ -49,38 +50,47 @@ export const api = {
       : request('/health'),
 
   listDocuments: (): Promise<Document[]> =>
-    useMocks ? Promise.resolve(mockDocuments) : request('/documents'),
+    useMocks ? Promise.resolve(demoDocuments) : request('/documents'),
+
+  getDocumentText: (docId: string): Promise<DocumentText> =>
+    useMocks ? demoText(docId) : request(`/documents/${docId}/text`),
 
   uploadDocuments: (files: File[]): Promise<Document[]> => {
+    if (useMocks) return Promise.reject(new Error('Загрузка доступна при подключении к API'))
     const form = new FormData()
     files.forEach((file) => form.append('files', file))
     return request('/documents', { method: 'POST', body: form })
   },
 
   deleteDocument: async (docId: string): Promise<void> => {
+    if (useMocks) throw new Error('Документы демонстрационного набора доступны для просмотра')
     const response = await fetch(`/api/documents/${docId}`, { method: 'DELETE' })
     if (!response.ok) throw new Error(`${response.status} ${response.statusText}`)
   },
 
   startAnalysis: (body: AnalysisRequest): Promise<AnalysisRun> =>
-    useMocks ? Promise.resolve(mockRun) : request('/analyses', jsonBody(body)),
+    useMocks ? Promise.resolve(demoRuns[0]) : request('/analyses', jsonBody(body)),
 
   listAnalyses: (): Promise<AnalysisRun[]> =>
-    useMocks ? Promise.resolve([mockRun]) : request('/analyses'),
+    useMocks ? Promise.resolve(demoRuns) : request('/analyses'),
 
-  getAnalysis: (runId: string): Promise<AnalysisRun> =>
-    useMocks ? Promise.resolve(mockRun) : request(`/analyses/${runId}`),
+  getAnalysis: async (runId: string): Promise<AnalysisRun> => {
+    if (!useMocks) return request(`/analyses/${runId}`)
+    const run = demoRuns.find((item) => item.run_id === runId)
+    if (!run) throw new Error('Запуск не найден')
+    return run
+  },
 
   listFindings: (runId: string, filters: FindingFilters = {}): Promise<Finding[]> => {
-    if (useMocks) return Promise.resolve(filterFindings(mockFindings, filters))
+    if (useMocks) return Promise.resolve(filterFindings(demoFindingsWithDecisions(runId), filters))
     const query = new URLSearchParams(
       Object.entries(filters).filter(([, value]) => Boolean(value)) as [string, string][],
     )
     return request(`/analyses/${runId}/findings?${query}`)
   },
 
-  decide: (runId: string, findingId: string, body: DecisionIn): Promise<Decision> =>
-    request(`/analyses/${runId}/findings/${findingId}/decisions`, jsonBody(body)),
+  decide: async (runId: string, findingId: string, body: DecisionIn): Promise<Decision> =>
+    useMocks ? saveDemoDecision(runId, findingId, body) : request(`/analyses/${runId}/findings/${findingId}/decisions`, jsonBody(body)),
 
   exportUrl: (runId: string): string => `/api/analyses/${runId}/export?format=json`,
 

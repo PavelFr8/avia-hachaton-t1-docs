@@ -25,10 +25,11 @@ export function FindingList({ findings, documents = {}, selectedId, onSelect }: 
               <span className="badge" data-verdict={finding.verdict}>
                 {VERDICT_LABELS[finding.verdict]}
               </span>
-              <span>{TYPE_LABELS[finding.type]}</span>
+              <span className="finding-list__type">{TYPE_LABELS[finding.type]}</span>
               {finding.severity && <span>· {SEVERITY_LABELS[finding.severity]}</span>}
               <span className="finding-list__id">{finding.finding_id}</span>
             </span>
+            <strong className="finding-list__title">{finding.claim_a.attribute ?? finding.claim_a.entity ?? finding.claim_a.span.clause_label}</strong>
             <span className="finding-list__quote">
               {fileName(finding.claim_a.doc_id)}, {finding.claim_a.span.clause_label}: «
               {finding.claim_a.span.quote}»

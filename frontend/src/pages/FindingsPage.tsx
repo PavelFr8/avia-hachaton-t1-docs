@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router-dom'
-import { api } from '../api/client'
+import { Link, useSearchParams } from 'react-router-dom'
+import { api, useMocks } from '../api/client'
 import { RUN_STATUS_LABELS, SEVERITY_LABELS, TYPE_LABELS, VERDICT_LABELS } from '../api/labels'
 import type { AnalysisRun, Document, FindingFilters } from '../api/types'
 import { FindingCard } from '../components/FindingCard'
@@ -70,8 +70,16 @@ export function FindingsPage() {
     setParams(next)
   }
 
-  if (runs.isLoading) return <p>Загрузка…</p>
-  if (!runId) return <p>Анализ ещё не запускали. Загрузите документы на вкладке «Документы».</p>
+  const error = runs.error ?? run.error ?? documents.error ?? findings.error
+  if (error) return <p role="alert">Не удалось загрузить данные. {error.message}</p>
+  if (runs.isLoading) return <p role="status">Загружаем результаты…</p>
+  if (!runId) return (
+    <section className="review-empty">
+      <h1>Проверка документов</h1>
+      <p>Загрузите документы и запустите первый анализ.</p>
+      <Link className="button" to="/documents">Загрузить документы</Link>
+    </section>
+  )
 
   const documentsById: Record<string, Document> = Object.fromEntries(
     (documents.data ?? []).map((document) => [document.doc_id, document]),
@@ -82,56 +90,69 @@ export function FindingsPage() {
 
   return (
     <section className="findings">
-      <header className="page-header">
+      <header className="page-header review-header">
         <div>
-          <h1>Находки</h1>
-          <p className="muted">
-            {runId} · {status ? RUN_STATUS_LABELS[status] : '…'}
-            {run.data && ` · документов: ${run.data.doc_ids.length}`}
-            {findings.data && ` · находок: ${findings.data.length}`}
+          <h1>Проверка документов</h1>
+          <p className="review-context">
+            {run.data && <span>Документов в анализе: {run.data.doc_ids.length}</span>}
+            {status && <span className="run-status">{RUN_STATUS_LABELS[status]}</span>}
           </p>
         </div>
-        {status === 'done' && (
-          <a className="button secondary" href={api.exportUrl(runId)} download>
-            Экспорт JSON
-          </a>
-        )}
+        <div className="run-tools">
+          {(runs.data?.length ?? 0) > 1 ? (
+            <label className="run-picker">Запуск
+              <select value={runId} onChange={(e) => setParam('run', e.target.value)}>
+                {runs.data?.map((item) => <option key={item.run_id}>{item.run_id}</option>)}
+              </select>
+            </label>
+          ) : <span className="mono">{runId}</span>}
+          {status === 'done' && !useMocks && (
+            <a className="button secondary" href={api.exportUrl(runId)} download>Скачать JSON</a>
+          )}
+        </div>
       </header>
-      {status === 'failed' && <p role="alert">Анализ упал: {run.data?.error}</p>}
-      {status && status !== 'done' && status !== 'failed' && (
-        <p role="status">Идёт анализ, этап: {run.data?.stage ?? '…'}</p>
+      {status === 'failed' && <p role="alert">Ошибка анализа. {run.data?.error}</p>}
+      {(!status || !['done', 'failed'].includes(status)) && (
+        <p role="status">Идёт анализ{run.data?.stage && ` · ${run.data.stage}`}</p>
       )}
-
-      <div className="filters">
-        <Select
-          label="Вердикт"
-          value={filters.verdict}
-          options={VERDICT_LABELS}
-          onChange={(value) => setParam('verdict', value)}
-        />
-        <Select
-          label="Тип"
-          value={filters.type}
-          options={TYPE_LABELS}
-          onChange={(value) => setParam('type', value)}
-        />
-        <Select
-          label="Критичность"
-          value={filters.severity ?? undefined}
-          options={SEVERITY_LABELS}
-          onChange={(value) => setParam('severity', value)}
-        />
-      </div>
 
       {status === 'done' && (
         <div className="findings__layout">
-          <FindingList
-            findings={list}
-            documents={documentsById}
-            selectedId={selected?.finding_id}
-            onSelect={(findingId) => setParam('finding', findingId)}
-          />
-          {selected && <FindingCard finding={selected} documents={documentsById} />}
+          <aside className="review-queue" aria-label="Список находок">
+            <div className="queue-heading"><h2>Находки</h2>{findings.data && <span>{list.length}</span>}</div>
+            <details className="queue-filters">
+              <summary>Фильтры{Object.values(filters).some(Boolean) ? ' · включены' : ''}</summary>
+              <div className="filters">
+                <Select
+                  label="Вердикт"
+                  value={filters.verdict}
+                  options={VERDICT_LABELS}
+                  onChange={(value) => setParam('verdict', value)}
+                />
+                <Select
+                  label="Тип"
+                  value={filters.type}
+                  options={TYPE_LABELS}
+                  onChange={(value) => setParam('type', value)}
+                />
+                <Select
+                  label="Критичность"
+                  value={filters.severity ?? undefined}
+                  options={SEVERITY_LABELS}
+                  onChange={(value) => setParam('severity', value)}
+                />
+              </div>
+            </details>
+            {findings.isLoading ? <p role="status">Загружаем находки…</p> : (
+              <FindingList
+                findings={list}
+                documents={documentsById}
+                selectedId={selected?.finding_id}
+                onSelect={(findingId) => setParam('finding', findingId)}
+              />
+            )}
+          </aside>
+          {selected && <FindingCard key={runId + selected.finding_id} finding={selected} documents={documentsById} />}
         </div>
       )}
     </section>

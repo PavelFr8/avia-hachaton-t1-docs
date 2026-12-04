@@ -7,15 +7,16 @@ import { FindingsPage } from './pages/FindingsPage'
 export function App() {
   return (
     <>
-      <nav className="nav">
+      <nav className="nav" aria-label="Основная навигация">
+        <NavLink className="wordmark" to="/"><i aria-hidden="true" />Сборщик правок</NavLink>
         <NavLink to="/documents">Документы</NavLink>
-        <NavLink to="/findings">Находки</NavLink>
-        <NavLink to="/admin">Админка</NavLink>
-        {useMocks && <span>моковые данные</span>}
+        <NavLink to="/findings">Проверка</NavLink>
+        <NavLink to="/admin">Метрики</NavLink>
+        {useMocks && <span className="mode-label">Деморежим</span>}
       </nav>
       <main>
         <Routes>
-          <Route path="/" element={<Navigate to="/findings" replace />} />
+          <Route path="/" element={<Navigate to={useMocks ? "/findings" : "/documents"} replace />} />
           <Route path="/documents" element={<DocumentsPage />} />
           <Route path="/findings" element={<FindingsPage />} />
           <Route path="/admin" element={<AdminPage />} />
