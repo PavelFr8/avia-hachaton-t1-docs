@@ -9,6 +9,7 @@ import type {
   Document,
   Finding,
   FindingFilters,
+  Health,
 } from './types'
 
 export const useMocks = import.meta.env.VITE_USE_MOCKS === 'true'
@@ -42,6 +43,11 @@ export function filterFindings(findings: Finding[], filters: FindingFilters): Fi
 }
 
 export const api = {
+  getHealth: (): Promise<Health> =>
+    useMocks
+      ? Promise.resolve({ status: 'ok', contract_version: '1.0', llm_mode: 'off' })
+      : request('/health'),
+
   listDocuments: (): Promise<Document[]> =>
     useMocks ? Promise.resolve(mockDocuments) : request('/documents'),
 
@@ -49,6 +55,11 @@ export const api = {
     const form = new FormData()
     files.forEach((file) => form.append('files', file))
     return request('/documents', { method: 'POST', body: form })
+  },
+
+  deleteDocument: async (docId: string): Promise<void> => {
+    const response = await fetch(`/api/documents/${docId}`, { method: 'DELETE' })
+    if (!response.ok) throw new Error(`${response.status} ${response.statusText}`)
   },
 
   startAnalysis: (body: AnalysisRequest): Promise<AnalysisRun> =>
@@ -70,6 +81,8 @@ export const api = {
 
   decide: (runId: string, findingId: string, body: DecisionIn): Promise<Decision> =>
     request(`/analyses/${runId}/findings/${findingId}/decisions`, jsonBody(body)),
+
+  exportUrl: (runId: string): string => `/api/analyses/${runId}/export?format=json`,
 
   getAdminMetrics: (): Promise<AdminMetrics> =>
     useMocks ? Promise.resolve(mockAdminMetrics) : request('/admin/metrics'),

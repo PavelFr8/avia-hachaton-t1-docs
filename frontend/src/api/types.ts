@@ -14,6 +14,8 @@ export type AnalysisRequest = Schemas['AnalysisRequest']
 export type AdminMetrics = Schemas['AdminMetrics']
 export type DocumentText = Schemas['DocumentText']
 export type Verdict = Schemas['Verdict']
+export type Health = Schemas['Health']
+export type TraceStep = Schemas['TraceStep']
 export type FindingFilters = Partial<
   Pick<Finding, 'verdict' | 'type' | 'severity'> & { doc_id: string }
 >
