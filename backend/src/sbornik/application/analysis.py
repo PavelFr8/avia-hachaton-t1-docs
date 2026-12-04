@@ -1,0 +1,210 @@
+"""Запуск анализа: оркестрация зон и телеметрия. Владелец — Максим."""
+
+from collections import Counter
+from collections.abc import Callable
+import logging
+import time
+
+from sbornik.application.clock import Clock
+from sbornik.application.config import RulesConfig
+from sbornik.domain.analysis import analyze, explain
+from sbornik.domain.enums import LlmMode, RunStatus, Stage
+from sbornik.domain.extraction import extract_claims, Lexicons
+from sbornik.domain.models import (
+    AnalysisRequest,
+    AnalysisRun,
+    AnalysisSettings,
+    Claim,
+    Finding,
+    ParsedDocument,
+    RunCounts,
+    StageRecord,
+)
+from sbornik.domain.ports import LLMGateway, Repository, TelemetrySink
+
+logger = logging.getLogger(__name__)
+
+GatewayFactory = Callable[[LlmMode], LLMGateway | None]
+
+
+class UnknownDocumentError(LookupError):
+    """В запросе есть doc_id, которого нет в хранилище."""
+
+
+class AnalysisService:
+    def __init__(
+        self,
+        repository: Repository,
+        telemetry: TelemetrySink,
+        lexicons: Lexicons,
+        rules: RulesConfig,
+        gateway_factory: GatewayFactory,
+        clock: Clock,
+    ) -> None:
+        self.repository = repository
+        self.telemetry = telemetry
+        self.lexicons = lexicons
+        self.rules = rules
+        self.gateway_factory = gateway_factory
+        self.clock = clock
+        self._claims_cache: dict[str, list[Claim]] = {}
+
+    def start(self, request: AnalysisRequest) -> AnalysisRun:
+        """Создаёт запуск в статусе queued. Считает его execute()."""
+        doc_ids = request.doc_ids
+        if doc_ids is None:
+            doc_ids = [d.doc_id for d in self.repository.list_documents()]
+        missing = [
+            doc_id
+            for doc_id in doc_ids
+            if self.repository.get_document(doc_id) is None
+        ]
+        if missing:
+            raise UnknownDocumentError(", ".join(missing))
+        now = self.clock.now()
+        run = AnalysisRun(
+            run_id=self.repository.next_run_id(),
+            status=RunStatus.QUEUED,
+            created_at=now,
+            analysis_date=request.analysis_date or now.date(),
+            llm_mode=request.llm_mode,
+            doc_ids=doc_ids,
+        )
+        self.repository.save_run(run)
+        return run
+
+    def execute(self, run_id: str) -> AnalysisRun:
+        run = self.repository.get_run(run_id)
+        if run is None:
+            raise LookupError(run_id)
+        try:
+            run = self._execute(run)
+        except Exception as error:
+            logger.exception("Анализ %s упал", run_id)
+            run = run.model_copy(
+                update={
+                    "status": RunStatus.FAILED,
+                    "finished_at": self.clock.now(),
+                    "stage": None,
+                    "error": str(error),
+                }
+            )
+        self.repository.save_run(run)
+        return run
+
+    def _execute(self, run: AnalysisRun) -> AnalysisRun:
+        run = self._set_stage(run, Stage.EXTRACT)
+        parsed_documents = [
+            self.repository.get_parsed(doc_id) for doc_id in run.doc_ids
+        ]
+        parsed_documents = [p for p in parsed_documents if p is not None]
+        gateway = self.gateway_factory(run.llm_mode)
+        claims = self._timed(
+            run,
+            Stage.EXTRACT,
+            lambda: self._extract(parsed_documents, gateway),
+            items_in=len(parsed_documents),
+        )
+        documents = [p.document for p in parsed_documents]
+        settings = AnalysisSettings(
+            run_id=run.run_id,
+            analysis_date=run.analysis_date,
+            llm_mode=run.llm_mode,
+            limits_differ_is_conflict=self.rules.limits_differ_is_conflict,
+            newer_wins_same_level=self.rules.newer_wins_same_level,
+        )
+        run = self._set_stage(run, Stage.CHECK)
+        findings = self._timed(
+            run,
+            Stage.CHECK,
+            lambda: analyze(documents, claims, settings, gateway),
+            items_in=len(claims),
+        )
+        llm_invariance = None
+        if gateway is not None:
+            baseline = analyze(documents, claims, settings, None)
+            llm_invariance = invariance_key(findings) == invariance_key(
+                baseline
+            )
+        run = self._set_stage(run, Stage.EXPLAIN)
+        findings = self._timed(
+            run,
+            Stage.EXPLAIN,
+            lambda: explain(findings, documents, gateway),
+            items_in=len(findings),
+        )
+        self.repository.save_findings(run.run_id, findings)
+        return run.model_copy(
+            update={
+                "status": RunStatus.DONE,
+                "finished_at": self.clock.now(),
+                "stage": None,
+                "counts": RunCounts(
+                    documents=len(documents),
+                    blocks=sum(len(p.blocks) for p in parsed_documents),
+                    claims=len(claims),
+                    claims_llm_assist=sum(
+                        1
+                        for c in claims
+                        if c.extraction_method == "llm-assist"
+                    ),
+                    findings=len(findings),
+                ),
+                "findings_by_verdict": dict(
+                    Counter(f.verdict for f in findings)
+                ),
+                "llm_invariance": llm_invariance,
+            }
+        )
+
+    def _extract(
+        self,
+        parsed_documents: list[ParsedDocument],
+        gateway: LLMGateway | None,
+    ) -> list[Claim]:
+        claims = []
+        for parsed in parsed_documents:
+            sha256 = parsed.document.sha256
+            if sha256 not in self._claims_cache:
+                self._claims_cache[sha256] = extract_claims(
+                    parsed, self.lexicons, gateway
+                )
+            claims.extend(self._claims_cache[sha256])
+        return claims
+
+    def _set_stage(self, run: AnalysisRun, stage: Stage) -> AnalysisRun:
+        run = run.model_copy(
+            update={"status": RunStatus.RUNNING, "stage": stage}
+        )
+        self.repository.save_run(run)
+        return run
+
+    def _timed(self, run, stage, action, items_in):
+        started_at = self.clock.now()
+        started = time.perf_counter()
+        result = action()
+        self.telemetry.record_stage(
+            StageRecord(
+                run_id=run.run_id,
+                stage=stage,
+                started_at=started_at,
+                duration_ms=round((time.perf_counter() - started) * 1000),
+                items_in=items_in,
+                items_out=len(result),
+            )
+        )
+        return result
+
+
+def invariance_key(findings: list[Finding]) -> list[tuple]:
+    """Что обязано совпасть при прогоне с LLM и без (contract.md, §4)."""
+    return sorted(
+        (
+            f.claim_a.claim_id,
+            f.claim_b.claim_id,
+            f.verdict.value,
+            f.resolution.rule.value if f.resolution.rule else "",
+            f.resolution.winner_doc_id or "",
+        )
+        for f in findings
+    )

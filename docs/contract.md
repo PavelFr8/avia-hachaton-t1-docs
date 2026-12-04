@@ -1,6 +1,6 @@
 # Контракт: данные, функции модулей, API
 
-Версия контракта **1.0** (`CONTRACT_VERSION` в `backend/src/sbornik/domain/models.py`).
+Версия контракта **1.0** (`CONTRACT_VERSION` в `backend/src/sbornik/domain/models.py`). Код моделей — `domain/models.py`, перечислений — `domain/enums.py`, интерфейсов — `domain/ports.py`. Это уже реализовано в ветке `dev`, и при расхождении текста с кодом правьте оба в одном PR.
 
 Этот файл — **источник правды** для всех, кто пишет код: людей и агентов. Если код, архитектура или моки расходятся с этим файлом, главнее он. Порядок изменения контракта описан в [development.md](development.md#3-контракт-сначала).
 
@@ -277,6 +277,7 @@ class DecisionIn(BaseModel):
 
 class Decision(DecisionIn):
     decision_id: str
+    run_id: str
     finding_id: str
     original_text: str | None = None    # предложение системы на момент решения
     at: datetime
@@ -313,6 +314,7 @@ class CascadeItem(BaseModel):
 
 
 class AnalysisSettings(BaseModel):
+    run_id: str                              # analyze проставляет его в Finding.run_id
     analysis_date: date
     llm_mode: LlmMode = LlmMode.ONLINE
     limits_differ_is_conflict: bool = True   # config/rules.yaml
@@ -328,10 +330,10 @@ class AnalysisRequest(BaseModel):
 class RunCounts(BaseModel):
     documents: int
     blocks: int
-    requirement_sentences: int
+    requirement_sentences: int | None = None   # пока зоны не отдают — None
     claims: int
     claims_llm_assist: int
-    candidate_pairs: int
+    candidate_pairs: int | None = None
     findings: int
 
 
@@ -354,7 +356,7 @@ class AnalysisRun(BaseModel):
 
 ## 4. Функции модулей (стыки)
 
-Это публичные функции, через которые зоны общаются. Сигнатуры не меняются без процедуры из development.md. Всё остальное внутри зоны — на усмотрение владельца.
+Это публичные функции, через которые зоны общаются. Протоколы `LLMGateway`, `Repository`, `TelemetrySink` лежат в `domain/ports.py`, адаптеры их реализуют. В `dev` у каждой функции уже есть **заглушка** на данных из `contracts/` — владелец заменяет её реализацией, не меняя сигнатуру. Сигнатуры не меняются без процедуры из development.md. Всё остальное внутри зоны — на усмотрение владельца.
 
 Доменные функции **чистые**: без сети, без файлов, без глобального состояния, без `datetime.now()` и `date.today()`. Дата анализа приходит аргументом.
 
@@ -405,7 +407,8 @@ def explain(
     цитата не из пакета доказательств. Меняет только текстовые поля,
     explanation_source и llm_used."""
 
-# backend/src/sbornik/adapters/llm/gateway.py
+# backend/src/sbornik/domain/ports.py; реализация — adapters/llm/gateway.py
+# (YandexGateway + build_gateway(mode, telemetry) -> LLMGateway | None)
 class LLMGateway(Protocol):
     def complete_json(
         self,
@@ -425,25 +428,24 @@ class LLMGateway(Protocol):
 
 ```python
 # backend/src/sbornik/application/analysis.py
-def run_analysis(request: AnalysisRequest) -> AnalysisRun:
-    """Оркестрация: parse (кэш по sha256) → extract → analyze → explain →
-    сохранить → телеметрия по этапам. При llm_mode=online дополнительно
-    прогоняет analyze с llm=None и пишет llm_invariance."""
+class AnalysisService:
+    def start(self, request: AnalysisRequest) -> AnalysisRun:
+        """Создаёт запуск в статусе queued; неизвестный doc_id →
+        UnknownDocumentError (API отвечает 422)."""
 
-# backend/src/sbornik/adapters/storage/repository.py
-class Repository(Protocol):
-    def save_document(self, parsed: ParsedDocument) -> Document: ...
-    def get_document(self, doc_id: str) -> Document | None: ...
-    def get_source_text(self, doc_id: str) -> str: ...
-    def update_document(self, doc_id: str, patch: DocumentPatch) -> Document: ...
-    def list_documents(self) -> list[Document]: ...
-    def save_run(self, run: AnalysisRun) -> None: ...
-    def save_findings(self, run_id: str, findings: list[Finding]) -> None: ...
-    def list_findings(self, run_id: str, filters: FindingFilters) -> list[Finding]: ...
-    def save_decision(self, decision: Decision) -> None: ...
-    def list_decisions(self, run_id: str | None) -> list[Decision]: ...
+    def execute(self, run_id: str) -> AnalysisRun:
+        """extract (кэш по sha256) → analyze → explain → сохранить;
+        телеметрия по этапам. Если LLM включена — второй прогон analyze
+        без LLM и llm_invariance. Ошибка → status=failed, error."""
 
-# backend/src/sbornik/adapters/telemetry/sink.py
+# backend/src/sbornik/application/documents.py
+class DocumentService:
+    def upload(self, file_name: str, content: bytes) -> Document:
+        """Копия файла в DATA_DIR/uploads/<doc_id>/<имя>, затем
+        parse_document. Тот же sha256 → существующий документ."""
+
+# backend/src/sbornik/domain/ports.py
+class Repository(Protocol): ...      # документы, запуски, находки, решения
 class TelemetrySink(Protocol):
     def record_stage(self, record: StageRecord) -> None: ...
     def record_llm_call(self, record: LLMCallRecord) -> None: ...
@@ -468,13 +470,15 @@ class TelemetrySink(Protocol):
 | `GET /api/analyses` | — | `list[AnalysisRun]`, новые сверху | 200 |
 | `GET /api/analyses/{run_id}` | — | `AnalysisRun`; фронт опрашивает раз в 1 с до `done`/`failed` | 200, 404 |
 | `GET /api/analyses/{run_id}/findings` | query: `verdict`, `type`, `severity`, `doc_id` | `list[Finding]` | 200, 404 |
-| `GET /api/findings/{finding_id}` | — | `Finding` | 200, 404 |
-| `GET /api/findings/{finding_id}/cascade` | — | `list[CascadeItem]` | 200, 404 |
-| `POST /api/findings/{finding_id}/decisions` | `DecisionIn` | `Decision` | 201, 404, 422 (edit без `final_text`) |
+| `GET /api/analyses/{run_id}/findings/{finding_id}` | — | `Finding` | 200, 404 |
+| `GET /api/analyses/{run_id}/findings/{finding_id}/cascade` | — | `list[CascadeItem]` | 200, 404; пока 501 |
+| `POST /api/analyses/{run_id}/findings/{finding_id}/decisions` | `DecisionIn` | `Decision` | 201, 404, 422 (edit без `final_text`) |
 | `GET /api/decisions` | query: `run_id` | `list[Decision]` — журнал | 200 |
-| `GET /api/analyses/{run_id}/export` | query: `format=json\|html\|docx` | файл, `Content-Disposition: attachment` | 200, 404, 422 |
+| `GET /api/analyses/{run_id}/export` | query: `format=json\|html\|docx` | файл, `Content-Disposition: attachment` | 200, 404, 422; html и docx пока 501 |
 | `GET /api/admin/metrics` | query: `run_id` (по умолчанию последний) | `AdminMetrics` | 200 |
-| `POST /api/analyses/{run_id}/draft` | — | `{files: [{doc_id, path, diff_path}]}` — «если успеем» | 201, 404 |
+| `POST /api/analyses/{run_id}/draft` | — | `DraftResult` — «если успеем» | 201, 404; пока 501 |
+
+Номер находки уникален внутри запуска, поэтому все пути к находке вложены в `/analyses/{run_id}`.
 
 Порядок находок в списке: сначала `conflict` по критичности (`high` → `low`), затем `version`, `insufficient_data`, `anomaly`, `compatible`. Внутри группы — по `finding_id`.
 
@@ -519,7 +523,7 @@ class TelemetrySink(Protocol):
 
 ```python
 class StageRecord(BaseModel):
-    run_id: str
+    run_id: str | None                  # None для разбора при загрузке
     stage: Stage
     started_at: datetime
     duration_ms: int
@@ -630,7 +634,7 @@ class AdminMetrics(BaseModel):
 ```
 
 **Кто что пишет:**
-- `StageRecord` — `run_analysis` (Максим);
+- `StageRecord` — `DocumentService` и `AnalysisService` (Максим);
 - `LLMCallRecord` — шлюз LLM (Пашок) через `TelemetrySink`, который ему передают в конструктор;
 - `QualityReport` — `eval/metrics.py` (Пашок);
 - `AdminMetrics` собирает API (Максим) из SQLite и `eval/results/latest.json`.

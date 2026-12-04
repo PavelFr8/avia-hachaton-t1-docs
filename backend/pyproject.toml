@@ -1,0 +1,58 @@
+[project]
+name = "sbornik"
+version = "0.1.0"
+description = "Сборщик правок: поиск противоречий в авиационных документах"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "pydantic>=2.7",
+    "pydantic-settings",
+    "python-multipart",
+    "httpx",
+    "openai",
+    "pyyaml",
+    "charset-normalizer",
+    "python-docx",
+    "pdfplumber",
+    "openpyxl",
+    "razdel",
+    "pymorphy3",
+    "pymorphy3-dicts-ru",
+    "pint",
+    "rapidfuzz",
+    "scikit-learn",
+    "jinja2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "black",
+    "flake8",
+    "Flake8-pyproject",
+    "flake8-import-order",
+    "flake8-quotes",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sbornik"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.black]
+line-length = 79
+
+[tool.flake8]
+application-import-names = "sbornik,tests"
+import-order-style = "google"
+max-line-length = 79
+inline-quotes = "double"
+extend-ignore = "E203, W503"
+exclude = ".venv, .git, __pycache__, data, .cache"

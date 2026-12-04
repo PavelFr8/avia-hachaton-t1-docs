@@ -1,0 +1,24 @@
+/* Палитра T1 (docs/architecture.md, раздел 10). Цвета — только отсюда. */
+:root {
+  --color-accent: #00adeb;
+  --color-primary: #0059aa;
+  --color-surface-strong: #c7f1ff;
+  --color-surface: #ebf2fa;
+  --color-background: #ffffff;
+  --color-text: #03182b;
+  --color-text-muted: #4a5d70;
+  --color-border: #c9d6e3;
+
+  /* коралловый — только для вердикта conflict */
+  --color-conflict: #ff5a4e;
+  --color-compatible: #1f9d6b;
+  --color-version: #0059aa;
+  --color-insufficient: #b7791f;
+
+  --font-display: 'Unbounded', system-ui, sans-serif;
+  --font-body: 'Onest', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --radius: 8px;
+  --space: 8px;
+}

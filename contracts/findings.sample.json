@@ -177,6 +177,7 @@
     "stale_edition_of": null,
     "decision": {
       "decision_id": "DEC-0001",
+      "run_id": "RUN-0001",
       "finding_id": "FND-0001",
       "action": "accept",
       "final_text": "В РТО-95-04 п. 3.1 заменить «не более 0,8 мм» на «не более 0,5 мм» в соответствии с НТО-01 п. 5.1.",

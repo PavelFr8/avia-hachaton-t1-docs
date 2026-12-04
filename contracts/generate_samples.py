@@ -644,7 +644,8 @@ finding(
 
 # one accepted decision, to show the journal
 F[0]["body"]["decision"] = dict(
-    decision_id="DEC-0001", finding_id=F[0]["body"]["finding_id"],
+    decision_id="DEC-0001", run_id=RUN_ID,
+    finding_id=F[0]["body"]["finding_id"],
     action="accept", final_text=F[0]["body"]["proposal"]["text"],
     original_text=F[0]["body"]["proposal"]["text"], comment=None,
     user="expert", at="2026-12-06T10:15:00+03:00")
