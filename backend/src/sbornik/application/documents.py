@@ -37,6 +37,15 @@ class DocumentService:
             )
         sha256 = hashlib.sha256(content).hexdigest()
         existing = self.repository.find_by_sha256(sha256)
+        if existing is None and safe_name.lower().endswith(".txt"):
+            try:
+                canonical = content.decode("utf-8-sig")
+            except UnicodeDecodeError:
+                canonical = content.decode("cp1251")
+            canonical = canonical.replace("\r\n", "\n").replace("\r", "\n")
+            existing = self.repository.find_by_sha256(
+                hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+            )
         if existing is not None:
             return existing
         doc_id = self.repository.next_doc_id()

@@ -1,3 +1,4 @@
+from hashlib import sha256
 from pathlib import Path
 
 from sbornik.adapters.parsers.txt import read_txt
@@ -20,4 +21,9 @@ def parse_document(path: Path, doc_id: str) -> ParsedDocument:
         raise UnsupportedFormatError(
             f"Не поддерживается формат: {path.suffix or '(без расширения)'}"
         )
-    return ParsedDocument.model_validate(_READERS[file_format](path, doc_id))
+    parsed = ParsedDocument.model_validate(_READERS[file_format](path, doc_id))
+    # Канонический хэш обеспечивает идемпотентность при разных переводах строк.
+    document = parsed.document.model_copy(
+        update={"sha256": sha256(parsed.source_text.encode("utf-8")).hexdigest()}
+    )
+    return parsed.model_copy(update={"document": document})
