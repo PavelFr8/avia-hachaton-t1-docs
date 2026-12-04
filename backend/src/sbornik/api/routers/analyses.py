@@ -42,7 +42,7 @@ def start_analysis(
         run = container.analysis.start(request)
     except UnknownDocumentError as error:
         raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
             f"Нет документов: {error}",
         ) from error
     background.add_task(container.analysis.execute, run.run_id)

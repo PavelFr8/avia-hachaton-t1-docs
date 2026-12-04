@@ -26,9 +26,15 @@ VERDICT_ORDER = {
 SEVERITY_ORDER = {Severity.HIGH: 0, Severity.MEDIUM: 1, Severity.LOW: 2}
 
 
-def finding_sort_key(finding: Finding) -> tuple[int, int, str]:
+def finding_sort_key(finding: Finding) -> tuple[int, int, int, str]:
     severity_rank = SEVERITY_ORDER.get(finding.severity, len(SEVERITY_ORDER))
-    return VERDICT_ORDER[finding.verdict], severity_rank, finding.finding_id
+    proposal_rank = 0 if finding.proposal is not None else 1
+    return (
+        proposal_rank,
+        VERDICT_ORDER[finding.verdict],
+        severity_rank,
+        finding.finding_id,
+    )
 
 
 class InMemoryRepository:
