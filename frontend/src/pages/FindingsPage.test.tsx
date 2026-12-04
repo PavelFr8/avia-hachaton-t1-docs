@@ -3,6 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
+import { mockRun } from '../api/mocks'
 import { FindingsPage } from './FindingsPage'
 
 afterEach(() => {
@@ -27,4 +28,18 @@ it('ведёт на загрузку документов, если запуск
   vi.spyOn(api, 'listDocuments').mockResolvedValue([])
   showPage()
   expect((await screen.findByRole('link', { name: 'Загрузить документы' })).getAttribute('href')).toBe('/documents')
+})
+
+it.each([
+  ["[Errno 2] No such file or directory: '/tmp/empty/documents.sample.json'", 'Документы загружены.'],
+  ['Ошибка сравнения единиц', 'Ошибка анализа. Ошибка сравнения единиц'],
+])('объясняет причину сбоя сравнения: %s', async (error, expected) => {
+  const failed = { ...mockRun, status: 'failed' as const, error }
+  vi.spyOn(api, 'listAnalyses').mockResolvedValue([failed])
+  vi.spyOn(api, 'listDocuments').mockResolvedValue([])
+  vi.spyOn(api, 'getAnalysis').mockResolvedValue(failed)
+  showPage()
+  const message = (await screen.findByRole('alert')).textContent
+  expect(message).toContain(expected)
+  expect(message).not.toContain('/tmp/empty')
 })

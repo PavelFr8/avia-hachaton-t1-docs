@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, useMocks } from '../api/client'
-import { RUN_STATUS_LABELS } from '../api/labels'
+import { analysisFailureText, RUN_STATUS_LABELS } from '../api/labels'
 
 export function DocumentsPage() {
   const queryClient = useQueryClient()
@@ -217,7 +217,7 @@ export function DocumentsPage() {
           <button type="button" className="link" onClick={() => run.refetch()}>Проверить статус</button>
         </div>
       )}
-      {status === 'failed' && <p role="alert">Ошибка анализа. {run.data?.error}</p>}
+      {status === 'failed' && <p role="alert">{analysisFailureText(run.data?.error)}</p>}
     </section>
   )
 }

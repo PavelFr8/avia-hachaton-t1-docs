@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, useMocks } from '../api/client'
-import { RUN_STATUS_LABELS, SEVERITY_LABELS, TYPE_LABELS, VERDICT_LABELS } from '../api/labels'
+import { analysisFailureText, RUN_STATUS_LABELS, SEVERITY_LABELS, TYPE_LABELS, VERDICT_LABELS } from '../api/labels'
 import type { AnalysisRun, Document, FindingFilters } from '../api/types'
 import { FindingCard } from '../components/FindingCard'
 import { FindingList } from '../components/FindingList'
@@ -111,7 +111,7 @@ export function FindingsPage() {
           )}
         </div>
       </header>
-      {status === 'failed' && <p role="alert">Ошибка анализа. {run.data?.error}</p>}
+      {status === 'failed' && <p role="alert">{analysisFailureText(run.data?.error)}</p>}
       {(!status || !['done', 'failed'].includes(status)) && (
         <p role="status">Идёт анализ{run.data?.stage && ` · ${run.data.stage}`}</p>
       )}

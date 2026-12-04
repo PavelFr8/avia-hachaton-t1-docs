@@ -60,3 +60,10 @@ export const RUN_STATUS_LABELS: Record<Schemas['RunStatus'], string> = {
   done: 'готово',
   failed: 'ошибка',
 }
+
+export function analysisFailureText(error?: string | null): string {
+  if (error?.includes('No such file or directory') && /(?:documents|findings)\.sample\.json/.test(error)) {
+    return 'Документы загружены. На сервере подключена демонстрационная версия сравнения. Для анализа ваших файлов нужен рабочий модуль сравнения.'
+  }
+  return error ? `Ошибка анализа. ${error}` : 'Ошибка анализа.'
+}
