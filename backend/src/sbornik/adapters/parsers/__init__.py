@@ -9,6 +9,11 @@ if TYPE_CHECKING:
     from sbornik.domain.models import ParsedDocument
 
 
+from sbornik.domain.enums import FileFormat
+
+SUPPORTED_SUFFIXES = {f".{fmt.value}": fmt for fmt in FileFormat}
+
+
 class UnsupportedFormatError(ValueError):
     """The document has no registered parser."""
 

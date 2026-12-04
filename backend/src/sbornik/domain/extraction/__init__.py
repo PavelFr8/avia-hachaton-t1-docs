@@ -27,7 +27,7 @@ from sbornik.domain.extraction.numeric import (
 )
 
 if TYPE_CHECKING:
-    from sbornik.adapters.llm.gateway import LLMGateway
+    from sbornik.domain.ports import LLMGateway
     from sbornik.domain.models import Claim, ParsedDocument
 
 

@@ -1,0 +1,3367 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Сборщик правок",
+    "description": "Поиск противоречий в авиационных документах",
+    "version": "1.0"
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/documents": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "List Documents",
+        "operationId": "list_documents_api_documents_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Document"
+                  },
+                  "type": "array",
+                  "title": "Response List Documents Api Documents Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Upload Documents",
+        "operationId": "upload_documents_api_documents_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_documents_api_documents_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Document"
+                  },
+                  "type": "array",
+                  "title": "Response Upload Documents Api Documents Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/documents/{doc_id}": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Get Document",
+        "operationId": "get_document_api_documents__doc_id__get",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Document"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Patch Document",
+        "operationId": "patch_document_api_documents__doc_id__patch",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Document"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Delete Document",
+        "operationId": "delete_document_api_documents__doc_id__delete",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/documents/{doc_id}/text": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Get Document Text",
+        "operationId": "get_document_text_api_documents__doc_id__text_get",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentText"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analyses": {
+      "get": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "List Analyses",
+        "operationId": "list_analyses_api_analyses_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AnalysisRun"
+                  },
+                  "type": "array",
+                  "title": "Response List Analyses Api Analyses Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "analyses",
+          "analyses"
+        ],
+        "summary": "Start Analysis",
+        "operationId": "start_analysis_api_analyses_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalysisRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analyses/{run_id}": {
+      "get": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "Get Analysis",
+        "operationId": "get_analysis_api_analyses__run_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analyses/{run_id}/findings": {
+      "get": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "List Findings",
+        "operationId": "list_findings_api_analyses__run_id__findings_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "verdict",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Verdict"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Verdict"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ContradictionType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Type"
+            }
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Severity"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Severity"
+            }
+          },
+          {
+            "name": "doc_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Doc Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Finding"
+                  },
+                  "title": "Response List Findings Api Analyses  Run Id  Findings Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analyses/{run_id}/findings/{finding_id}": {
+      "get": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "Get Finding",
+        "operationId": "get_finding_api_analyses__run_id__findings__finding_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "finding_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Finding Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Finding"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analyses/{run_id}/findings/{finding_id}/cascade": {
+      "get": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "Get Cascade",
+        "operationId": "get_cascade_api_analyses__run_id__findings__finding_id__cascade_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "finding_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Finding Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CascadeItem"
+                  },
+                  "title": "Response Get Cascade Api Analyses  Run Id  Findings  Finding Id  Cascade Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analyses/{run_id}/findings/{finding_id}/decisions": {
+      "post": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "Decide",
+        "operationId": "decide_api_analyses__run_id__findings__finding_id__decisions_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "finding_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Finding Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Decision"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/decisions": {
+      "get": {
+        "tags": [
+          "analyses",
+          "decisions"
+        ],
+        "summary": "List Decisions",
+        "operationId": "list_decisions_api_decisions_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Decision"
+                  },
+                  "title": "Response List Decisions Api Decisions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analyses/{run_id}/export": {
+      "get": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "Export Analysis",
+        "operationId": "export_analysis_api_analyses__run_id__export_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "json",
+                "html",
+                "docx"
+              ],
+              "type": "string",
+              "default": "json",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analyses/{run_id}/draft": {
+      "post": {
+        "tags": [
+          "analyses"
+        ],
+        "summary": "Create Draft",
+        "operationId": "create_draft_api_analyses__run_id__draft_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/metrics": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Admin Metrics",
+        "operationId": "admin_metrics_api_admin_metrics_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMetrics"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AdminMetrics": {
+        "properties": {
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "quality": {
+            "items": {
+              "$ref": "#/components/schemas/QualityReport"
+            },
+            "type": "array",
+            "title": "Quality"
+          },
+          "pipeline": {
+            "$ref": "#/components/schemas/PipelineMetrics"
+          },
+          "llm": {
+            "$ref": "#/components/schemas/LlmMetrics"
+          },
+          "decisions": {
+            "$ref": "#/components/schemas/DecisionMetrics"
+          }
+        },
+        "type": "object",
+        "required": [
+          "generated_at",
+          "run_id",
+          "quality",
+          "pipeline",
+          "llm",
+          "decisions"
+        ],
+        "title": "AdminMetrics"
+      },
+      "AnalysisRequest": {
+        "properties": {
+          "doc_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Ids"
+          },
+          "analysis_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis Date"
+          },
+          "llm_mode": {
+            "$ref": "#/components/schemas/LlmMode",
+            "default": "online"
+          }
+        },
+        "type": "object",
+        "title": "AnalysisRequest"
+      },
+      "AnalysisRun": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RunStatus"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "analysis_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Analysis Date"
+          },
+          "llm_mode": {
+            "$ref": "#/components/schemas/LlmMode"
+          },
+          "doc_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Doc Ids"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Stage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "counts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunCounts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "findings_by_verdict": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/Verdict"
+            },
+            "type": "object",
+            "title": "Findings By Verdict",
+            "default": {}
+          },
+          "llm_invariance": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Invariance"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "status",
+          "created_at",
+          "analysis_date",
+          "llm_mode",
+          "doc_ids"
+        ],
+        "title": "AnalysisRun"
+      },
+      "Body_upload_documents_api_documents_post": {
+        "properties": {
+          "files": {
+            "items": {
+              "type": "string",
+              "format": "binary",
+              "contentMediaType": "application/octet-stream"
+            },
+            "type": "array",
+            "title": "Files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files"
+        ],
+        "title": "Body_upload_documents_api_documents_post"
+      },
+      "CascadeItem": {
+        "properties": {
+          "span": {
+            "$ref": "#/components/schemas/Span"
+          },
+          "current_raw": {
+            "type": "string",
+            "title": "Current Raw"
+          },
+          "expected_raw": {
+            "type": "string",
+            "title": "Expected Raw"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "span",
+          "current_raw",
+          "expected_raw",
+          "reason"
+        ],
+        "title": "CascadeItem"
+      },
+      "Claim": {
+        "properties": {
+          "claim_id": {
+            "type": "string",
+            "title": "Claim Id"
+          },
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "span": {
+            "$ref": "#/components/schemas/Span"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ClaimKind"
+          },
+          "entity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity"
+          },
+          "entity_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Key"
+          },
+          "attribute": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attribute"
+          },
+          "attribute_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attribute Key"
+          },
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          },
+          "dimension": {
+            "$ref": "#/components/schemas/Dimension",
+            "default": "none"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Constraint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "modality": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Modality"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Scope",
+            "default": {
+              "aircraft": [],
+              "engine": [],
+              "mode": [],
+              "environment": [],
+              "phase": [],
+              "unresolved": [],
+              "raw": []
+            }
+          },
+          "references": {
+            "items": {
+              "$ref": "#/components/schemas/Reference"
+            },
+            "type": "array",
+            "title": "References",
+            "default": []
+          },
+          "term": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Term"
+          },
+          "extraction_method": {
+            "type": "string",
+            "pattern": "^(rule:.+|llm-assist)$",
+            "title": "Extraction Method"
+          },
+          "extraction_confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Extraction Confidence"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "claim_id",
+          "doc_id",
+          "span",
+          "kind",
+          "extraction_method",
+          "extraction_confidence"
+        ],
+        "title": "Claim"
+      },
+      "ClaimKind": {
+        "type": "string",
+        "enum": [
+          "quantity",
+          "requirement",
+          "definition",
+          "reference",
+          "metadata"
+        ],
+        "title": "ClaimKind"
+      },
+      "Clause": {
+        "properties": {
+          "clause_id": {
+            "type": "string",
+            "title": "Clause Id"
+          },
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "start": {
+            "type": "integer",
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "title": "End"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          }
+        },
+        "type": "object",
+        "required": [
+          "clause_id",
+          "doc_id",
+          "label",
+          "start",
+          "end"
+        ],
+        "title": "Clause"
+      },
+      "ConfidenceParts": {
+        "properties": {
+          "extraction": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Extraction"
+          },
+          "scope": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Scope"
+          },
+          "check": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Check"
+          }
+        },
+        "type": "object",
+        "required": [
+          "extraction",
+          "scope",
+          "check"
+        ],
+        "title": "ConfidenceParts"
+      },
+      "Constraint": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ValueKind"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          },
+          "low_inclusive": {
+            "type": "boolean",
+            "title": "Low Inclusive",
+            "default": true
+          },
+          "high_inclusive": {
+            "type": "boolean",
+            "title": "High Inclusive",
+            "default": true
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "base_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Low"
+          },
+          "base_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base High"
+          },
+          "base_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Unit"
+          },
+          "periodic": {
+            "type": "boolean",
+            "title": "Periodic",
+            "default": false
+          },
+          "approximate": {
+            "type": "boolean",
+            "title": "Approximate",
+            "default": false
+          },
+          "date_value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Value"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "raw": {
+            "type": "string",
+            "title": "Raw"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "raw"
+        ],
+        "title": "Constraint"
+      },
+      "ContradictionType": {
+        "type": "string",
+        "enum": [
+          "numeric",
+          "units",
+          "dates",
+          "terminology",
+          "reference",
+          "modality"
+        ],
+        "title": "ContradictionType"
+      },
+      "Decision": {
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/DecisionAction"
+          },
+          "final_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Text"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "user": {
+            "type": "string",
+            "title": "User",
+            "default": "expert"
+          },
+          "decision_id": {
+            "type": "string",
+            "title": "Decision Id"
+          },
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "finding_id": {
+            "type": "string",
+            "title": "Finding Id"
+          },
+          "original_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Text"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action",
+          "decision_id",
+          "run_id",
+          "finding_id",
+          "at"
+        ],
+        "title": "Decision"
+      },
+      "DecisionAction": {
+        "type": "string",
+        "enum": [
+          "accept",
+          "reject",
+          "edit"
+        ],
+        "title": "DecisionAction"
+      },
+      "DecisionIn": {
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/DecisionAction"
+          },
+          "final_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Text"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "user": {
+            "type": "string",
+            "title": "User",
+            "default": "expert"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "DecisionIn"
+      },
+      "DecisionMetrics": {
+        "properties": {
+          "accepted": {
+            "type": "integer",
+            "title": "Accepted"
+          },
+          "rejected": {
+            "type": "integer",
+            "title": "Rejected"
+          },
+          "edited": {
+            "type": "integer",
+            "title": "Edited"
+          },
+          "by_rule": {
+            "items": {
+              "$ref": "#/components/schemas/RuleDecisionStats"
+            },
+            "type": "array",
+            "title": "By Rule"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accepted",
+          "rejected",
+          "edited",
+          "by_rule"
+        ],
+        "title": "DecisionMetrics"
+      },
+      "Delegation": {
+        "properties": {
+          "raw": {
+            "type": "string",
+            "title": "Raw"
+          },
+          "to_doc_types": {
+            "items": {
+              "$ref": "#/components/schemas/DocType"
+            },
+            "type": "array",
+            "title": "To Doc Types"
+          }
+        },
+        "type": "object",
+        "required": [
+          "raw",
+          "to_doc_types"
+        ],
+        "title": "Delegation"
+      },
+      "Dimension": {
+        "type": "string",
+        "enum": [
+          "length",
+          "mass",
+          "pressure",
+          "temperature",
+          "torque",
+          "speed",
+          "ratio",
+          "calendar_time",
+          "flight_hours",
+          "flight_cycles",
+          "landings",
+          "count",
+          "date",
+          "none"
+        ],
+        "title": "Dimension"
+      },
+      "DocStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "superseded",
+          "cancelled",
+          "unknown"
+        ],
+        "title": "DocStatus"
+      },
+      "DocType": {
+        "type": "string",
+        "enum": [
+          "normative",
+          "standard",
+          "regulation",
+          "instruction",
+          "notice",
+          "drawing",
+          "other"
+        ],
+        "title": "DocType"
+      },
+      "Document": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "format": {
+            "$ref": "#/components/schemas/FileFormat"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "designation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Designation"
+          },
+          "doc_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "priority_level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority Level"
+          },
+          "edition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edition"
+          },
+          "version_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Date"
+          },
+          "effective_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Date"
+          },
+          "supersedes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Supersedes",
+            "default": []
+          },
+          "status": {
+            "$ref": "#/components/schemas/DocStatus",
+            "default": "unknown"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "retrieved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved At"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "created_for_testing": {
+            "type": "boolean",
+            "title": "Created For Testing",
+            "default": false
+          },
+          "header_span": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Span"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "metadata_edited": {
+            "type": "boolean",
+            "title": "Metadata Edited",
+            "default": false
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "file_name",
+          "format",
+          "sha256"
+        ],
+        "title": "Document"
+      },
+      "DocumentPatch": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "designation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Designation"
+          },
+          "doc_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "priority_level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority Level"
+          },
+          "edition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edition"
+          },
+          "version_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Date"
+          },
+          "effective_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Date"
+          },
+          "supersedes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "retrieved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved At"
+          }
+        },
+        "type": "object",
+        "title": "DocumentPatch"
+      },
+      "DocumentText": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "source_text": {
+            "type": "string",
+            "title": "Source Text"
+          },
+          "clauses": {
+            "items": {
+              "$ref": "#/components/schemas/Clause"
+            },
+            "type": "array",
+            "title": "Clauses"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "source_text",
+          "clauses"
+        ],
+        "title": "DocumentText"
+      },
+      "DraftFile": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "diff_path": {
+            "type": "string",
+            "title": "Diff Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "path",
+          "diff_path"
+        ],
+        "title": "DraftFile"
+      },
+      "DraftResult": {
+        "properties": {
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/DraftFile"
+            },
+            "type": "array",
+            "title": "Files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files"
+        ],
+        "title": "DraftResult"
+      },
+      "FileFormat": {
+        "type": "string",
+        "enum": [
+          "txt",
+          "docx",
+          "pdf",
+          "xlsx"
+        ],
+        "title": "FileFormat"
+      },
+      "Finding": {
+        "properties": {
+          "finding_id": {
+            "type": "string",
+            "title": "Finding Id"
+          },
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/Verdict"
+          },
+          "subtype": {
+            "$ref": "#/components/schemas/Subtype"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ContradictionType"
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Severity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "claim_a": {
+            "$ref": "#/components/schemas/Claim"
+          },
+          "claim_b": {
+            "$ref": "#/components/schemas/Claim"
+          },
+          "supporting_spans": {
+            "items": {
+              "$ref": "#/components/schemas/Span"
+            },
+            "type": "array",
+            "title": "Supporting Spans",
+            "default": []
+          },
+          "decisive_condition": {
+            "type": "string",
+            "title": "Decisive Condition"
+          },
+          "rule_trace": {
+            "items": {
+              "$ref": "#/components/schemas/TraceStep"
+            },
+            "type": "array",
+            "title": "Rule Trace"
+          },
+          "resolution": {
+            "$ref": "#/components/schemas/Resolution"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence"
+          },
+          "confidence_parts": {
+            "$ref": "#/components/schemas/ConfidenceParts"
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Proposal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "explanation_source": {
+            "type": "string",
+            "enum": [
+              "template",
+              "llm"
+            ],
+            "title": "Explanation Source",
+            "default": "template"
+          },
+          "llm_used": {
+            "type": "boolean",
+            "title": "Llm Used",
+            "default": false
+          },
+          "stale_edition_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stale Edition Of"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "finding_id",
+          "run_id",
+          "verdict",
+          "subtype",
+          "type",
+          "claim_a",
+          "claim_b",
+          "decisive_condition",
+          "rule_trace",
+          "resolution",
+          "confidence",
+          "confidence_parts",
+          "explanation"
+        ],
+        "title": "Finding"
+      },
+      "Force": {
+        "type": "string",
+        "enum": [
+          "must",
+          "must_not",
+          "may",
+          "should",
+          "unknown"
+        ],
+        "title": "Force"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status",
+            "default": "ok"
+          },
+          "contract_version": {
+            "type": "string",
+            "title": "Contract Version",
+            "default": "1.0"
+          },
+          "llm_mode": {
+            "$ref": "#/components/schemas/LlmMode"
+          },
+          "llm_available": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Available"
+          }
+        },
+        "type": "object",
+        "required": [
+          "llm_mode"
+        ],
+        "title": "Health"
+      },
+      "LlmMetrics": {
+        "properties": {
+          "calls": {
+            "type": "integer",
+            "title": "Calls"
+          },
+          "failures": {
+            "type": "integer",
+            "title": "Failures"
+          },
+          "retries": {
+            "type": "integer",
+            "title": "Retries"
+          },
+          "cache_hits": {
+            "type": "integer",
+            "title": "Cache Hits"
+          },
+          "tokens_in": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens In"
+          },
+          "tokens_out": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokens Out"
+          },
+          "latency_ms_p50": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms P50"
+          },
+          "latency_ms_p95": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms P95"
+          },
+          "schema_valid_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schema Valid Rate"
+          },
+          "rejected_by_verifier": {
+            "type": "integer",
+            "title": "Rejected By Verifier"
+          },
+          "cost_rub": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Rub"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Models"
+          },
+          "by_task": {
+            "items": {
+              "$ref": "#/components/schemas/LlmTaskStats"
+            },
+            "type": "array",
+            "title": "By Task"
+          }
+        },
+        "type": "object",
+        "required": [
+          "calls",
+          "failures",
+          "retries",
+          "cache_hits",
+          "tokens_in",
+          "tokens_out",
+          "latency_ms_p50",
+          "latency_ms_p95",
+          "schema_valid_rate",
+          "rejected_by_verifier",
+          "cost_rub",
+          "models",
+          "by_task"
+        ],
+        "title": "LlmMetrics"
+      },
+      "LlmMode": {
+        "type": "string",
+        "enum": [
+          "online",
+          "offline",
+          "off"
+        ],
+        "title": "LlmMode"
+      },
+      "LlmTask": {
+        "type": "string",
+        "enum": [
+          "extraction_assist",
+          "same_subject",
+          "definition_equivalence",
+          "explanation"
+        ],
+        "title": "LlmTask"
+      },
+      "LlmTaskStats": {
+        "properties": {
+          "task": {
+            "$ref": "#/components/schemas/LlmTask"
+          },
+          "calls": {
+            "type": "integer",
+            "title": "Calls"
+          },
+          "failures": {
+            "type": "integer",
+            "title": "Failures"
+          },
+          "cache_hits": {
+            "type": "integer",
+            "title": "Cache Hits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "task",
+          "calls",
+          "failures",
+          "cache_hits"
+        ],
+        "title": "LlmTaskStats"
+      },
+      "Modality": {
+        "properties": {
+          "force": {
+            "$ref": "#/components/schemas/Force"
+          },
+          "polarity": {
+            "$ref": "#/components/schemas/Polarity",
+            "default": "positive"
+          },
+          "explicit": {
+            "type": "boolean",
+            "title": "Explicit",
+            "default": true
+          },
+          "raw": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw"
+          }
+        },
+        "type": "object",
+        "required": [
+          "force"
+        ],
+        "title": "Modality"
+      },
+      "PipelineMetrics": {
+        "properties": {
+          "runs_total": {
+            "type": "integer",
+            "title": "Runs Total"
+          },
+          "last_run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunCounts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "extraction_coverage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extraction Coverage"
+          },
+          "rule_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Share"
+          },
+          "llm_assist_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Assist Share"
+          },
+          "findings_by_verdict": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/Verdict"
+            },
+            "type": "object",
+            "title": "Findings By Verdict"
+          },
+          "findings_by_type": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/ContradictionType"
+            },
+            "type": "object",
+            "title": "Findings By Type"
+          },
+          "findings_by_severity": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/Severity"
+            },
+            "type": "object",
+            "title": "Findings By Severity"
+          },
+          "stage_timings": {
+            "items": {
+              "$ref": "#/components/schemas/StageTiming"
+            },
+            "type": "array",
+            "title": "Stage Timings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "runs_total",
+          "last_run",
+          "extraction_coverage",
+          "rule_share",
+          "llm_assist_share",
+          "findings_by_verdict",
+          "findings_by_type",
+          "findings_by_severity",
+          "stage_timings"
+        ],
+        "title": "PipelineMetrics"
+      },
+      "Polarity": {
+        "type": "string",
+        "enum": [
+          "positive",
+          "negative"
+        ],
+        "title": "Polarity"
+      },
+      "Proposal": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "target_doc_id": {
+            "type": "string",
+            "title": "Target Doc Id"
+          },
+          "target_clause": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Clause"
+          },
+          "replace_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replace From"
+          },
+          "replace_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replace To"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "template",
+              "llm"
+            ],
+            "title": "Source",
+            "default": "template"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "target_doc_id"
+        ],
+        "title": "Proposal"
+      },
+      "QualityReport": {
+        "properties": {
+          "dataset": {
+            "type": "string",
+            "enum": [
+              "set_A",
+              "set_B"
+            ],
+            "title": "Dataset"
+          },
+          "evaluated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Evaluated At"
+          },
+          "commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commit"
+          },
+          "per_type": {
+            "items": {
+              "$ref": "#/components/schemas/TypeQuality"
+            },
+            "type": "array",
+            "title": "Per Type"
+          },
+          "overall": {
+            "$ref": "#/components/schemas/TypeQuality"
+          },
+          "compatible_accuracy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compatible Accuracy"
+          },
+          "version_accuracy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Accuracy"
+          },
+          "citation_exactness": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citation Exactness"
+          },
+          "verdict_invariance": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict Invariance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dataset",
+          "evaluated_at",
+          "commit",
+          "per_type",
+          "overall",
+          "compatible_accuracy",
+          "version_accuracy",
+          "citation_exactness",
+          "verdict_invariance"
+        ],
+        "title": "QualityReport"
+      },
+      "Reference": {
+        "properties": {
+          "designation": {
+            "type": "string",
+            "title": "Designation"
+          },
+          "edition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edition"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "raw": {
+            "type": "string",
+            "title": "Raw"
+          },
+          "target_doc_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Doc Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "designation",
+          "raw"
+        ],
+        "title": "Reference"
+      },
+      "Resolution": {
+        "properties": {
+          "rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RuleId"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "winner_doc_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner Doc Id"
+          },
+          "winner_claim_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner Claim Id"
+          },
+          "requires_expert": {
+            "type": "boolean",
+            "title": "Requires Expert",
+            "default": false
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "hints": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hints",
+            "default": []
+          },
+          "missing_data": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Data",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "Resolution"
+      },
+      "RuleDecisionStats": {
+        "properties": {
+          "rule": {
+            "$ref": "#/components/schemas/RuleId"
+          },
+          "accepted": {
+            "type": "integer",
+            "title": "Accepted"
+          },
+          "rejected": {
+            "type": "integer",
+            "title": "Rejected"
+          },
+          "edited": {
+            "type": "integer",
+            "title": "Edited"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule",
+          "accepted",
+          "rejected",
+          "edited"
+        ],
+        "title": "RuleDecisionStats"
+      },
+      "RuleId": {
+        "type": "string",
+        "enum": [
+          "active_edition",
+          "explicit_supersede",
+          "special_scope",
+          "hierarchy",
+          "explicit_link",
+          "expert",
+          "newer_version"
+        ],
+        "title": "RuleId"
+      },
+      "RunCounts": {
+        "properties": {
+          "documents": {
+            "type": "integer",
+            "title": "Documents"
+          },
+          "blocks": {
+            "type": "integer",
+            "title": "Blocks"
+          },
+          "requirement_sentences": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requirement Sentences"
+          },
+          "claims": {
+            "type": "integer",
+            "title": "Claims"
+          },
+          "claims_llm_assist": {
+            "type": "integer",
+            "title": "Claims Llm Assist"
+          },
+          "candidate_pairs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Candidate Pairs"
+          },
+          "findings": {
+            "type": "integer",
+            "title": "Findings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "documents",
+          "blocks",
+          "claims",
+          "claims_llm_assist",
+          "findings"
+        ],
+        "title": "RunCounts"
+      },
+      "RunStatus": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "running",
+          "done",
+          "failed"
+        ],
+        "title": "RunStatus"
+      },
+      "Scope": {
+        "properties": {
+          "aircraft": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Aircraft",
+            "default": []
+          },
+          "engine": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Engine",
+            "default": []
+          },
+          "mode": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Mode",
+            "default": []
+          },
+          "environment": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Environment",
+            "default": []
+          },
+          "phase": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Phase",
+            "default": []
+          },
+          "exception": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exception"
+          },
+          "delegation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Delegation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unresolved": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unresolved",
+            "default": []
+          },
+          "raw": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Raw",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "Scope"
+      },
+      "Severity": {
+        "type": "string",
+        "enum": [
+          "high",
+          "medium",
+          "low"
+        ],
+        "title": "Severity"
+      },
+      "Span": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "clause": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clause"
+          },
+          "clause_label": {
+            "type": "string",
+            "title": "Clause Label"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          },
+          "start": {
+            "type": "integer",
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "title": "End"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "clause",
+          "clause_label",
+          "start",
+          "end",
+          "quote"
+        ],
+        "title": "Span"
+      },
+      "Stage": {
+        "type": "string",
+        "enum": [
+          "parse",
+          "extract",
+          "pair",
+          "check",
+          "resolve",
+          "explain",
+          "export"
+        ],
+        "title": "Stage"
+      },
+      "StageTiming": {
+        "properties": {
+          "stage": {
+            "$ref": "#/components/schemas/Stage"
+          },
+          "last_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Ms"
+          },
+          "p50_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P50 Ms"
+          },
+          "p95_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P95 Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stage",
+          "last_ms",
+          "p50_ms",
+          "p95_ms"
+        ],
+        "title": "StageTiming"
+      },
+      "Subtype": {
+        "type": "string",
+        "enum": [
+          "incompatible",
+          "limits_differ",
+          "modality_clash",
+          "definition_differs",
+          "equal_after_conversion",
+          "disjoint_scope",
+          "special_scope",
+          "modality_compatible",
+          "edition_change",
+          "outdated_reference",
+          "unresolved_scope",
+          "incomparable_basis",
+          "external_reference",
+          "missing_metadata",
+          "dimension_error"
+        ],
+        "title": "Subtype"
+      },
+      "TraceOutcome": {
+        "type": "string",
+        "enum": [
+          "pass",
+          "fail",
+          "info"
+        ],
+        "title": "TraceOutcome"
+      },
+      "TraceStep": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "same_subject",
+              "edition",
+              "scope",
+              "compare",
+              "resolve"
+            ],
+            "title": "Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/TraceOutcome"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "title",
+          "detail",
+          "outcome"
+        ],
+        "title": "TraceStep"
+      },
+      "TypeQuality": {
+        "properties": {
+          "type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContradictionType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tp": {
+            "type": "integer",
+            "title": "Tp"
+          },
+          "fp": {
+            "type": "integer",
+            "title": "Fp"
+          },
+          "fn": {
+            "type": "integer",
+            "title": "Fn"
+          },
+          "precision": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precision"
+          },
+          "recall": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recall"
+          },
+          "f1": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "F1"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "tp",
+          "fp",
+          "fn",
+          "precision",
+          "recall",
+          "f1"
+        ],
+        "title": "TypeQuality"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "ValueKind": {
+        "type": "string",
+        "enum": [
+          "exact",
+          "range",
+          "date",
+          "text"
+        ],
+        "title": "ValueKind"
+      },
+      "Verdict": {
+        "type": "string",
+        "enum": [
+          "conflict",
+          "compatible",
+          "version",
+          "insufficient_data",
+          "anomaly"
+        ],
+        "title": "Verdict"
+      }
+    }
+  }
+}

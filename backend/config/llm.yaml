@@ -1,0 +1,9 @@
+# Шлюз LLM (docs/contract.md, раздел 8). Владелец — Пашок.
+# URI моделей и ключ — только из окружения (.env).
+base_url: https://llm.api.cloud.yandex.net/v1
+model_env: LLM_MODEL
+fallback_model_env: LLM_FALLBACK_MODEL
+temperature: 0
+max_attempts: 2
+timeout_s: 30
+cache_dir: .cache/llm

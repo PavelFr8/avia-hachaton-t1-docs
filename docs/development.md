@@ -10,7 +10,7 @@
 |---|---|---|---|
 | **Парсинг** | Саня | `backend/src/sbornik/adapters/parsers/`, `backend/src/sbornik/domain/extraction/`, `backend/lexicons/` (кроме `glossary_manual.yaml`), `backend/tests/parsing/` | `parse_document`, `extract_claims`, `load_lexicons`; ключевые слова типов в `config/hierarchy.yaml` |
 | **Анализ и LLM** | Пашок | `backend/src/sbornik/domain/analysis/`, `backend/src/sbornik/adapters/llm/`, `backend/src/sbornik/adapters/candidates/`, `backend/config/` (кроме ключевых слов типов), `backend/tests/analysis/`, `backend/tests/llm/`, `eval/` | `analyze`, `explain`, `LLMGateway`, `eval/results/latest.json` |
-| **Бэкенд, интерфейс, данные** | Максим | `backend/src/sbornik/api/`, `backend/src/sbornik/application/`, `backend/src/sbornik/adapters/storage/`, `backend/src/sbornik/adapters/exporters/`, `backend/src/sbornik/adapters/telemetry/`, `backend/tests/api/`, `backend/tests/e2e/`, `frontend/`, `corpus/`, `backend/lexicons/glossary_manual.yaml`, `docker-compose.yml`, `.github/`, `Makefile` | API, `run_analysis`, хранение, экспорт, телеметрия, фронт с дашбордом, комплекты `set_A` и `set_B` |
+| **Бэкенд, интерфейс, данные** | Максим | `backend/src/sbornik/api/`, `backend/src/sbornik/application/`, `backend/src/sbornik/settings.py`, `backend/src/sbornik/samples.py`, `backend/src/sbornik/adapters/storage/`, `backend/src/sbornik/adapters/exporters/`, `backend/src/sbornik/adapters/telemetry/`, `backend/tests/api/`, `backend/tests/e2e/`, `frontend/`, `corpus/`, `backend/lexicons/glossary_manual.yaml`, `docker-compose.yml`, `.github/`, `Makefile` | API, `run_analysis`, хранение, экспорт, телеметрия, фронт с дашбордом, комплекты `set_A` и `set_B` |
 | **Контракт** (общее) | все трое | `backend/src/sbornik/domain/models.py`, `enums.py`, `ports.py`, `docs/contract.md`, `contracts/`, `backend/tests/contract/` | — |
 
 Структура репозитория:
@@ -28,7 +28,7 @@ backend/
       extraction/         дерево пунктов, распознаватели, утверждения
       analysis/           пары, условия, проверки, R1–R6, критичность, уверенность, explain
     adapters/
-      parsers/            txt, docx, pdf, xlsx
+      parsers/            txt, docx, pdf, xlsx — реестр по расширению
       llm/                gateway, prompts/, cache, verifier
       candidates/         blocking, tfidf
       storage/            sqlite
@@ -65,20 +65,25 @@ docs/
 
 ## 3. Контракт сначала
 
-**Шаг 0 — скелет (Максим, первым).** В ветке `dev`:
-- `pyproject.toml` и `uv.lock`, `Makefile`, CI;
-- `domain/models.py`, `enums.py`, `ports.py` строго по [contract.md](contract.md);
-- **заглушки** всех публичных функций из раздела 4 контракта. Заглушки возвращают данные из `contracts/*.json`, поэтому конвейер собран целиком с первого часа;
-- контрактный тест: все `contracts/*.json` валидны моделями;
-- тест-скелет (раздел 6) через `run_analysis` — на заглушках он красный по понятной причине;
-- фронт: Vite + React + TS, генерация типов из OpenAPI, моки из `contracts/`.
+**Шаг 0 — скелет — сделан** (ветка `dev`). Что в нём есть:
+- `backend/`: `pyproject.toml` + `uv.lock`, модели, перечисления и порты строго по [contract.md](contract.md), весь HTTP API, хранение и телеметрия в памяти, экспорт JSON, сбор метрик для админки;
+- **заглушки** всех публичных функций чужих зон. Они отдают данные из `contracts/*.json`, поэтому конвейер работает целиком: загрузка `set_A` → анализ → 15 находок → решения → экспорт → метрики;
+- `frontend/`: Vite + React + TS, типы из OpenAPI, клиент API, режим моков, три черновые страницы (документы, находки, админка). Дизайна пока нет;
+- `Makefile`, CI (`.github/workflows/ci.yml`), `docker-compose.yml`, `.env.example`.
 
-После шага 0 каждый **заменяет свои заглушки реализацией**, не трогая чужие. Сборка не ломается, потому что сигнатуры не меняются.
+Каждая заглушка помечена в docstring словом **ЗАГЛУШКА**:
 
-**Пока шага 0 нет:**
-- Саня — распознаватели и словари на текстах `set_A`;
-- Пашок — правила на `contracts/claims.sample.json`;
-- фронт — на `contracts/findings.sample.json`.
+| Файл | Чья | Что делает сейчас |
+|---|---|---|
+| `adapters/parsers/__init__.py` → `parse_document` | Саня | читает TXT в UTF-8; метаданные берёт из `documents.sample.json` по имени файла; блоков и пунктов нет |
+| `domain/extraction/__init__.py` → `extract_claims` | Саня | отдаёт утверждения из `claims.sample.json` для файлов `set_A` |
+| `domain/analysis/__init__.py` → `analyze`, `explain` | Пашок | отдаёт находки из `findings.sample.json`, если оба утверждения есть во входе |
+| `adapters/llm/gateway.py` → `YandexGateway` | Пашок | всегда отвечает `None` («модель недоступна») |
+| `eval/metrics.py` | Пашок | пишет «не реализовано» и выходит с кодом 1 |
+
+Владелец **заменяет свою заглушку реализацией, не меняя сигнатуру**. Сборка не ломается, а тесты на `set_A` сразу показывают, где реализация расходится с эталоном.
+
+Тест-скелет (обязательный тест 1) помечен `xfail(strict=True)`: на заглушках он падает. Когда парсер и анализ заработают, он пройдёт, `strict` превратит это в ошибку — тогда снимите маркер. Пропускать или ослаблять тест нельзя.
 
 **Как менять контракт:**
 - **Добавить необязательное поле с умолчанием** — PR меняет `contract.md`, модель, пример в `contracts/` и контрактный тест; нужен «ок» одного соседа.
@@ -102,15 +107,18 @@ docs/
 **Фронтенд:**
 - TypeScript `strict`, функциональные компоненты;
 - серверное состояние — `@tanstack/react-query`;
-- типы API — только сгенерированные (`src/api/schema.d.ts`);
+- типы API — только сгенерированные (`src/api/schema.d.ts`, алиасы в `src/api/types.ts`); все запросы — через `src/api/client.ts`;
 - цвета — только CSS-переменные из `src/styles/tokens.css` (палитра T1, коралловый только для `conflict`);
 - UI-киты не ставим без согласования. Порядок дизайна — по AGENTS.md: сначала ключевой экран (карточка находки), одобрение, потом остальные.
 
-**Команды** (их создаёт шаг 0):
+**Команды** (из корня репозитория):
 
 ```bash
-make check          # всё, что проверяет CI: линт бэка и фронта, тесты, typecheck
+make install        # uv sync + npm ci
+make check          # всё, что проверяет CI: линт, typecheck, тесты, актуальность типов API
 make run            # бэк на :8000 и фронт на :5173
+make mocks          # только фронт на моках из contracts/, без бэка
+make gen-api        # поменяли API → перегенерировать openapi.json и типы фронта
 make eval           # eval на set_A и set_B → eval/results/latest.json
 ```
 
@@ -119,7 +127,7 @@ cd backend && uv sync && uv run black --check . && uv run flake8 && uv run pytes
 ```
 
 ```bash
-cd frontend && npm ci && npm run gen:api && npm run lint && npm run typecheck && npm test
+cd frontend && npm ci && npm run lint && npm run typecheck && npm test
 ```
 
 ## 5. Зависимости
@@ -130,7 +138,8 @@ cd frontend && npm ci && npm run gen:api && npm run lint && npm run typecheck &&
 |---|---|
 | бэкенд | `fastapi`, `uvicorn[standard]`, `pydantic`, `pydantic-settings`, `python-multipart`, `httpx`, `openai`, `pyyaml`, `charset-normalizer`, `python-docx`, `pdfplumber`, `openpyxl`, `razdel`, `pymorphy3`, `pymorphy3-dicts-ru`, `pint`, `rapidfuzz`, `scikit-learn`, `jinja2` |
 | бэкенд, разработка | `pytest`, `black`, `flake8`, `Flake8-pyproject`, `flake8-import-order`, `flake8-quotes` |
-| фронтенд | `react`, `react-dom`, `react-router-dom`, `@tanstack/react-query`, `recharts`, `openapi-typescript`, `vite`, `typescript`, `vitest`, `@testing-library/react`, `eslint` |
+| фронтенд | `react`, `react-dom`, `react-router-dom`, `@tanstack/react-query`, `recharts` |
+| фронтенд, разработка | `vite`, `@vitejs/plugin-react`, `typescript` 5.9 (`openapi-typescript` пока не работает с TS 7), `openapi-typescript`, `oxlint`, `vitest`, `@testing-library/react`, `@testing-library/dom`, `jsdom` |
 
 **Не ставим в MVP:** torch и всё, что его тянет; локальные модели; Docling, GLiNER, BGE-M3, Z3, vLLM, LangChain, LlamaIndex и аналоги; PyMuPDF (лицензия AGPL); векторные БД.
 
