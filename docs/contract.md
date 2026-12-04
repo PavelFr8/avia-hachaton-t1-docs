@@ -1,0 +1,694 @@
+# Контракт: данные, функции модулей, API
+
+Версия контракта **1.0** (`CONTRACT_VERSION` в `backend/src/sbornik/domain/models.py`).
+
+Этот файл — **источник правды** для всех, кто пишет код: людей и агентов. Если код, архитектура или моки расходятся с этим файлом, главнее он. Порядок изменения контракта описан в [development.md](development.md#3-контракт-сначала).
+
+Живые примеры всех моделей лежат в [`contracts/`](../contracts). Они сгенерированы из комплекта [`set_A`](../corpus/synthetic/set_A), поэтому смещения цитат в них настоящие:
+
+| Файл | Что внутри | Кто использует до готовности соседей |
+|---|---|---|
+| `documents.sample.json` | 5 документов `set_A` с метаданными | фронт, анализ |
+| `claims.sample.json` | 32 утверждения по всем сценариям | анализ (Пашок) — вместо парсера |
+| `findings.sample.json` | 15 находок S01–S14 со всеми вердиктами | фронт, экспорт (Максим) — вместо анализа |
+| `admin-metrics.sample.json` | дашборд метрик (значения выдуманы) | фронт админки |
+
+Контрактный тест `backend/tests/contract/test_samples.py` валидирует все четыре файла моделями Pydantic. Если поменял модель — обнови пример и тест в том же PR.
+
+## 1. Идентификаторы и форматы
+
+| Что | Формат | Пример |
+|---|---|---|
+| документ | `DOC-` + 3 цифры, по порядку загрузки | `DOC-001` |
+| утверждение | `CLM-` + 4 цифры | `CLM-0042` |
+| находка | `FND-` + 4 цифры | `FND-0007` |
+| запуск анализа | `RUN-` + 4 цифры | `RUN-0001` |
+| решение эксперта | `DEC-` + 4 цифры | `DEC-0001` |
+| дата | ISO `YYYY-MM-DD` | `2026-03-01` |
+| дата и время | ISO 8601 с часовым поясом | `2026-12-06T10:15:00+03:00` |
+
+**Позиции цитат.** `source_text` — текст файла после декодирования; переводы строк приведены к `\n`, больше ничего не меняется. `start` и `end` — индексы символов Python в `source_text`, конец не включается. Всегда выполняется `source_text[start:end] == quote`. Нормализация для поиска (пробелы, тире, регистр) делается на копии с картой позиций, а цитата всегда берётся из `source_text`. Во фронте индексы совпадают с индексами строк JS, пока в тексте нет символов вне BMP; в документах их нет.
+
+**Номер пункта** `clause`:
+- `"4.2"`, `"4.2.а"` — пункт и подпункт;
+- `"header"` — шапка документа;
+- `null` — пункт не найден.
+
+Для показа есть `clause_label`: «п. 4.2 а)», «шапка документа».
+
+**Не измерено — `null`, не 0.** Это касается метрик, уверенности, дат и всех необязательных полей.
+
+## 2. Перечисления
+
+Все перечисления — `StrEnum` в `backend/src/sbornik/domain/enums.py`. В JSON это строки в нижнем регистре.
+
+| Перечисление | Значения | Комментарий |
+|---|---|---|
+| `DocType` | `normative`, `standard`, `regulation`, `instruction`, `notice`, `drawing`, `other` | норматив/ФАП, ГОСТ/стандарт/СТО, регламент, инструкция, извещение, чертёж |
+| `DocStatus` | `active`, `superseded`, `cancelled`, `unknown` | по шапке или по правке человека |
+| `FileFormat` | `txt`, `docx`, `pdf`, `xlsx` | |
+| `ClaimKind` | `quantity`, `requirement`, `definition`, `reference`, `metadata` | количество; требование к действию; определение термина; ссылка на документ; поле шапки |
+| `Dimension` | `length`, `mass`, `pressure`, `temperature`, `torque`, `speed`, `ratio`, `calendar_time`, `flight_hours`, `flight_cycles`, `landings`, `count`, `date`, `none` | наработка (`flight_hours`, `flight_cycles`, `landings`) в календарное время не переводится |
+| `ValueKind` | `exact`, `range`, `date`, `text` | `exact`: `low == high`; `range`: любая граница может быть `null` (= бесконечность) |
+| `Force` | `must`, `must_not`, `may`, `should`, `unknown` | сила требования |
+| `Polarity` | `positive`, `negative` | «допускается **не** выполнять» = `may` + `negative` |
+| `Verdict` | `conflict`, `compatible`, `version`, `insufficient_data`, `anomaly` | |
+| `Subtype` | см. таблицу ниже | |
+| `ContradictionType` | `numeric`, `units`, `dates`, `terminology`, `reference`, `modality` | шесть типов из ТЗ, поле `type` |
+| `Severity` | `high`, `medium`, `low` | |
+| `RuleId` | `active_edition`, `explicit_supersede`, `special_scope`, `hierarchy`, `explicit_link`, `expert`, `newer_version` | R1…R6; `newer_version` — только при флаге `newer_wins_same_level` |
+| `DecisionAction` | `accept`, `reject`, `edit` | |
+| `RunStatus` | `queued`, `running`, `done`, `failed` | |
+| `LlmMode` | `online`, `offline`, `off` | `offline`: только кэш; `off`: LLM не вызывается |
+| `LlmTask` | `extraction_assist`, `same_subject`, `definition_equivalence`, `explanation` | четыре разрешённые задачи |
+| `Stage` | `parse`, `extract`, `pair`, `check`, `resolve`, `explain`, `export` | этапы для телеметрии |
+| `TraceOutcome` | `pass`, `fail`, `info` | шаг пути решения: всё в порядке / найдено расхождение / просто факт |
+
+**Вердикт и подтип.** Подтип всегда согласован с вердиктом:
+
+| `verdict` | `subtype` | Когда | Сценарий |
+|---|---|---|---|
+| `conflict` | `incompatible` | значения одновременно невыполнимы | S04, S08b, S11 |
+| `conflict` | `limits_differ` | пределы разные, но пересекаются: строже одно из них | S01, S02, S12 |
+| `conflict` | `modality_clash` | must × must_not, must × (may + negative) | S05 |
+| `conflict` | `definition_differs` | разные определения одного термина | S06 |
+| `compatible` | `equal_after_conversion` | равны после пересчёта единиц | S03 |
+| `compatible` | `disjoint_scope` | условия применения не пересекаются | S09 |
+| `compatible` | `special_scope` | частное требование в делегированной области (R3) | S10 |
+| `compatible` | `modality_compatible` | must × may и подобные | — |
+| `version` | `edition_change` | значение изменилось между редакциями одного документа | S08 |
+| `version` | `outdated_reference` | ссылка на заменённую или отменённую редакцию | S07 |
+| `insufficient_data` | `unresolved_scope` | условие есть, но не разобрано | — |
+| `insufficient_data` | `incomparable_basis` | наработка против календаря и т. п. | S14 |
+| `insufficient_data` | `external_reference` | значение задано ссылкой на документ вне комплекта | S13 |
+| `insufficient_data` | `missing_metadata` | нет типа документа, даты или редакции, а от них зависит вывод | — |
+| `anomaly` | `dimension_error` | в самом тексте единица не подходит параметру | — |
+
+Совпадающие значения в одинаковых единицах находку **не создают** (S15). Утверждения из документа со статусом `superseded` в находки `conflict` не попадают (S08c).
+
+**Как выбирается `type`:**
+1. `version` → всегда `reference`.
+2. Определения → `terminology`. Требования к действию → `modality`.
+3. Количества:
+   - `units`, если обозначения единиц разные, а размерность одна;
+   - иначе `dates`, если `value.periodic` или размерность `calendar_time` или `date`;
+   - иначе `numeric`.
+
+**Критичность** берётся из `config/severity.yaml`. Для `compatible` и `edition_change` — `null`.
+
+## 3. Модели
+
+Pydantic v2, файл `backend/src/sbornik/domain/models.py`. Поля без значения по умолчанию обязательны.
+
+```python
+CONTRACT_VERSION = "1.0"
+
+
+class Span(BaseModel):
+    doc_id: str
+    clause: str | None              # "4.2", "4.2.а", "header", None
+    clause_label: str               # "п. 4.2 а)", "шапка документа"
+    page: int | None = None         # для PDF
+    line: int | None = None         # с 1
+    start: int                      # индекс в source_text, включительно
+    end: int                        # не включительно
+    quote: str                      # == source_text[start:end]
+
+
+class Document(BaseModel):
+    doc_id: str
+    file_name: str
+    format: FileFormat
+    title: str | None = None
+    designation: str | None = None  # "СТО-ТО-02", "ГОСТ Р 1234-2020"
+    doc_type: DocType | None = None
+    priority_level: int | None = None   # 1 — высший; из config/hierarchy.yaml
+    edition: str | None = None          # "2"
+    version_date: date | None = None
+    effective_date: date | None = None
+    supersedes: list[str] = []          # ["СТО-ТО-02 ред. 1"]
+    status: DocStatus = DocStatus.UNKNOWN
+    source_url: str | None = None
+    retrieved_at: date | None = None
+    sha256: str
+    created_for_testing: bool = False
+    header_span: Span | None = None
+    metadata_edited: bool = False       # человек правил метаданные
+    warnings: list[str] = []
+
+
+class Block(BaseModel):
+    block_id: str
+    doc_id: str
+    kind: Literal["heading", "paragraph", "list_item", "table_row",
+                  "header_field"]
+    start: int
+    end: int
+    page: int | None = None
+    line: int | None = None
+
+
+class Clause(BaseModel):
+    clause_id: str                  # "4.2"
+    doc_id: str
+    label: str                      # "п. 4.2"
+    parent_id: str | None = None    # "4"
+    title: str | None = None        # заголовок пункта, передаёт объект вниз
+    start: int
+    end: int
+    line: int | None = None
+
+
+class ParsedDocument(BaseModel):
+    document: Document
+    source_text: str
+    blocks: list[Block]
+    clauses: list[Clause]
+
+
+class Constraint(BaseModel):
+    kind: ValueKind
+    low: float | None = None            # в исходной единице
+    high: float | None = None
+    low_inclusive: bool = True
+    high_inclusive: bool = True
+    unit: str | None = None             # "мм", "фунт", "лётный час"
+    base_low: float | None = None       # в базовой единице
+    base_high: float | None = None
+    base_unit: str | None = None        # "mm", "kg", "Pa", "N*m", "day", "FH"
+    periodic: bool = False              # "каждые N", "не реже 1 раза в N"
+    approximate: bool = False           # пересчёт приближённый: мес → сут
+    date_value: date | None = None
+    text: str | None = None             # определение; "согласно таблице 3 РЭ-77"
+    raw: str                            # фрагмент текста, из которого взято
+
+
+class Modality(BaseModel):
+    force: Force
+    polarity: Polarity = Polarity.POSITIVE
+    explicit: bool = True               # False: "выполняется" вместо "должен"
+    raw: str | None = None
+
+
+class Delegation(BaseModel):
+    raw: str                            # "если иное не установлено регламентом…"
+    to_doc_types: list[DocType]         # кому разрешено установить иное
+
+
+class Scope(BaseModel):
+    aircraft: list[str] = []            # ["RRJ-95LR"]
+    engine: list[str] = []
+    mode: list[str] = []
+    environment: list[str] = []         # ["температура наружного воздуха ниже минус 40 °C"]
+    phase: list[str] = []               # ["после замены гидроаккумулятора ГА-12"]
+    exception: str | None = None        # "кроме …", "за исключением …"
+    delegation: Delegation | None = None
+    unresolved: list[str] = []          # условия, которые не удалось разобрать
+    raw: list[str] = []                 # исходные фрагменты условий
+
+
+class Reference(BaseModel):
+    designation: str                    # "СТО-ТО-02"
+    edition: str | None = None
+    date: date | None = None
+    raw: str
+    target_doc_id: str | None = None    # документ комплекта, если найден
+
+
+class Claim(BaseModel):
+    claim_id: str
+    doc_id: str
+    span: Span
+    kind: ClaimKind
+    entity: str | None = None           # "кронштейн КК-7"
+    entity_key: str | None = None       # нормализованный ключ для поиска пар
+    attribute: str | None = None        # "зазор в шарнирном соединении"
+    attribute_key: str | None = None
+    action: str | None = None           # для requirement: "проверка герметичности соединений"
+    dimension: Dimension = Dimension.NONE
+    value: Constraint | None = None
+    modality: Modality | None = None    # только для kind=requirement
+    scope: Scope = Scope()
+    references: list[Reference] = []
+    term: str | None = None             # для definition
+    extraction_method: str              # "rule:<id>" или "llm-assist"
+    extraction_confidence: float        # 1.0 / 0.85 / 0.7 — см. architecture.md §7
+    warnings: list[str] = []
+
+
+class TraceStep(BaseModel):
+    code: Literal["same_subject", "edition", "scope", "compare", "resolve"]
+    title: str
+    detail: str
+    outcome: TraceOutcome
+
+
+class Resolution(BaseModel):
+    rule: RuleId | None = None          # это rule_applied из ТЗ
+    winner_doc_id: str | None = None
+    winner_claim_id: str | None = None
+    requires_expert: bool = False
+    reason: str = ""
+    hints: list[str] = []               # "РУ-05 новее", "18 мм строже 16 мм"
+    missing_data: list[str] = []
+
+
+class Proposal(BaseModel):
+    text: str
+    target_doc_id: str
+    target_clause: str | None = None
+    replace_from: str | None = None     # дословно из цитаты целевого пункта
+    replace_to: str | None = None
+    source: Literal["template", "llm"] = "template"
+
+
+class ConfidenceParts(BaseModel):
+    extraction: float
+    scope: float
+    check: float                        # confidence = extraction * scope * check
+
+
+class DecisionIn(BaseModel):
+    action: DecisionAction
+    final_text: str | None = None       # обязателен при action=edit
+    comment: str | None = None
+    user: str = "expert"
+
+
+class Decision(DecisionIn):
+    decision_id: str
+    finding_id: str
+    original_text: str | None = None    # предложение системы на момент решения
+    at: datetime
+
+
+class Finding(BaseModel):
+    finding_id: str
+    run_id: str
+    verdict: Verdict
+    subtype: Subtype
+    type: ContradictionType
+    severity: Severity | None = None
+    claim_a: Claim
+    claim_b: Claim
+    supporting_spans: list[Span] = []   # третий документ: шапка, извещение
+    decisive_condition: str
+    rule_trace: list[TraceStep]
+    resolution: Resolution
+    confidence: float
+    confidence_parts: ConfidenceParts
+    proposal: Proposal | None = None    # None для compatible и при requires_expert
+    explanation: str
+    explanation_source: Literal["template", "llm"] = "template"
+    llm_used: bool = False
+    stale_edition_of: str | None = None # doc_id утратившей силу редакции с тем же значением (S08b)
+    decision: Decision | None = None    # последнее решение эксперта
+
+
+class CascadeItem(BaseModel):
+    span: Span                          # где осталось старое значение
+    current_raw: str                    # "500 лётных часов"
+    expected_raw: str                   # "400 лётных часов"
+    reason: str
+
+
+class AnalysisSettings(BaseModel):
+    analysis_date: date
+    llm_mode: LlmMode = LlmMode.ONLINE
+    limits_differ_is_conflict: bool = True   # config/rules.yaml
+    newer_wins_same_level: bool = False      # config/rules.yaml
+
+
+class AnalysisRequest(BaseModel):
+    doc_ids: list[str] | None = None    # None — все загруженные
+    analysis_date: date | None = None   # None — сегодня (берёт API, не домен)
+    llm_mode: LlmMode = LlmMode.ONLINE
+
+
+class RunCounts(BaseModel):
+    documents: int
+    blocks: int
+    requirement_sentences: int
+    claims: int
+    claims_llm_assist: int
+    candidate_pairs: int
+    findings: int
+
+
+class AnalysisRun(BaseModel):
+    run_id: str
+    status: RunStatus
+    created_at: datetime
+    finished_at: datetime | None = None
+    analysis_date: date
+    llm_mode: LlmMode
+    doc_ids: list[str]
+    stage: Stage | None = None          # текущий этап, пока running
+    counts: RunCounts | None = None
+    findings_by_verdict: dict[Verdict, int] = {}
+    llm_invariance: bool | None = None  # вердикты с LLM и без совпали
+    error: str | None = None
+```
+
+Модели телеметрии и метрик — в разделе 7.
+
+## 4. Функции модулей (стыки)
+
+Это публичные функции, через которые зоны общаются. Сигнатуры не меняются без процедуры из development.md. Всё остальное внутри зоны — на усмотрение владельца.
+
+Доменные функции **чистые**: без сети, без файлов, без глобального состояния, без `datetime.now()` и `date.today()`. Дата анализа приходит аргументом.
+
+### Парсинг — Саня
+
+```python
+# backend/src/sbornik/adapters/parsers/__init__.py
+def parse_document(path: Path, doc_id: str) -> ParsedDocument:
+    """Читает файл по расширению (реестр парсеров), строит блоки, дерево
+    пунктов и метаданные из шапки. Не бросает на кривой шапке — пишет
+    warnings. Неподдерживаемый формат → UnsupportedFormatError."""
+
+# backend/src/sbornik/domain/extraction/__init__.py
+def extract_claims(
+    parsed: ParsedDocument,
+    lexicons: Lexicons,
+    llm: LLMGateway | None,
+) -> list[Claim]:
+    """Механическое извлечение. LLM (если передан) — только задача
+    extraction_assist для предложений с числом или модальностью без объекта;
+    каждый фрагмент из ответа должен дословно быть в предложении."""
+
+def load_lexicons(path: Path) -> Lexicons: ...
+```
+
+### Анализ и LLM — Пашок
+
+```python
+# backend/src/sbornik/domain/analysis/__init__.py
+def analyze(
+    documents: list[Document],
+    claims: list[Claim],
+    settings: AnalysisSettings,
+    llm: LLMGateway | None,
+) -> list[Finding]:
+    """Пары → условия → проверки → выбор варианта R1–R6 → критичность и
+    уверенность. Тексты explanation/proposal — по шаблону. LLM — только
+    задачи same_subject и definition_equivalence как вспомогательный
+    сигнал. Вердикт, правило и победитель не зависят от ответа LLM."""
+
+def explain(
+    findings: list[Finding],
+    documents: list[Document],
+    llm: LLMGateway | None,
+) -> list[Finding]:
+    """Задача explanation: переписывает explanation и proposal.text.
+    Верификатор отбрасывает ответ, если в нём есть число, единица или
+    цитата не из пакета доказательств. Меняет только текстовые поля,
+    explanation_source и llm_used."""
+
+# backend/src/sbornik/adapters/llm/gateway.py
+class LLMGateway(Protocol):
+    def complete_json(
+        self,
+        task: LlmTask,
+        prompt_version: str,
+        payload: dict,
+        schema: type[T],
+    ) -> T | None:
+        """None — модель недоступна, ответ не прошёл схему за 2 попытки
+        или режим off/offline без кэша. Каждый вызов пишет LLMCallRecord
+        в TelemetrySink."""
+```
+
+Пашок также пишет `eval/metrics.py` и кладёт результат в `eval/results/latest.json` по модели `QualityReport` (раздел 7).
+
+### Бэкенд, хранение, телеметрия — Максим
+
+```python
+# backend/src/sbornik/application/analysis.py
+def run_analysis(request: AnalysisRequest) -> AnalysisRun:
+    """Оркестрация: parse (кэш по sha256) → extract → analyze → explain →
+    сохранить → телеметрия по этапам. При llm_mode=online дополнительно
+    прогоняет analyze с llm=None и пишет llm_invariance."""
+
+# backend/src/sbornik/adapters/storage/repository.py
+class Repository(Protocol):
+    def save_document(self, parsed: ParsedDocument) -> Document: ...
+    def get_document(self, doc_id: str) -> Document | None: ...
+    def get_source_text(self, doc_id: str) -> str: ...
+    def update_document(self, doc_id: str, patch: DocumentPatch) -> Document: ...
+    def list_documents(self) -> list[Document]: ...
+    def save_run(self, run: AnalysisRun) -> None: ...
+    def save_findings(self, run_id: str, findings: list[Finding]) -> None: ...
+    def list_findings(self, run_id: str, filters: FindingFilters) -> list[Finding]: ...
+    def save_decision(self, decision: Decision) -> None: ...
+    def list_decisions(self, run_id: str | None) -> list[Decision]: ...
+
+# backend/src/sbornik/adapters/telemetry/sink.py
+class TelemetrySink(Protocol):
+    def record_stage(self, record: StageRecord) -> None: ...
+    def record_llm_call(self, record: LLMCallRecord) -> None: ...
+```
+
+`DocumentPatch` повторяет редактируемые поля `Document` (`title`, `designation`, `doc_type`, `priority_level`, `edition`, `version_date`, `effective_date`, `supersedes`, `status`, `source_url`, `retrieved_at`), все необязательные. `FindingFilters`: `verdict`, `type`, `severity`, `doc_id` — все необязательные.
+
+## 5. HTTP API
+
+Префикс `/api`. Ошибки — формат FastAPI по умолчанию: `{"detail": "..."}`. Типы фронта генерируются из `/openapi.json` командой `npm run gen:api`. Руками типы API не пишем.
+
+| Метод и путь | Запрос | Ответ | Коды |
+|---|---|---|---|
+| `GET /api/health` | — | `{status, contract_version, llm_mode, llm_available: bool \| null}` | 200 |
+| `POST /api/documents` | multipart, поле `files` (несколько) | `list[Document]` | 201; 415 — формат не поддерживается. Тот же sha256 → вернуть существующий документ |
+| `GET /api/documents` | — | `list[Document]` | 200 |
+| `GET /api/documents/{doc_id}` | — | `Document` | 200, 404 |
+| `GET /api/documents/{doc_id}/text` | — | `{doc_id, source_text, clauses: list[Clause]}` | 200, 404 |
+| `PATCH /api/documents/{doc_id}` | `DocumentPatch` | `Document` с `metadata_edited=true` | 200, 404, 422 |
+| `DELETE /api/documents/{doc_id}` | — | — | 204, 404 |
+| `POST /api/analyses` | `AnalysisRequest` | `AnalysisRun` (status `queued`) | 202 |
+| `GET /api/analyses` | — | `list[AnalysisRun]`, новые сверху | 200 |
+| `GET /api/analyses/{run_id}` | — | `AnalysisRun`; фронт опрашивает раз в 1 с до `done`/`failed` | 200, 404 |
+| `GET /api/analyses/{run_id}/findings` | query: `verdict`, `type`, `severity`, `doc_id` | `list[Finding]` | 200, 404 |
+| `GET /api/findings/{finding_id}` | — | `Finding` | 200, 404 |
+| `GET /api/findings/{finding_id}/cascade` | — | `list[CascadeItem]` | 200, 404 |
+| `POST /api/findings/{finding_id}/decisions` | `DecisionIn` | `Decision` | 201, 404, 422 (edit без `final_text`) |
+| `GET /api/decisions` | query: `run_id` | `list[Decision]` — журнал | 200 |
+| `GET /api/analyses/{run_id}/export` | query: `format=json\|html\|docx` | файл, `Content-Disposition: attachment` | 200, 404, 422 |
+| `GET /api/admin/metrics` | query: `run_id` (по умолчанию последний) | `AdminMetrics` | 200 |
+| `POST /api/analyses/{run_id}/draft` | — | `{files: [{doc_id, path, diff_path}]}` — «если успеем» | 201, 404 |
+
+Порядок находок в списке: сначала `conflict` по критичности (`high` → `low`), затем `version`, `insufficient_data`, `anomaly`, `compatible`. Внутри группы — по `finding_id`.
+
+## 6. Экспорт JSON (схема ТЗ)
+
+`GET /api/analyses/{run_id}/export?format=json` отдаёт поля ТЗ. Внутренние модели в имена ТЗ переводит экспортёр:
+
+```json
+{
+  "contract_version": "1.0",
+  "generated_at": "2026-12-06T10:30:00+03:00",
+  "analysis_date": "2026-12-06",
+  "run_id": "RUN-0001",
+  "llm_invariance": true,
+  "documents": [
+    {"doc_id": "DOC-001", "title": "…", "doc_type": "normative",
+     "version_date": "2026-01-15", "priority_level": 1,
+     "source_url": null, "file_name": "doc1_normy_to.txt"}
+  ],
+  "claims": [
+    {"claim_id": "CLM-0002", "doc_id": "DOC-001", "location": "п. 5.1, стр. —",
+     "entity": "кронштейн КК-7", "attribute": "зазор в шарнирном соединении",
+     "value": "не более 0,5", "unit": "мм", "modality": null,
+     "quote": "Зазор в шарнирном соединении кронштейна КК-7 — не более 0,5 мм."}
+  ],
+  "conflicts": [
+    {"conflict_id": "FND-0001", "claim_a": "CLM-0002", "claim_b": "CLM-0018",
+     "verdict": "conflict", "subtype": "limits_differ",
+     "type": "numeric", "severity": "high", "rule_applied": "hierarchy",
+     "requires_expert": false, "proposal": "В РТО-95-04 п. 3.1 заменить …",
+     "confidence": 0.9, "decisive_condition": "…", "explanation": "…",
+     "rule_trace": [], "supporting_quotes": [], "decision": null}
+  ]
+}
+```
+
+- В `conflicts` попадают **все** находки, вердикт — в поле `verdict`.
+- `location` собирается из `clause_label` и `page`, например «п. 4.2, стр. 7». Если страницы нет — «стр. —».
+- `modality` — значение `force`; `may` + `negative` выгружается как `may_not`.
+
+## 7. Телеметрия и метрики
+
+```python
+class StageRecord(BaseModel):
+    run_id: str
+    stage: Stage
+    started_at: datetime
+    duration_ms: int
+    items_in: int | None = None
+    items_out: int | None = None
+
+
+class LLMCallRecord(BaseModel):
+    at: datetime
+    run_id: str | None
+    task: LlmTask
+    model: str
+    prompt_version: str                 # "explanation_v2"
+    attempt: int                        # 1 или 2
+    cache_hit: bool
+    status: Literal["ok", "schema_error", "rejected_by_verifier",
+                    "http_error", "timeout", "skipped_offline"]
+    latency_ms: int | None = None       # None при cache_hit
+    tokens_in: int | None = None
+    tokens_out: int | None = None
+
+
+class TypeQuality(BaseModel):
+    type: ContradictionType | None      # None — итог по всем типам
+    tp: int
+    fp: int
+    fn: int
+    precision: float | None             # None, если tp + fp == 0
+    recall: float | None
+    f1: float | None
+
+
+class QualityReport(BaseModel):         # eval/results/latest.json = list[QualityReport]
+    dataset: Literal["set_A", "set_B"]
+    evaluated_at: datetime
+    commit: str | None
+    per_type: list[TypeQuality]
+    overall: TypeQuality
+    compatible_accuracy: float | None
+    version_accuracy: float | None
+    citation_exactness: float | None    # доля цитат, где source[start:end] == quote
+    verdict_invariance: bool | None
+
+
+class StageTiming(BaseModel):
+    stage: Stage
+    last_ms: int | None
+    p50_ms: int | None
+    p95_ms: int | None
+
+
+class PipelineMetrics(BaseModel):
+    runs_total: int
+    last_run: RunCounts | None
+    extraction_coverage: float | None   # claims / requirement_sentences
+    rule_share: float | None
+    llm_assist_share: float | None
+    findings_by_verdict: dict[Verdict, int]
+    findings_by_type: dict[ContradictionType, int]
+    findings_by_severity: dict[Severity, int]
+    stage_timings: list[StageTiming]
+
+
+class LlmTaskStats(BaseModel):
+    task: LlmTask
+    calls: int
+    failures: int
+    cache_hits: int
+
+
+class LlmMetrics(BaseModel):
+    calls: int
+    failures: int
+    retries: int
+    cache_hits: int
+    tokens_in: int | None
+    tokens_out: int | None
+    latency_ms_p50: int | None
+    latency_ms_p95: int | None
+    schema_valid_rate: float | None
+    rejected_by_verifier: int
+    cost_rub: float | None              # только если есть прайс
+    models: list[str]
+    by_task: list[LlmTaskStats]
+
+
+class RuleDecisionStats(BaseModel):
+    rule: RuleId
+    accepted: int
+    rejected: int
+    edited: int
+
+
+class DecisionMetrics(BaseModel):
+    accepted: int
+    rejected: int
+    edited: int
+    by_rule: list[RuleDecisionStats]
+
+
+class AdminMetrics(BaseModel):
+    generated_at: datetime
+    run_id: str | None
+    quality: list[QualityReport]        # пусто, если eval ещё не запускали
+    pipeline: PipelineMetrics
+    llm: LlmMetrics
+    decisions: DecisionMetrics
+```
+
+**Кто что пишет:**
+- `StageRecord` — `run_analysis` (Максим);
+- `LLMCallRecord` — шлюз LLM (Пашок) через `TelemetrySink`, который ему передают в конструктор;
+- `QualityReport` — `eval/metrics.py` (Пашок);
+- `AdminMetrics` собирает API (Максим) из SQLite и `eval/results/latest.json`.
+
+**Как eval считает совпадение.** Находка совпадает с записью `gold.json`, если:
+- совпала пара (файл, пункт) без учёта порядка;
+- совпал `verdict`;
+- для `verdict=version` совпал и `subtype`.
+
+Precision = совпавшие / все находки системы. Recall = совпавшие / все записи `gold.json`.
+
+## 8. Конфигурация
+
+YAML в `backend/config/`. Владелец — Пашок, кроме ключевых слов типов документов (Саня).
+
+```yaml
+# hierarchy.yaml
+levels: {normative: 1, standard: 2, regulation: 3, instruction: 4}
+doc_type_keywords:            # по шапке и обозначению → DocType
+  normative: ["норматив", "нормы", "ФАП", "АП-"]
+  standard: ["ГОСТ", "СТО", "стандарт"]
+  regulation: ["регламент"]
+  instruction: ["инструкция"]
+  notice: ["извещение"]
+
+# rules.yaml
+limits_differ_is_conflict: true   # «не более 0,5» vs «не более 0,8» → conflict/limits_differ
+newer_wins_same_level: false      # дата между разными документами не решает
+term_similarity_threshold: 0.5
+term_gray_zone: [0.4, 0.6]        # в серой зоне — сигнал LLM
+same_subject_fuzzy: 0.6           # rapidfuzz, порог совпадения объекта
+equal_tolerance_relative: 0.005   # равенство после пересчёта с учётом точности записи
+
+# severity.yaml
+high: ["ресурс", "интервал", "периодичность", "допуск", "зазор", "момент затяжки", "предельн", "толщина"]
+medium: ["масса", "давление"]
+by_type: {modality: high, terminology: medium, reference: medium}
+default: low
+
+# llm.yaml
+base_url: https://llm.api.cloud.yandex.net/v1
+model: ${LLM_MODEL}
+fallback_model: ${LLM_FALLBACK_MODEL}
+temperature: 0
+max_attempts: 2
+timeout_s: 30
+cache_dir: .cache/llm
+```
+
+Переменные окружения — в `.env` (в git только `.env.example`):
+
+| Переменная | Что |
+|---|---|
+| `YANDEX_API_KEY` | ключ AI Studio |
+| `YANDEX_FOLDER_ID` | каталог Yandex Cloud |
+| `LLM_MODEL` | URI основной модели (Qwen3-235B) |
+| `LLM_FALLBACK_MODEL` | URI запасной модели (DeepSeek V3.2) |
+| `LLM_MODE` | `online` / `offline` / `off` |
+| `DATA_DIR` | где SQLite, загруженные файлы и кэш (по умолчанию `./data`) |
+
+Точные URI моделей берём из консоли AI Studio и проверяем одним запросом с `response_format` типа `json_schema` (задача пятницы).

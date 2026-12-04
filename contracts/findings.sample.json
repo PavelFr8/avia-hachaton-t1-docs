@@ -1,0 +1,2615 @@
+[
+  {
+    "finding_id": "FND-0001",
+    "run_id": "RUN-0001",
+    "verdict": "conflict",
+    "subtype": "limits_differ",
+    "type": "numeric",
+    "severity": "high",
+    "claim_a": {
+      "claim_id": "CLM-0002",
+      "doc_id": "DOC-001",
+      "span": {
+        "doc_id": "DOC-001",
+        "clause": "5.1",
+        "clause_label": "п. 5.1",
+        "page": null,
+        "line": 21,
+        "start": 979,
+        "end": 1042,
+        "quote": "Зазор в шарнирном соединении кронштейна КК-7 — не более 0,5 мм."
+      },
+      "kind": "quantity",
+      "entity": "кронштейн КК-7",
+      "entity_key": "кронштейн кк-7",
+      "attribute": "зазор в шарнирном соединении",
+      "attribute_key": "зазор в шарнирном соединении",
+      "action": null,
+      "dimension": "length",
+      "value": {
+        "kind": "range",
+        "low": null,
+        "high": 0.5,
+        "low_inclusive": true,
+        "high_inclusive": true,
+        "unit": "мм",
+        "base_low": null,
+        "base_high": 0.5,
+        "base_unit": "mm",
+        "periodic": false,
+        "approximate": false,
+        "date_value": null,
+        "text": null,
+        "raw": "не более 0,5 мм"
+      },
+      "modality": null,
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": []
+      },
+      "references": [],
+      "term": null,
+      "extraction_method": "rule:qty_upper_bound",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "claim_b": {
+      "claim_id": "CLM-0018",
+      "doc_id": "DOC-004",
+      "span": {
+        "doc_id": "DOC-004",
+        "clause": "3.1",
+        "clause_label": "п. 3.1",
+        "page": null,
+        "line": 15,
+        "start": 548,
+        "end": 611,
+        "quote": "Зазор в шарнирном соединении кронштейна КК-7 — не более 0,8 мм."
+      },
+      "kind": "quantity",
+      "entity": "кронштейн КК-7",
+      "entity_key": "кронштейн кк-7",
+      "attribute": "зазор в шарнирном соединении",
+      "attribute_key": "зазор в шарнирном соединении",
+      "action": null,
+      "dimension": "length",
+      "value": {
+        "kind": "range",
+        "low": null,
+        "high": 0.8,
+        "low_inclusive": true,
+        "high_inclusive": true,
+        "unit": "мм",
+        "base_low": null,
+        "base_high": 0.8,
+        "base_unit": "mm",
+        "periodic": false,
+        "approximate": false,
+        "date_value": null,
+        "text": null,
+        "raw": "не более 0,8 мм"
+      },
+      "modality": null,
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": []
+      },
+      "references": [],
+      "term": null,
+      "extraction_method": "rule:qty_upper_bound",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "supporting_spans": [],
+    "decisive_condition": "НТО-01 — норматив (уровень 1), РТО-95-04 — регламент (уровень 3)",
+    "rule_trace": [
+      {
+        "code": "same_subject",
+        "title": "Один предмет сравнения",
+        "detail": "Объект «кронштейн КК-7», параметр «зазор в шарнирном соединении», размерность — длина",
+        "outcome": "pass"
+      },
+      {
+        "code": "edition",
+        "title": "Редакции",
+        "detail": "Разные документы: НТО-01 и РТО-95-04",
+        "outcome": "info"
+      },
+      {
+        "code": "scope",
+        "title": "Условия применения",
+        "detail": "Условия не указаны ни в одном пункте — требования считаются общими",
+        "outcome": "info"
+      },
+      {
+        "code": "compare",
+        "title": "Сравнение значений",
+        "detail": "(−∞; 0,5] мм и (−∞; 0,8] мм: пределы различаются, строже 0,5 мм. Зазор 0,6 мм проходит по РТО-95-04 и бракуется по НТО-01",
+        "outcome": "fail"
+      },
+      {
+        "code": "resolve",
+        "title": "Выбор варианта",
+        "detail": "R4 иерархия: НТО-01 (норматив, уровень 1) выше РТО-95-04 (регламент, уровень 3)",
+        "outcome": "pass"
+      }
+    ],
+    "resolution": {
+      "rule": "hierarchy",
+      "winner_doc_id": "DOC-001",
+      "winner_claim_id": "CLM-0002",
+      "requires_expert": false,
+      "reason": "Норматив выше регламента",
+      "hints": [],
+      "missing_data": []
+    },
+    "confidence": 0.9,
+    "confidence_parts": {
+      "extraction": 1.0,
+      "scope": 0.9,
+      "check": 1.0
+    },
+    "proposal": {
+      "text": "В РТО-95-04 п. 3.1 заменить «не более 0,8 мм» на «не более 0,5 мм» в соответствии с НТО-01 п. 5.1.",
+      "target_doc_id": "DOC-004",
+      "target_clause": "3.1",
+      "replace_from": "не более 0,8 мм",
+      "replace_to": "не более 0,5 мм",
+      "source": "template"
+    },
+    "explanation": "Пункты задают разный предельный зазор для одного соединения. Приоритет у НТО-01 как у документа более высокого уровня.",
+    "explanation_source": "llm",
+    "llm_used": true,
+    "stale_edition_of": null,
+    "decision": {
+      "decision_id": "DEC-0001",
+      "finding_id": "FND-0001",
+      "action": "accept",
+      "final_text": "В РТО-95-04 п. 3.1 заменить «не более 0,8 мм» на «не более 0,5 мм» в соответствии с НТО-01 п. 5.1.",
+      "original_text": "В РТО-95-04 п. 3.1 заменить «не более 0,8 мм» на «не более 0,5 мм» в соответствии с НТО-01 п. 5.1.",
+      "comment": null,
+      "user": "expert",
+      "at": "2026-12-06T10:15:00+03:00"
+    }
+  },
+  {
+    "finding_id": "FND-0002",
+    "run_id": "RUN-0001",
+    "verdict": "conflict",
+    "subtype": "limits_differ",
+    "type": "units",
+    "severity": "medium",
+    "claim_a": {
+      "claim_id": "CLM-0008",
+      "doc_id": "DOC-002",
+      "span": {
+        "doc_id": "DOC-002",
+        "clause": "4.1",
+        "clause_label": "п. 4.1",
+        "page": null,
+        "line": 19,
+        "start": 665,
+        "end": 708,
+        "quote": "Масса блока клапанов БК-2 — не более 12 кг."
+      },
+      "kind": "quantity",
+      "entity": "блок клапанов БК-2",
+      "entity_key": "блок клапанов бк-2",
+      "attribute": "масса",
+      "attribute_key": "масса",
+      "action": null,
+      "dimension": "mass",
+      "value": {
+        "kind": "range",
+        "low": null,
+        "high": 12,
+        "low_inclusive": true,
+        "high_inclusive": true,
+        "unit": "кг",
+        "base_low": null,
+        "base_high": 12,
+        "base_unit": "kg",
+        "periodic": false,
+        "approximate": false,
+        "date_value": null,
+        "text": null,
+        "raw": "не более 12 кг"
+      },
+      "modality": null,
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": []
+      },
+      "references": [],
+      "term": null,
+      "extraction_method": "rule:qty_upper_bound",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "claim_b": {
+      "claim_id": "CLM-0019",
+      "doc_id": "DOC-004",
+      "span": {
+        "doc_id": "DOC-004",
+        "clause": "3.2",
+        "clause_label": "п. 3.2",
+        "page": null,
+        "line": 16,
+        "start": 616,
+        "end": 672,
+        "quote": "Масса блока клапанов БК-2 не должна превышать 28 фунтов."
+      },
+      "kind": "quantity",
+      "entity": "блок клапанов БК-2",
+      "entity_key": "блок клапанов бк-2",
+      "attribute": "масса",
+      "attribute_key": "масса",
+      "action": null,
+      "dimension": "mass",
+      "value": {
+        "kind": "range",
+        "low": null,
+        "high": 28,
+        "low_inclusive": true,
+        "high_inclusive": true,
+        "unit": "фунт",
+        "base_low": null,
+        "base_high": 12.7006,
+        "base_unit": "kg",
+        "periodic": false,
+        "approximate": false,
+        "date_value": null,
+        "text": null,
+        "raw": "не должна превышать 28 фунтов"
+      },
+      "modality": null,
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": []
+      },
+      "references": [],
+      "term": null,
+      "extraction_method": "rule:qty_upper_bound",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "supporting_spans": [],
+    "decisive_condition": "СТО-ТО-02 — стандарт (уровень 2), РТО-95-04 — регламент (уровень 3)",
+    "rule_trace": [
+      {
+        "code": "same_subject",
+        "title": "Один предмет сравнения",
+        "detail": "Объект «блок клапанов БК-2», параметр «масса»",
+        "outcome": "pass"
+      },
+      {
+        "code": "edition",
+        "title": "Редакции",
+        "detail": "Разные документы: СТО-ТО-02 и РТО-95-04",
+        "outcome": "info"
+      },
+      {
+        "code": "scope",
+        "title": "Условия применения",
+        "detail": "Условия не указаны ни в одном пункте — требования считаются общими",
+        "outcome": "info"
+      },
+      {
+        "code": "compare",
+        "title": "Сравнение значений",
+        "detail": "не более 12 кг и не более 28 фунтов (≈ 12,70 кг): после пересчёта пределы различаются, строже 12 кг",
+        "outcome": "fail"
+      },
+      {
+        "code": "resolve",
+        "title": "Выбор варианта",
+        "detail": "R4 иерархия: СТО-ТО-02 (стандарт, уровень 2) выше РТО-95-04 (регламент, уровень 3)",
+        "outcome": "pass"
+      }
+    ],
+    "resolution": {
+      "rule": "hierarchy",
+      "winner_doc_id": "DOC-002",
+      "winner_claim_id": "CLM-0008",
+      "requires_expert": false,
+      "reason": "Стандарт выше регламента",
+      "hints": [],
+      "missing_data": []
+    },
+    "confidence": 0.9,
+    "confidence_parts": {
+      "extraction": 1.0,
+      "scope": 0.9,
+      "check": 1.0
+    },
+    "proposal": {
+      "text": "В РТО-95-04 п. 3.2 указать «не должна превышать 12 кг» в соответствии с СТО-ТО-02 п. 4.1.",
+      "target_doc_id": "DOC-004",
+      "target_clause": "3.2",
+      "replace_from": "не должна превышать 28 фунтов",
+      "replace_to": "не должна превышать 12 кг",
+      "source": "template"
+    },
+    "explanation": "После пересчёта 28 фунтов ≈ 12,70 кг: предел больше, чем в СТО-ТО-02. Приоритет у стандарта.",
+    "explanation_source": "template",
+    "llm_used": false,
+    "stale_edition_of": null,
+    "decision": null
+  },
+  {
+    "finding_id": "FND-0003",
+    "run_id": "RUN-0001",
+    "verdict": "compatible",
+    "subtype": "equal_after_conversion",
+    "type": "units",
+    "severity": null,
+    "claim_a": {
+      "claim_id": "CLM-0003",
+      "doc_id": "DOC-001",
+      "span": {
+        "doc_id": "DOC-001",
+        "clause": "5.2",
+        "clause_label": "п. 5.2",
+        "page": null,
+        "line": 22,
+        "start": 1047,
+        "end": 1105,
+        "quote": "Внутренний диаметр уплотнительного кольца УК-25 — 25,4 мм."
+      },
+      "kind": "quantity",
+      "entity": "уплотнительное кольцо УК-25",
+      "entity_key": "уплотнительное кольцо ук-25",
+      "attribute": "внутренний диаметр",
+      "attribute_key": "внутренний диаметр",
+      "action": null,
+      "dimension": "length",
+      "value": {
+        "kind": "exact",
+        "low": 25.4,
+        "high": 25.4,
+        "low_inclusive": true,
+        "high_inclusive": true,
+        "unit": "мм",
+        "base_low": 25.4,
+        "base_high": 25.4,
+        "base_unit": "mm",
+        "periodic": false,
+        "approximate": false,
+        "date_value": null,
+        "text": null,
+        "raw": "25,4 мм"
+      },
+      "modality": null,
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": []
+      },
+      "references": [],
+      "term": null,
+      "extraction_method": "rule:qty_exact",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "claim_b": {
+      "claim_id": "CLM-0020",
+      "doc_id": "DOC-004",
+      "span": {
+        "doc_id": "DOC-004",
+        "clause": "3.3",
+        "clause_label": "п. 3.3",
+        "page": null,
+        "line": 17,
+        "start": 677,
+        "end": 734,
+        "quote": "Внутренний диаметр уплотнительного кольца УК-25 — 1 дюйм."
+      },
+      "kind": "quantity",
+      "entity": "уплотнительное кольцо УК-25",
+      "entity_key": "уплотнительное кольцо ук-25",
+      "attribute": "внутренний диаметр",
+      "attribute_key": "внутренний диаметр",
+      "action": null,
+      "dimension": "length",
+      "value": {
+        "kind": "exact",
+        "low": 1,
+        "high": 1,
+        "low_inclusive": true,
+        "high_inclusive": true,
+        "unit": "дюйм",
+        "base_low": 25.4,
+        "base_high": 25.4,
+        "base_unit": "mm",
+        "periodic": false,
+        "approximate": false,
+        "date_value": null,
+        "text": null,
+        "raw": "1 дюйм"
+      },
+      "modality": null,
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": []
+      },
+      "references": [],
+      "term": null,
+      "extraction_method": "rule:qty_exact",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "supporting_spans": [],
+    "decisive_condition": "1 дюйм = 25,4 мм",
+    "rule_trace": [
+      {
+        "code": "same_subject",
+        "title": "Один предмет сравнения",
+        "detail": "Объект «уплотнительное кольцо УК-25», параметр «внутренний диаметр»",
+        "outcome": "pass"
+      },
+      {
+        "code": "edition",
+        "title": "Редакции",
+        "detail": "Разные документы: НТО-01 и РТО-95-04",
+        "outcome": "info"
+      },
+      {
+        "code": "scope",
+        "title": "Условия применения",
+        "detail": "Условия не указаны ни в одном пункте — требования считаются общими",
+        "outcome": "info"
+      },
+      {
+        "code": "compare",
+        "title": "Сравнение значений",
+        "detail": "25,4 мм и 1 дюйм (= 25,4 мм): значения совпадают после пересчёта",
+        "outcome": "pass"
+      }
+    ],
+    "resolution": {
+      "rule": null,
+      "winner_doc_id": null,
+      "winner_claim_id": null,
+      "requires_expert": false,
+      "reason": "",
+      "hints": [],
+      "missing_data": []
+    },
+    "confidence": 0.9,
+    "confidence_parts": {
+      "extraction": 1.0,
+      "scope": 0.9,
+      "check": 1.0
+    },
+    "proposal": null,
+    "explanation": "Значения записаны в разных единицах, но совпадают после пересчёта. Противоречия нет, правка не нужна.",
+    "explanation_source": "template",
+    "llm_used": false,
+    "stale_edition_of": null,
+    "decision": null
+  },
+  {
+    "finding_id": "FND-0004",
+    "run_id": "RUN-0001",
+    "verdict": "conflict",
+    "subtype": "incompatible",
+    "type": "dates",
+    "severity": "high",
+    "claim_a": {
+      "claim_id": "CLM-0009",
+      "doc_id": "DOC-002",
+      "span": {
+        "doc_id": "DOC-002",
+        "clause": "4.2",
+        "clause_label": "п. 4.2",
+        "page": null,
+        "line": 20,
+        "start": 713,
+        "end": 788,
+        "quote": "Осмотр гидроаккумулятора ГА-12 проводится не реже одного раза в 12 месяцев."
+      },
+      "kind": "quantity",
+      "entity": "гидроаккумулятор ГА-12",
+      "entity_key": "гидроаккумулятор га-12",
+      "attribute": "периодичность осмотра",
+      "attribute_key": "периодичность осмотра",
+      "action": null,
+      "dimension": "calendar_time",
+      "value": {
+        "kind": "range",
+        "low": null,
+        "high": 12,
+        "low_inclusive": true,
+        "high_inclusive": true,
+        "unit": "месяц",
+        "base_low": null,
+        "base_high": 360,
+        "base_unit": "day",
+        "periodic": true,
+        "approximate": true,
+        "date_value": null,
+        "text": null,
+        "raw": "не реже одного раза в 12 месяцев"
+      },
+      "modality": null,
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": []
+      },
+      "references": [],
+      "term": null,
+      "extraction_method": "rule:qty_not_less_often",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "claim_b": {
+      "claim_id": "CLM-0028",
+      "doc_id": "DOC-005",
+      "span": {
+        "doc_id": "DOC-005",
+        "clause": "2.1",
+        "clause_label": "п. 2.1",
+        "page": null,
+        "line": 12,
+        "start": 377,
+        "end": 436,
+        "quote": "Осмотр гидроаккумулятора ГА-12 проводится каждые 24 месяца."
+      },
+      "kind": "quantity",
+      "entity": "гидроаккумулятор ГА-12",
+      "entity_key": "гидроаккумулятор га-12",
+      "attribute": "периодичность осмотра",
+      "attribute_key": "периодичность осмотра",
+      "action": null,
+      "dimension": "calendar_time",
+      "value": {
+        "kind": "exact",
+        "low": 24,
+        "high": 24,
+        "low_inclusive": true,
+        "high_inclusive": true,
+        "unit": "месяц",
+        "base_low": 720,
+        "base_high": 720,
+        "base_unit": "day",
+        "periodic": true,
+        "approximate": true,
+        "date_value": null,
+        "text": null,
+        "raw": "каждые 24 месяца"
+      },
+      "modality": null,
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": []
+      },
+      "references": [],
+      "term": null,
+      "extraction_method": "rule:qty_periodic",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "supporting_spans": [],
+    "decisive_condition": "СТО-ТО-02 — стандарт (уровень 2), РУ-05 — регламент (уровень 3)",
+    "rule_trace": [
+      {
+        "code": "same_subject",
+        "title": "Один предмет сравнения",
+        "detail": "Объект «гидроаккумулятор ГА-12», параметр «периодичность осмотра»",
+        "outcome": "pass"
+      },
+      {
+        "code": "edition",
+        "title": "Редакции",
+        "detail": "Разные документы: СТО-ТО-02 и РУ-05",
+        "outcome": "info"
+      },
+      {
+        "code": "scope",
+        "title": "Условия применения",
+        "detail": "Условия не указаны ни в одном пункте — требования считаются общими",
+        "outcome": "info"
+      },
+      {
+        "code": "compare",
+        "title": "Сравнение значений",
+        "detail": "не реже 1 раза в 12 месяцев (интервал ≤ 12 мес.) и каждые 24 месяца: интервалы не пересекаются",
+        "outcome": "fail"
+      },
+      {
+        "code": "resolve",
+        "title": "Выбор варианта",
+        "detail": "R4 иерархия: СТО-ТО-02 (стандарт, уровень 2) выше РУ-05 (регламент, уровень 3)",
+        "outcome": "pass"
+      }
+    ],
+    "resolution": {
+      "rule": "hierarchy",
+      "winner_doc_id": "DOC-002",
+      "winner_claim_id": "CLM-0009",
+      "requires_expert": false,
+      "reason": "Стандарт выше регламента",
+      "hints": [
+        "РУ-05 новее (20.04.2026), но дата между разными документами приоритета не даёт"
+      ],
+      "missing_data": []
+    },
+    "confidence": 0.9,
+    "confidence_parts": {
+      "extraction": 1.0,
+      "scope": 0.9,
+      "check": 1.0
+    },
+    "proposal": {
+      "text": "В РУ-05 п. 2.1 заменить «каждые 24 месяца» на «не реже одного раза в 12 месяцев» в соответствии с СТО-ТО-02 п. 4.2.",
+      "target_doc_id": "DOC-005",
+      "target_clause": "2.1",
+      "replace_from": "каждые 24 месяца",
+      "replace_to": "не реже одного раза в 12 месяцев",
+      "source": "template"
+    },
+    "explanation": "Осмотр раз в 24 месяца нарушает требование «не реже раза в 12 месяцев». Приоритет у стандарта.",
+    "explanation_source": "template",
+    "llm_used": false,
+    "stale_edition_of": null,
+    "decision": null
+  },
+  {
+    "finding_id": "FND-0005",
+    "run_id": "RUN-0001",
+    "verdict": "conflict",
+    "subtype": "modality_clash",
+    "type": "modality",
+    "severity": "high",
+    "claim_a": {
+      "claim_id": "CLM-0006",
+      "doc_id": "DOC-001",
+      "span": {
+        "doc_id": "DOC-001",
+        "clause": "6.1",
+        "clause_label": "п. 6.1",
+        "page": null,
+        "line": 26,
+        "start": 1272,
+        "end": 1355,
+        "quote": "После замены гидроаккумулятора ГА-12 проверка герметичности соединений обязательна."
+      },
+      "kind": "requirement",
+      "entity": "гидроаккумулятор ГА-12",
+      "entity_key": "гидроаккумулятор га-12",
+      "attribute": null,
+      "attribute_key": null,
+      "action": "проверка герметичности соединений",
+      "dimension": "none",
+      "value": null,
+      "modality": {
+        "force": "must",
+        "polarity": "positive",
+        "explicit": true,
+        "raw": "обязательна"
+      },
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [
+          "после замены гидроаккумулятора ГА-12"
+        ],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": [
+          "После замены гидроаккумулятора ГА-12"
+        ]
+      },
+      "references": [],
+      "term": null,
+      "extraction_method": "rule:modality_must",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "claim_b": {
+      "claim_id": "CLM-0029",
+      "doc_id": "DOC-005",
+      "span": {
+        "doc_id": "DOC-005",
+        "clause": "2.2",
+        "clause_label": "п. 2.2",
+        "page": null,
+        "line": 13,
+        "start": 441,
+        "end": 537,
+        "quote": "После замены гидроаккумулятора ГА-12 допускается не выполнять проверку герметичности соединений."
+      },
+      "kind": "requirement",
+      "entity": "гидроаккумулятор ГА-12",
+      "entity_key": "гидроаккумулятор га-12",
+      "attribute": null,
+      "attribute_key": null,
+      "action": "проверка герметичности соединений",
+      "dimension": "none",
+      "value": null,
+      "modality": {
+        "force": "may",
+        "polarity": "negative",
+        "explicit": true,
+        "raw": "допускается не выполнять"
+      },
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [
+          "после замены гидроаккумулятора ГА-12"
+        ],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": [
+          "После замены гидроаккумулятора ГА-12"
+        ]
+      },
+      "references": [],
+      "term": null,
+      "extraction_method": "rule:modality_may_not",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "supporting_spans": [],
+    "decisive_condition": "НТО-01 — норматив (уровень 1), РУ-05 — регламент (уровень 3)",
+    "rule_trace": [
+      {
+        "code": "same_subject",
+        "title": "Один предмет сравнения",
+        "detail": "Объект «гидроаккумулятор ГА-12», действие «проверка герметичности соединений»",
+        "outcome": "pass"
+      },
+      {
+        "code": "edition",
+        "title": "Редакции",
+        "detail": "Разные документы: НТО-01 и РУ-05",
+        "outcome": "info"
+      },
+      {
+        "code": "scope",
+        "title": "Условия применения",
+        "detail": "Одинаковое условие: после замены гидроаккумулятора ГА-12",
+        "outcome": "info"
+      },
+      {
+        "code": "compare",
+        "title": "Сравнение требований",
+        "detail": "НТО-01: обязательно (must); РУ-05: допускается не выполнять (may + отрицание) — несовместимо",
+        "outcome": "fail"
+      },
+      {
+        "code": "resolve",
+        "title": "Выбор варианта",
+        "detail": "R4 иерархия: НТО-01 (норматив, уровень 1) выше РУ-05 (регламент, уровень 3)",
+        "outcome": "pass"
+      }
+    ],
+    "resolution": {
+      "rule": "hierarchy",
+      "winner_doc_id": "DOC-001",
+      "winner_claim_id": "CLM-0006",
+      "requires_expert": false,
+      "reason": "Норматив выше регламента",
+      "hints": [],
+      "missing_data": []
+    },
+    "confidence": 1.0,
+    "confidence_parts": {
+      "extraction": 1.0,
+      "scope": 1.0,
+      "check": 1.0
+    },
+    "proposal": {
+      "text": "В РУ-05 п. 2.2 удалить разрешение и указать: «После замены гидроаккумулятора ГА-12 проверка герметичности соединений обязательна».",
+      "target_doc_id": "DOC-005",
+      "target_clause": "2.2",
+      "replace_from": "допускается не выполнять проверку герметичности соединений",
+      "replace_to": "проверка герметичности соединений обязательна",
+      "source": "template"
+    },
+    "explanation": "Норматив требует проверку, регламент разрешает её пропустить. Приоритет у норматива.",
+    "explanation_source": "template",
+    "llm_used": false,
+    "stale_edition_of": null,
+    "decision": null
+  },
+  {
+    "finding_id": "FND-0006",
+    "run_id": "RUN-0001",
+    "verdict": "conflict",
+    "subtype": "definition_differs",
+    "type": "terminology",
+    "severity": "medium",
+    "claim_a": {
+      "claim_id": "CLM-0001",
+      "doc_id": "DOC-001",
+      "span": {
+        "doc_id": "DOC-001",
+        "clause": "2.1",
+        "clause_label": "п. 2.1",
+        "page": null,
+        "line": 13,
+        "start": 521,
+        "end": 599,
+        "quote": "Отказ — событие, заключающееся в нарушении работоспособного состояния изделия."
+      },
+      "kind": "definition",
+      "entity": null,
+      "entity_key": null,
+      "attribute": null,
+      "attribute_key": null,
+      "action": null,
+      "dimension": "none",
+      "value": {
+        "kind": "text",
+        "low": null,
+        "high": null,
+        "low_inclusive": true,
+        "high_inclusive": true,
+        "unit": null,
+        "base_low": null,
+        "base_high": null,
+        "base_unit": null,
+        "periodic": false,
+        "approximate": false,
+        "date_value": null,
+        "text": "событие, заключающееся в нарушении работоспособного состояния изделия",
+        "raw": "Отказ — событие, заключающееся в нарушении работоспособного состояния изделия"
+      },
+      "modality": null,
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": []
+      },
+      "references": [],
+      "term": "отказ",
+      "extraction_method": "rule:definition_dash",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "claim_b": {
+      "claim_id": "CLM-0017",
+      "doc_id": "DOC-004",
+      "span": {
+        "doc_id": "DOC-004",
+        "clause": "2.1",
+        "clause_label": "п. 2.1",
+        "page": null,
+        "line": 13,
+        "start": 453,
+        "end": 518,
+        "quote": "Отказ — событие, после которого изделие снимается с эксплуатации."
+      },
+      "kind": "definition",
+      "entity": null,
+      "entity_key": null,
+      "attribute": null,
+      "attribute_key": null,
+      "action": null,
+      "dimension": "none",
+      "value": {
+        "kind": "text",
+        "low": null,
+        "high": null,
+        "low_inclusive": true,
+        "high_inclusive": true,
+        "unit": null,
+        "base_low": null,
+        "base_high": null,
+        "base_unit": null,
+        "periodic": false,
+        "approximate": false,
+        "date_value": null,
+        "text": "событие, после которого изделие снимается с эксплуатации",
+        "raw": "Отказ — событие, после которого изделие снимается с эксплуатации"
+      },
+      "modality": null,
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": []
+      },
+      "references": [],
+      "term": "отказ",
+      "extraction_method": "rule:definition_dash",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "supporting_spans": [],
+    "decisive_condition": "НТО-01 — норматив (уровень 1), РТО-95-04 — регламент (уровень 3)",
+    "rule_trace": [
+      {
+        "code": "same_subject",
+        "title": "Один предмет сравнения",
+        "detail": "Термин «отказ»",
+        "outcome": "pass"
+      },
+      {
+        "code": "edition",
+        "title": "Редакции",
+        "detail": "Разные документы: НТО-01 и РТО-95-04",
+        "outcome": "info"
+      },
+      {
+        "code": "compare",
+        "title": "Сравнение определений",
+        "detail": "«нарушение работоспособного состояния» против «снятие с эксплуатации»: сходство TF-IDF 0,21 ниже порога 0,5",
+        "outcome": "fail"
+      },
+      {
+        "code": "resolve",
+        "title": "Выбор варианта",
+        "detail": "R4 иерархия: НТО-01 (норматив, уровень 1) выше РТО-95-04 (регламент, уровень 3)",
+        "outcome": "pass"
+      }
+    ],
+    "resolution": {
+      "rule": "hierarchy",
+      "winner_doc_id": "DOC-001",
+      "winner_claim_id": "CLM-0001",
+      "requires_expert": false,
+      "reason": "Норматив выше регламента",
+      "hints": [],
+      "missing_data": []
+    },
+    "confidence": 0.63,
+    "confidence_parts": {
+      "extraction": 1.0,
+      "scope": 0.9,
+      "check": 0.7
+    },
+    "proposal": {
+      "text": "В РТО-95-04 п. 2.1 привести определение термина «отказ» к НТО-01 п. 2.1.",
+      "target_doc_id": "DOC-004",
+      "target_clause": "2.1",
+      "replace_from": "событие, после которого изделие снимается с эксплуатации",
+      "replace_to": "событие, заключающееся в нарушении работоспособного состояния изделия",
+      "source": "template"
+    },
+    "explanation": "Документы по-разному определяют «отказ»: по НТО-01 это нарушение работоспособного состояния, по РТО-95-04 — снятие с эксплуатации. Приоритет у норматива.",
+    "explanation_source": "llm",
+    "llm_used": true,
+    "stale_edition_of": null,
+    "decision": null
+  },
+  {
+    "finding_id": "FND-0007",
+    "run_id": "RUN-0001",
+    "verdict": "version",
+    "subtype": "outdated_reference",
+    "type": "reference",
+    "severity": "medium",
+    "claim_a": {
+      "claim_id": "CLM-0016",
+      "doc_id": "DOC-004",
+      "span": {
+        "doc_id": "DOC-004",
+        "clause": "1.2",
+        "clause_label": "п. 1.2",
+        "page": null,
+        "line": 11,
+        "start": 365,
+        "end": 424,
+        "quote": "Работы выполняются в соответствии с СТО-ТО-02 (редакция 1)."
+      },
+      "kind": "reference",
+      "entity": null,
+      "entity_key": null,
+      "attribute": null,
+      "attribute_key": null,
+      "action": null,
+      "dimension": "none",
+      "value": null,
+      "modality": null,
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": []
+      },
+      "references": [
+        {
+          "designation": "СТО-ТО-02",
+          "edition": "1",
+          "date": null,
+          "raw": "СТО-ТО-02 (редакция 1)",
+          "target_doc_id": "DOC-003"
+        }
+      ],
+      "term": null,
+      "extraction_method": "rule:reference_edition",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "claim_b": {
+      "claim_id": "CLM-0013",
+      "doc_id": "DOC-002",
+      "span": {
+        "doc_id": "DOC-002",
+        "clause": "header",
+        "clause_label": "шапка документа",
+        "page": null,
+        "line": 7,
+        "start": 195,
+        "end": 223,
+        "quote": "Взамен: СТО-ТО-02 редакция 1"
+      },
+      "kind": "metadata",
+      "entity": null,
+      "entity_key": null,
+      "attribute": null,
+      "attribute_key": null,
+      "action": null,
+      "dimension": "none",
+      "value": {
+        "kind": "text",
+        "low": null,
+        "high": null,
+        "low_inclusive": true,
+        "high_inclusive": true,
+        "unit": null,
+        "base_low": null,
+        "base_high": null,
+        "base_unit": null,
+        "periodic": false,
+        "approximate": false,
+        "date_value": null,
+        "text": "СТО-ТО-02 редакция 1",
+        "raw": "Взамен: СТО-ТО-02 редакция 1"
+      },
+      "modality": null,
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": []
+      },
+      "references": [
+        {
+          "designation": "СТО-ТО-02",
+          "edition": "1",
+          "date": null,
+          "raw": "СТО-ТО-02 редакция 1",
+          "target_doc_id": "DOC-003"
+        }
+      ],
+      "term": null,
+      "extraction_method": "rule:header_supersedes",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "supporting_spans": [
+      {
+        "doc_id": "DOC-002",
+        "clause": "header",
+        "clause_label": "шапка документа",
+        "page": null,
+        "line": 5,
+        "start": 157,
+        "end": 168,
+        "quote": "Редакция: 2"
+      }
+    ],
+    "decisive_condition": "Шапка СТО-ТО-02 ред. 2: «Взамен: СТО-ТО-02 редакция 1»",
+    "rule_trace": [
+      {
+        "code": "same_subject",
+        "title": "Один предмет сравнения",
+        "detail": "Ссылка на СТО-ТО-02 редакции 1",
+        "outcome": "pass"
+      },
+      {
+        "code": "edition",
+        "title": "Редакции",
+        "detail": "СТО-ТО-02 ред. 2 от 01.03.2026 введена взамен ред. 1",
+        "outcome": "fail"
+      },
+      {
+        "code": "resolve",
+        "title": "Выбор варианта",
+        "detail": "R2 явная замена: «Взамен: СТО-ТО-02 редакция 1»",
+        "outcome": "pass"
+      }
+    ],
+    "resolution": {
+      "rule": "explicit_supersede",
+      "winner_doc_id": "DOC-002",
+      "winner_claim_id": null,
+      "requires_expert": false,
+      "reason": "Редакция 1 заменена редакцией 2",
+      "hints": [],
+      "missing_data": []
+    },
+    "confidence": 1.0,
+    "confidence_parts": {
+      "extraction": 1.0,
+      "scope": 1.0,
+      "check": 1.0
+    },
+    "proposal": {
+      "text": "В РТО-95-04 п. 1.2 заменить ссылку на «СТО-ТО-02 (редакция 2)».",
+      "target_doc_id": "DOC-004",
+      "target_clause": "1.2",
+      "replace_from": "СТО-ТО-02 (редакция 1)",
+      "replace_to": "СТО-ТО-02 (редакция 2)",
+      "source": "template"
+    },
+    "explanation": "РТО-95-04 ссылается на редакцию 1, которая заменена редакцией 2.",
+    "explanation_source": "template",
+    "llm_used": false,
+    "stale_edition_of": null,
+    "decision": null
+  },
+  {
+    "finding_id": "FND-0008",
+    "run_id": "RUN-0001",
+    "verdict": "version",
+    "subtype": "edition_change",
+    "type": "reference",
+    "severity": null,
+    "claim_a": {
+      "claim_id": "CLM-0015",
+      "doc_id": "DOC-003",
+      "span": {
+        "doc_id": "DOC-003",
+        "clause": "4.3",
+        "clause_label": "п. 4.3",
+        "page": null,
+        "line": 20,
+        "start": 764,
+        "end": 811,
+        "quote": "Ресурс фильтроэлемента ФГ-3 — 500 лётных часов."
+      },
+      "kind": "quantity",
+      "entity": "фильтроэлемент ФГ-3",
+      "entity_key": "фильтроэлемент фг-3",
+      "attribute": "ресурс",
+      "attribute_key": "ресурс",
+      "action": null,
+      "dimension": "flight_hours",
+      "value": {
+        "kind": "exact",
+        "low": 500,
+        "high": 500,
+        "low_inclusive": true,
+        "high_inclusive": true,
+        "unit": "лётный час",
+        "base_low": 500,
+        "base_high": 500,
+        "base_unit": "FH",
+        "periodic": false,
+        "approximate": false,
+        "date_value": null,
+        "text": null,
+        "raw": "500 лётных часов"
+      },
+      "modality": null,
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": []
+      },
+      "references": [],
+      "term": null,
+      "extraction_method": "rule:qty_exact",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "claim_b": {
+      "claim_id": "CLM-0010",
+      "doc_id": "DOC-002",
+      "span": {
+        "doc_id": "DOC-002",
+        "clause": "4.3",
+        "clause_label": "п. 4.3",
+        "page": null,
+        "line": 21,
+        "start": 793,
+        "end": 840,
+        "quote": "Ресурс фильтроэлемента ФГ-3 — 400 лётных часов."
+      },
+      "kind": "quantity",
+      "entity": "фильтроэлемент ФГ-3",
+      "entity_key": "фильтроэлемент фг-3",
+      "attribute": "ресурс",
+      "attribute_key": "ресурс",
+      "action": null,
+      "dimension": "flight_hours",
+      "value": {
+        "kind": "exact",
+        "low": 400,
+        "high": 400,
+        "low_inclusive": true,
+        "high_inclusive": true,
+        "unit": "лётный час",
+        "base_low": 400,
+        "base_high": 400,
+        "base_unit": "FH",
+        "periodic": false,
+        "approximate": false,
+        "date_value": null,
+        "text": null,
+        "raw": "400 лётных часов"
+      },
+      "modality": null,
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": []
+      },
+      "references": [],
+      "term": null,
+      "extraction_method": "rule:qty_exact",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "supporting_spans": [
+      {
+        "doc_id": "DOC-002",
+        "clause": "header",
+        "clause_label": "шапка документа",
+        "page": null,
+        "line": 7,
+        "start": 195,
+        "end": 223,
+        "quote": "Взамен: СТО-ТО-02 редакция 1"
+      }
+    ],
+    "decisive_condition": "СТО-ТО-02 ред. 2 (01.03.2026) введена взамен ред. 1",
+    "rule_trace": [
+      {
+        "code": "same_subject",
+        "title": "Один предмет сравнения",
+        "detail": "Объект «фильтроэлемент ФГ-3», параметр «ресурс»",
+        "outcome": "pass"
+      },
+      {
+        "code": "edition",
+        "title": "Редакции",
+        "detail": "Редакции одного документа СТО-ТО-02: ред. 1 (10.05.2024) и ред. 2 (01.03.2026, взамен ред. 1)",
+        "outcome": "info"
+      },
+      {
+        "code": "resolve",
+        "title": "Выбор варианта",
+        "detail": "R1 действующая редакция на 06.12.2026 — ред. 2: 400 лётных часов",
+        "outcome": "pass"
+      }
+    ],
+    "resolution": {
+      "rule": "active_edition",
+      "winner_doc_id": "DOC-002",
+      "winner_claim_id": "CLM-0010",
+      "requires_expert": false,
+      "reason": "Действует редакция 2",
+      "hints": [
+        "РТО-95-04 п. 3.4 всё ещё содержит 500 лётных часов — см. каскад правок"
+      ],
+      "missing_data": []
+    },
+    "confidence": 0.9,
+    "confidence_parts": {
+      "extraction": 1.0,
+      "scope": 0.9,
+      "check": 1.0
+    },
+    "proposal": null,
+    "explanation": "Это не противоречие, а смена редакции: ресурс ФГ-3 снижен с 500 до 400 лётных часов. Действует редакция 2.",
+    "explanation_source": "template",
+    "llm_used": false,
+    "stale_edition_of": null,
+    "decision": null
+  },
+  {
+    "finding_id": "FND-0009",
+    "run_id": "RUN-0001",
+    "verdict": "conflict",
+    "subtype": "incompatible",
+    "type": "numeric",
+    "severity": "high",
+    "claim_a": {
+      "claim_id": "CLM-0010",
+      "doc_id": "DOC-002",
+      "span": {
+        "doc_id": "DOC-002",
+        "clause": "4.3",
+        "clause_label": "п. 4.3",
+        "page": null,
+        "line": 21,
+        "start": 793,
+        "end": 840,
+        "quote": "Ресурс фильтроэлемента ФГ-3 — 400 лётных часов."
+      },
+      "kind": "quantity",
+      "entity": "фильтроэлемент ФГ-3",
+      "entity_key": "фильтроэлемент фг-3",
+      "attribute": "ресурс",
+      "attribute_key": "ресурс",
+      "action": null,
+      "dimension": "flight_hours",
+      "value": {
+        "kind": "exact",
+        "low": 400,
+        "high": 400,
+        "low_inclusive": true,
+        "high_inclusive": true,
+        "unit": "лётный час",
+        "base_low": 400,
+        "base_high": 400,
+        "base_unit": "FH",
+        "periodic": false,
+        "approximate": false,
+        "date_value": null,
+        "text": null,
+        "raw": "400 лётных часов"
+      },
+      "modality": null,
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": []
+      },
+      "references": [],
+      "term": null,
+      "extraction_method": "rule:qty_exact",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "claim_b": {
+      "claim_id": "CLM-0021",
+      "doc_id": "DOC-004",
+      "span": {
+        "doc_id": "DOC-004",
+        "clause": "3.4",
+        "clause_label": "п. 3.4",
+        "page": null,
+        "line": 18,
+        "start": 739,
+        "end": 809,
+        "quote": "Замена фильтроэлемента ФГ-3 выполняется по выработке 500 лётных часов."
+      },
+      "kind": "quantity",
+      "entity": "фильтроэлемент ФГ-3",
+      "entity_key": "фильтроэлемент фг-3",
+      "attribute": "ресурс",
+      "attribute_key": "ресурс",
+      "action": null,
+      "dimension": "flight_hours",
+      "value": {
+        "kind": "exact",
+        "low": 500,
+        "high": 500,
+        "low_inclusive": true,
+        "high_inclusive": true,
+        "unit": "лётный час",
+        "base_low": 500,
+        "base_high": 500,
+        "base_unit": "FH",
+        "periodic": false,
+        "approximate": false,
+        "date_value": null,
+        "text": null,
+        "raw": "по выработке 500 лётных часов"
+      },
+      "modality": null,
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": []
+      },
+      "references": [],
+      "term": null,
+      "extraction_method": "rule:qty_exact",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "supporting_spans": [],
+    "decisive_condition": "СТО-ТО-02 — стандарт (уровень 2), РТО-95-04 — регламент (уровень 3)",
+    "rule_trace": [
+      {
+        "code": "same_subject",
+        "title": "Один предмет сравнения",
+        "detail": "Объект «фильтроэлемент ФГ-3», параметр «ресурс»",
+        "outcome": "pass"
+      },
+      {
+        "code": "edition",
+        "title": "Редакции",
+        "detail": "Разные документы: СТО-ТО-02 и РТО-95-04",
+        "outcome": "info"
+      },
+      {
+        "code": "scope",
+        "title": "Условия применения",
+        "detail": "Условия не указаны ни в одном пункте — требования считаются общими",
+        "outcome": "info"
+      },
+      {
+        "code": "compare",
+        "title": "Сравнение значений",
+        "detail": "400 и 500 лётных часов: значения различаются",
+        "outcome": "fail"
+      },
+      {
+        "code": "resolve",
+        "title": "Выбор варианта",
+        "detail": "R4 иерархия: СТО-ТО-02 (стандарт, уровень 2) выше РТО-95-04 (регламент, уровень 3)",
+        "outcome": "pass"
+      }
+    ],
+    "resolution": {
+      "rule": "hierarchy",
+      "winner_doc_id": "DOC-002",
+      "winner_claim_id": "CLM-0010",
+      "requires_expert": false,
+      "reason": "Стандарт выше регламента",
+      "hints": [
+        "Значение РТО-95-04 совпадает с утратившей силу ред. 1 СТО-ТО-02 (п. 4.3): документ не актуализирован"
+      ],
+      "missing_data": []
+    },
+    "confidence": 0.9,
+    "confidence_parts": {
+      "extraction": 1.0,
+      "scope": 0.9,
+      "check": 1.0
+    },
+    "proposal": {
+      "text": "В РТО-95-04 п. 3.4 заменить «500 лётных часов» на «400 лётных часов» в соответствии с СТО-ТО-02 ред. 2 п. 4.3.",
+      "target_doc_id": "DOC-004",
+      "target_clause": "3.4",
+      "replace_from": "500 лётных часов",
+      "replace_to": "400 лётных часов",
+      "source": "template"
+    },
+    "explanation": "РТО-95-04 не обновлён после выхода редакции 2 СТО-ТО-02.",
+    "explanation_source": "template",
+    "llm_used": false,
+    "stale_edition_of": "DOC-003",
+    "decision": null
+  },
+  {
+    "finding_id": "FND-0010",
+    "run_id": "RUN-0001",
+    "verdict": "compatible",
+    "subtype": "disjoint_scope",
+    "type": "numeric",
+    "severity": null,
+    "claim_a": {
+      "claim_id": "CLM-0011",
+      "doc_id": "DOC-002",
+      "span": {
+        "doc_id": "DOC-002",
+        "clause": "4.4",
+        "clause_label": "п. 4.4",
+        "page": null,
+        "line": 22,
+        "start": 845,
+        "end": 918,
+        "quote": "Для самолётов RRJ-95B давление зарядки гидроаккумулятора ГА-12 — 3,0 МПа."
+      },
+      "kind": "quantity",
+      "entity": "гидроаккумулятор ГА-12",
+      "entity_key": "гидроаккумулятор га-12",
+      "attribute": "давление зарядки",
+      "attribute_key": "давление зарядки",
+      "action": null,
+      "dimension": "pressure",
+      "value": {
+        "kind": "exact",
+        "low": 3.0,
+        "high": 3.0,
+        "low_inclusive": true,
+        "high_inclusive": true,
+        "unit": "МПа",
+        "base_low": 3000000,
+        "base_high": 3000000,
+        "base_unit": "Pa",
+        "periodic": false,
+        "approximate": false,
+        "date_value": null,
+        "text": null,
+        "raw": "3,0 МПа"
+      },
+      "modality": null,
+      "scope": {
+        "aircraft": [
+          "RRJ-95B"
+        ],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": [
+          "Для самолётов RRJ-95B"
+        ]
+      },
+      "references": [],
+      "term": null,
+      "extraction_method": "rule:qty_exact",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "claim_b": {
+      "claim_id": "CLM-0022",
+      "doc_id": "DOC-004",
+      "span": {
+        "doc_id": "DOC-004",
+        "clause": "3.5",
+        "clause_label": "п. 3.5",
+        "page": null,
+        "line": 19,
+        "start": 814,
+        "end": 888,
+        "quote": "Для самолётов RRJ-95LR давление зарядки гидроаккумулятора ГА-12 — 3,2 МПа."
+      },
+      "kind": "quantity",
+      "entity": "гидроаккумулятор ГА-12",
+      "entity_key": "гидроаккумулятор га-12",
+      "attribute": "давление зарядки",
+      "attribute_key": "давление зарядки",
+      "action": null,
+      "dimension": "pressure",
+      "value": {
+        "kind": "exact",
+        "low": 3.2,
+        "high": 3.2,
+        "low_inclusive": true,
+        "high_inclusive": true,
+        "unit": "МПа",
+        "base_low": 3200000,
+        "base_high": 3200000,
+        "base_unit": "Pa",
+        "periodic": false,
+        "approximate": false,
+        "date_value": null,
+        "text": null,
+        "raw": "3,2 МПа"
+      },
+      "modality": null,
+      "scope": {
+        "aircraft": [
+          "RRJ-95LR"
+        ],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": [
+          "Для самолётов RRJ-95LR"
+        ]
+      },
+      "references": [],
+      "term": null,
+      "extraction_method": "rule:qty_exact",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "supporting_spans": [],
+    "decisive_condition": "Разные модификации: RRJ-95B и RRJ-95LR",
+    "rule_trace": [
+      {
+        "code": "same_subject",
+        "title": "Один предмет сравнения",
+        "detail": "Объект «гидроаккумулятор ГА-12», параметр «давление зарядки»",
+        "outcome": "pass"
+      },
+      {
+        "code": "edition",
+        "title": "Редакции",
+        "detail": "Разные документы: СТО-ТО-02 и РТО-95-04",
+        "outcome": "info"
+      },
+      {
+        "code": "scope",
+        "title": "Условия применения",
+        "detail": "Условия не пересекаются: RRJ-95B и RRJ-95LR",
+        "outcome": "pass"
+      }
+    ],
+    "resolution": {
+      "rule": null,
+      "winner_doc_id": null,
+      "winner_claim_id": null,
+      "requires_expert": false,
+      "reason": "",
+      "hints": [],
+      "missing_data": []
+    },
+    "confidence": 1.0,
+    "confidence_parts": {
+      "extraction": 1.0,
+      "scope": 1.0,
+      "check": 1.0
+    },
+    "proposal": null,
+    "explanation": "Требования относятся к разным модификациям самолёта, поэтому не противоречат друг другу.",
+    "explanation_source": "template",
+    "llm_used": false,
+    "stale_edition_of": null,
+    "decision": null
+  },
+  {
+    "finding_id": "FND-0011",
+    "run_id": "RUN-0001",
+    "verdict": "compatible",
+    "subtype": "special_scope",
+    "type": "dates",
+    "severity": null,
+    "claim_a": {
+      "claim_id": "CLM-0007",
+      "doc_id": "DOC-001",
+      "span": {
+        "doc_id": "DOC-001",
+        "clause": "6.2",
+        "clause_label": "п. 6.2",
+        "page": null,
+        "line": 27,
+        "start": 1360,
+        "end": 1492,
+        "quote": "Смазка шарниров створки выполняется каждые 600 лётных часов, если иное не установлено регламентом технического обслуживания типа ВС."
+      },
+      "kind": "quantity",
+      "entity": "шарниры створки",
+      "entity_key": "шарниры створки",
+      "attribute": "периодичность смазки",
+      "attribute_key": "периодичность смазки",
+      "action": null,
+      "dimension": "flight_hours",
+      "value": {
+        "kind": "exact",
+        "low": 600,
+        "high": 600,
+        "low_inclusive": true,
+        "high_inclusive": true,
+        "unit": "лётный час",
+        "base_low": 600,
+        "base_high": 600,
+        "base_unit": "FH",
+        "periodic": true,
+        "approximate": false,
+        "date_value": null,
+        "text": null,
+        "raw": "каждые 600 лётных часов"
+      },
+      "modality": null,
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [],
+        "exception": null,
+        "delegation": {
+          "raw": "если иное не установлено регламентом технического обслуживания типа ВС",
+          "to_doc_types": [
+            "regulation"
+          ]
+        },
+        "unresolved": [],
+        "raw": [
+          "если иное не установлено регламентом технического обслуживания типа ВС"
+        ]
+      },
+      "references": [],
+      "term": null,
+      "extraction_method": "rule:qty_periodic",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "claim_b": {
+      "claim_id": "CLM-0027",
+      "doc_id": "DOC-004",
+      "span": {
+        "doc_id": "DOC-004",
+        "clause": "4.1",
+        "clause_label": "п. 4.1",
+        "page": null,
+        "line": 25,
+        "start": 1184,
+        "end": 1312,
+        "quote": "При эксплуатации при температуре наружного воздуха ниже минус 40 °C смазка шарниров створки выполняется каждые 300 лётных часов."
+      },
+      "kind": "quantity",
+      "entity": "шарниры створки",
+      "entity_key": "шарниры створки",
+      "attribute": "периодичность смазки",
+      "attribute_key": "периодичность смазки",
+      "action": null,
+      "dimension": "flight_hours",
+      "value": {
+        "kind": "exact",
+        "low": 300,
+        "high": 300,
+        "low_inclusive": true,
+        "high_inclusive": true,
+        "unit": "лётный час",
+        "base_low": 300,
+        "base_high": 300,
+        "base_unit": "FH",
+        "periodic": true,
+        "approximate": false,
+        "date_value": null,
+        "text": null,
+        "raw": "каждые 300 лётных часов"
+      },
+      "modality": null,
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [
+          "температура наружного воздуха ниже минус 40 °C"
+        ],
+        "phase": [],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": [
+          "При эксплуатации при температуре наружного воздуха ниже минус 40 °C"
+        ]
+      },
+      "references": [],
+      "term": null,
+      "extraction_method": "rule:qty_periodic",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "supporting_spans": [],
+    "decisive_condition": "НТО-01 п. 6.2: «если иное не установлено регламентом технического обслуживания типа ВС»; РТО-95-04 — регламент ТО типа RRJ-95 с условием «ниже минус 40 °C»",
+    "rule_trace": [
+      {
+        "code": "same_subject",
+        "title": "Один предмет сравнения",
+        "detail": "Объект «шарниры створки», параметр «периодичность смазки»",
+        "outcome": "pass"
+      },
+      {
+        "code": "edition",
+        "title": "Редакции",
+        "detail": "Разные документы: НТО-01 и РТО-95-04",
+        "outcome": "info"
+      },
+      {
+        "code": "scope",
+        "title": "Условия применения",
+        "detail": "Условие РТО-95-04 уже общего (температура ниже минус 40 °C), а НТО-01 разрешает регламенту типа ВС устанавливать иное",
+        "outcome": "pass"
+      },
+      {
+        "code": "resolve",
+        "title": "Выбор варианта",
+        "detail": "R3 частное требование: применяется в своей области, проверено до иерархии",
+        "outcome": "pass"
+      }
+    ],
+    "resolution": {
+      "rule": "special_scope",
+      "winner_doc_id": null,
+      "winner_claim_id": null,
+      "requires_expert": false,
+      "reason": "Частное требование в области, которую делегировал норматив",
+      "hints": [],
+      "missing_data": []
+    },
+    "confidence": 1.0,
+    "confidence_parts": {
+      "extraction": 1.0,
+      "scope": 1.0,
+      "check": 1.0
+    },
+    "proposal": null,
+    "explanation": "Норматив сам допускает иное значение в регламенте типа ВС. При температуре ниже минус 40 °C действует 300 лётных часов, в остальных случаях — 600.",
+    "explanation_source": "template",
+    "llm_used": false,
+    "stale_edition_of": null,
+    "decision": null
+  },
+  {
+    "finding_id": "FND-0012",
+    "run_id": "RUN-0001",
+    "verdict": "conflict",
+    "subtype": "incompatible",
+    "type": "numeric",
+    "severity": "high",
+    "claim_a": {
+      "claim_id": "CLM-0012",
+      "doc_id": "DOC-002",
+      "span": {
+        "doc_id": "DOC-002",
+        "clause": "4.5",
+        "clause_label": "п. 4.5",
+        "page": null,
+        "line": 23,
+        "start": 923,
+        "end": 970,
+        "quote": "Момент затяжки болтов кронштейна КК-7 — 45 Н·м."
+      },
+      "kind": "quantity",
+      "entity": "болты кронштейна КК-7",
+      "entity_key": "болты кронштейна кк-7",
+      "attribute": "момент затяжки",
+      "attribute_key": "момент затяжки",
+      "action": null,
+      "dimension": "torque",
+      "value": {
+        "kind": "exact",
+        "low": 45,
+        "high": 45,
+        "low_inclusive": true,
+        "high_inclusive": true,
+        "unit": "Н·м",
+        "base_low": 45,
+        "base_high": 45,
+        "base_unit": "N*m",
+        "periodic": false,
+        "approximate": false,
+        "date_value": null,
+        "text": null,
+        "raw": "45 Н·м"
+      },
+      "modality": null,
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": []
+      },
+      "references": [],
+      "term": null,
+      "extraction_method": "rule:qty_exact",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "claim_b": {
+      "claim_id": "CLM-0030",
+      "doc_id": "DOC-005",
+      "span": {
+        "doc_id": "DOC-005",
+        "clause": "2.3",
+        "clause_label": "п. 2.3",
+        "page": null,
+        "line": 14,
+        "start": 542,
+        "end": 589,
+        "quote": "Момент затяжки болтов кронштейна КК-7 — 50 Н·м."
+      },
+      "kind": "quantity",
+      "entity": "болты кронштейна КК-7",
+      "entity_key": "болты кронштейна кк-7",
+      "attribute": "момент затяжки",
+      "attribute_key": "момент затяжки",
+      "action": null,
+      "dimension": "torque",
+      "value": {
+        "kind": "exact",
+        "low": 50,
+        "high": 50,
+        "low_inclusive": true,
+        "high_inclusive": true,
+        "unit": "Н·м",
+        "base_low": 50,
+        "base_high": 50,
+        "base_unit": "N*m",
+        "periodic": false,
+        "approximate": false,
+        "date_value": null,
+        "text": null,
+        "raw": "50 Н·м"
+      },
+      "modality": null,
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": []
+      },
+      "references": [],
+      "term": null,
+      "extraction_method": "rule:qty_exact",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "supporting_spans": [],
+    "decisive_condition": "СТО-ТО-02 — стандарт (уровень 2), РУ-05 — регламент (уровень 3)",
+    "rule_trace": [
+      {
+        "code": "same_subject",
+        "title": "Один предмет сравнения",
+        "detail": "Объект «болты кронштейна КК-7», параметр «момент затяжки»",
+        "outcome": "pass"
+      },
+      {
+        "code": "edition",
+        "title": "Редакции",
+        "detail": "Разные документы: СТО-ТО-02 и РУ-05",
+        "outcome": "info"
+      },
+      {
+        "code": "scope",
+        "title": "Условия применения",
+        "detail": "Условия не указаны ни в одном пункте — требования считаются общими",
+        "outcome": "info"
+      },
+      {
+        "code": "compare",
+        "title": "Сравнение значений",
+        "detail": "45 Н·м и 50 Н·м: значения различаются",
+        "outcome": "fail"
+      },
+      {
+        "code": "resolve",
+        "title": "Выбор варианта",
+        "detail": "R4 иерархия: СТО-ТО-02 (стандарт, уровень 2) выше РУ-05 (регламент, уровень 3)",
+        "outcome": "pass"
+      }
+    ],
+    "resolution": {
+      "rule": "hierarchy",
+      "winner_doc_id": "DOC-002",
+      "winner_claim_id": "CLM-0012",
+      "requires_expert": false,
+      "reason": "Стандарт выше регламента",
+      "hints": [
+        "РУ-05 новее (20.04.2026), но дата между разными документами приоритета не даёт"
+      ],
+      "missing_data": []
+    },
+    "confidence": 0.9,
+    "confidence_parts": {
+      "extraction": 1.0,
+      "scope": 0.9,
+      "check": 1.0
+    },
+    "proposal": {
+      "text": "В РУ-05 п. 2.3 заменить «50 Н·м» на «45 Н·м» в соответствии с СТО-ТО-02 п. 4.5.",
+      "target_doc_id": "DOC-005",
+      "target_clause": "2.3",
+      "replace_from": "50 Н·м",
+      "replace_to": "45 Н·м",
+      "source": "template"
+    },
+    "explanation": "Иерархия важнее даты: стандарт выше регламента, хотя регламент новее.",
+    "explanation_source": "template",
+    "llm_used": false,
+    "stale_edition_of": null,
+    "decision": null
+  },
+  {
+    "finding_id": "FND-0013",
+    "run_id": "RUN-0001",
+    "verdict": "conflict",
+    "subtype": "limits_differ",
+    "type": "numeric",
+    "severity": "high",
+    "claim_a": {
+      "claim_id": "CLM-0023",
+      "doc_id": "DOC-004",
+      "span": {
+        "doc_id": "DOC-004",
+        "clause": "3.6",
+        "clause_label": "п. 3.6",
+        "page": null,
+        "line": 20,
+        "start": 893,
+        "end": 950,
+        "quote": "Толщина тормозного диска ТД-4 должна быть не менее 18 мм."
+      },
+      "kind": "quantity",
+      "entity": "тормозной диск ТД-4",
+      "entity_key": "тормозной диск тд-4",
+      "attribute": "толщина",
+      "attribute_key": "толщина",
+      "action": null,
+      "dimension": "length",
+      "value": {
+        "kind": "range",
+        "low": 18,
+        "high": null,
+        "low_inclusive": true,
+        "high_inclusive": true,
+        "unit": "мм",
+        "base_low": 18,
+        "base_high": null,
+        "base_unit": "mm",
+        "periodic": false,
+        "approximate": false,
+        "date_value": null,
+        "text": null,
+        "raw": "не менее 18 мм"
+      },
+      "modality": null,
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": []
+      },
+      "references": [],
+      "term": null,
+      "extraction_method": "rule:qty_lower_bound",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "claim_b": {
+      "claim_id": "CLM-0031",
+      "doc_id": "DOC-005",
+      "span": {
+        "doc_id": "DOC-005",
+        "clause": "2.4",
+        "clause_label": "п. 2.4",
+        "page": null,
+        "line": 15,
+        "start": 594,
+        "end": 654,
+        "quote": "Минимально допустимая толщина тормозного диска ТД-4 — 16 мм."
+      },
+      "kind": "quantity",
+      "entity": "тормозной диск ТД-4",
+      "entity_key": "тормозной диск тд-4",
+      "attribute": "толщина",
+      "attribute_key": "толщина",
+      "action": null,
+      "dimension": "length",
+      "value": {
+        "kind": "range",
+        "low": 16,
+        "high": null,
+        "low_inclusive": true,
+        "high_inclusive": true,
+        "unit": "мм",
+        "base_low": 16,
+        "base_high": null,
+        "base_unit": "mm",
+        "periodic": false,
+        "approximate": false,
+        "date_value": null,
+        "text": null,
+        "raw": "Минимально допустимая толщина тормозного диска ТД-4 — 16 мм"
+      },
+      "modality": null,
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": []
+      },
+      "references": [],
+      "term": null,
+      "extraction_method": "rule:qty_min_allowed",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "supporting_spans": [],
+    "decisive_condition": "Оба документа — регламенты уровня 3, явной связи нет",
+    "rule_trace": [
+      {
+        "code": "same_subject",
+        "title": "Один предмет сравнения",
+        "detail": "Объект «тормозной диск ТД-4», параметр «толщина»",
+        "outcome": "pass"
+      },
+      {
+        "code": "edition",
+        "title": "Редакции",
+        "detail": "Разные документы: РТО-95-04 и РУ-05",
+        "outcome": "info"
+      },
+      {
+        "code": "scope",
+        "title": "Условия применения",
+        "detail": "Условия не указаны ни в одном пункте — требования считаются общими",
+        "outcome": "info"
+      },
+      {
+        "code": "compare",
+        "title": "Сравнение значений",
+        "detail": "[18; +∞) мм и [16; +∞) мм: нижние пределы различаются, строже 18 мм",
+        "outcome": "fail"
+      },
+      {
+        "code": "resolve",
+        "title": "Выбор варианта",
+        "detail": "R1–R5 не применимы: один уровень, нет замены, исключения и явной связи → R6 эксперт",
+        "outcome": "fail"
+      }
+    ],
+    "resolution": {
+      "rule": "expert",
+      "winner_doc_id": null,
+      "winner_claim_id": null,
+      "requires_expert": true,
+      "reason": "Один уровень иерархии, явной связи между документами нет",
+      "hints": [
+        "РУ-05 новее (20.04.2026)",
+        "18 мм строже 16 мм"
+      ],
+      "missing_data": [
+        "Связь РТО-95-04 и РУ-05 или указание, какой регламент приоритетнее"
+      ]
+    },
+    "confidence": 0.9,
+    "confidence_parts": {
+      "extraction": 1.0,
+      "scope": 0.9,
+      "check": 1.0
+    },
+    "proposal": null,
+    "explanation": "Требуется решение эксперта: правила не дают однозначного ответа.",
+    "explanation_source": "template",
+    "llm_used": false,
+    "stale_edition_of": null,
+    "decision": null
+  },
+  {
+    "finding_id": "FND-0014",
+    "run_id": "RUN-0001",
+    "verdict": "insufficient_data",
+    "subtype": "external_reference",
+    "type": "dates",
+    "severity": null,
+    "claim_a": {
+      "claim_id": "CLM-0024",
+      "doc_id": "DOC-004",
+      "span": {
+        "doc_id": "DOC-004",
+        "clause": "3.7",
+        "clause_label": "п. 3.7",
+        "page": null,
+        "line": 21,
+        "start": 955,
+        "end": 1022,
+        "quote": "Интервал замены уплотнений блока клапанов БК-2 — 2000 лётных часов."
+      },
+      "kind": "quantity",
+      "entity": "уплотнения блока клапанов БК-2",
+      "entity_key": "уплотнения блока клапанов бк-2",
+      "attribute": "интервал замены",
+      "attribute_key": "интервал замены",
+      "action": null,
+      "dimension": "flight_hours",
+      "value": {
+        "kind": "exact",
+        "low": 2000,
+        "high": 2000,
+        "low_inclusive": true,
+        "high_inclusive": true,
+        "unit": "лётный час",
+        "base_low": 2000,
+        "base_high": 2000,
+        "base_unit": "FH",
+        "periodic": true,
+        "approximate": false,
+        "date_value": null,
+        "text": null,
+        "raw": "2000 лётных часов"
+      },
+      "modality": null,
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": []
+      },
+      "references": [],
+      "term": null,
+      "extraction_method": "rule:qty_periodic",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "claim_b": {
+      "claim_id": "CLM-0032",
+      "doc_id": "DOC-005",
+      "span": {
+        "doc_id": "DOC-005",
+        "clause": "2.5",
+        "clause_label": "п. 2.5",
+        "page": null,
+        "line": 16,
+        "start": 659,
+        "end": 745,
+        "quote": "Интервал замены уплотнений блока клапанов БК-2 — согласно таблице 3 руководства РЭ-77."
+      },
+      "kind": "quantity",
+      "entity": "уплотнения блока клапанов БК-2",
+      "entity_key": "уплотнения блока клапанов бк-2",
+      "attribute": "интервал замены",
+      "attribute_key": "интервал замены",
+      "action": null,
+      "dimension": "none",
+      "value": {
+        "kind": "text",
+        "low": null,
+        "high": null,
+        "low_inclusive": true,
+        "high_inclusive": true,
+        "unit": null,
+        "base_low": null,
+        "base_high": null,
+        "base_unit": null,
+        "periodic": false,
+        "approximate": false,
+        "date_value": null,
+        "text": "согласно таблице 3 руководства РЭ-77",
+        "raw": "согласно таблице 3 руководства РЭ-77"
+      },
+      "modality": null,
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": []
+      },
+      "references": [
+        {
+          "designation": "РЭ-77",
+          "edition": null,
+          "date": null,
+          "raw": "таблице 3 руководства РЭ-77",
+          "target_doc_id": null
+        }
+      ],
+      "term": null,
+      "extraction_method": "rule:value_by_reference",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "supporting_spans": [],
+    "decisive_condition": "Значение РУ-05 п. 2.5 задано ссылкой на РЭ-77",
+    "rule_trace": [
+      {
+        "code": "same_subject",
+        "title": "Один предмет сравнения",
+        "detail": "Объект «уплотнения блока клапанов БК-2», параметр «интервал замены»",
+        "outcome": "pass"
+      },
+      {
+        "code": "edition",
+        "title": "Редакции",
+        "detail": "Разные документы: РТО-95-04 и РУ-05",
+        "outcome": "info"
+      },
+      {
+        "code": "compare",
+        "title": "Сравнение значений",
+        "detail": "В РУ-05 значение задано ссылкой на таблицу 3 РЭ-77, которого нет в комплекте",
+        "outcome": "info"
+      }
+    ],
+    "resolution": {
+      "rule": null,
+      "winner_doc_id": null,
+      "winner_claim_id": null,
+      "requires_expert": true,
+      "reason": "Нечего сравнивать: значение во внешнем документе",
+      "hints": [],
+      "missing_data": [
+        "Таблица 3 руководства РЭ-77 — документа нет в комплекте"
+      ]
+    },
+    "confidence": 0.9,
+    "confidence_parts": {
+      "extraction": 1.0,
+      "scope": 0.9,
+      "check": 1.0
+    },
+    "proposal": null,
+    "explanation": "Чтобы сравнить интервалы, нужна таблица 3 руководства РЭ-77.",
+    "explanation_source": "template",
+    "llm_used": false,
+    "stale_edition_of": null,
+    "decision": null
+  },
+  {
+    "finding_id": "FND-0015",
+    "run_id": "RUN-0001",
+    "verdict": "insufficient_data",
+    "subtype": "incomparable_basis",
+    "type": "dates",
+    "severity": null,
+    "claim_a": {
+      "claim_id": "CLM-0004",
+      "doc_id": "DOC-001",
+      "span": {
+        "doc_id": "DOC-001",
+        "clause": "5.3",
+        "clause_label": "п. 5.3",
+        "page": null,
+        "line": 23,
+        "start": 1110,
+        "end": 1187,
+        "quote": "Проверка тормозного диска ТД-4 на износ выполняется каждые 1500 лётных часов."
+      },
+      "kind": "quantity",
+      "entity": "тормозной диск ТД-4",
+      "entity_key": "тормозной диск тд-4",
+      "attribute": "периодичность проверки на износ",
+      "attribute_key": "периодичность проверки на износ",
+      "action": null,
+      "dimension": "flight_hours",
+      "value": {
+        "kind": "exact",
+        "low": 1500,
+        "high": 1500,
+        "low_inclusive": true,
+        "high_inclusive": true,
+        "unit": "лётный час",
+        "base_low": 1500,
+        "base_high": 1500,
+        "base_unit": "FH",
+        "periodic": true,
+        "approximate": false,
+        "date_value": null,
+        "text": null,
+        "raw": "каждые 1500 лётных часов"
+      },
+      "modality": null,
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": []
+      },
+      "references": [],
+      "term": null,
+      "extraction_method": "rule:qty_periodic",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "claim_b": {
+      "claim_id": "CLM-0025",
+      "doc_id": "DOC-004",
+      "span": {
+        "doc_id": "DOC-004",
+        "clause": "3.8",
+        "clause_label": "п. 3.8",
+        "page": null,
+        "line": 22,
+        "start": 1027,
+        "end": 1096,
+        "quote": "Проверка тормозного диска ТД-4 на износ выполняется каждые 6 месяцев."
+      },
+      "kind": "quantity",
+      "entity": "тормозной диск ТД-4",
+      "entity_key": "тормозной диск тд-4",
+      "attribute": "периодичность проверки на износ",
+      "attribute_key": "периодичность проверки на износ",
+      "action": null,
+      "dimension": "calendar_time",
+      "value": {
+        "kind": "exact",
+        "low": 6,
+        "high": 6,
+        "low_inclusive": true,
+        "high_inclusive": true,
+        "unit": "месяц",
+        "base_low": 180,
+        "base_high": 180,
+        "base_unit": "day",
+        "periodic": true,
+        "approximate": true,
+        "date_value": null,
+        "text": null,
+        "raw": "каждые 6 месяцев"
+      },
+      "modality": null,
+      "scope": {
+        "aircraft": [],
+        "engine": [],
+        "mode": [],
+        "environment": [],
+        "phase": [],
+        "exception": null,
+        "delegation": null,
+        "unresolved": [],
+        "raw": []
+      },
+      "references": [],
+      "term": null,
+      "extraction_method": "rule:qty_periodic",
+      "extraction_confidence": 1.0,
+      "warnings": []
+    },
+    "supporting_spans": [],
+    "decisive_condition": "Наработка (лётные часы) и календарный срок (месяцы) несравнимы",
+    "rule_trace": [
+      {
+        "code": "same_subject",
+        "title": "Один предмет сравнения",
+        "detail": "Объект «тормозной диск ТД-4», параметр «периодичность проверки на износ»",
+        "outcome": "pass"
+      },
+      {
+        "code": "edition",
+        "title": "Редакции",
+        "detail": "Разные документы: НТО-01 и РТО-95-04",
+        "outcome": "info"
+      },
+      {
+        "code": "scope",
+        "title": "Условия применения",
+        "detail": "Условия не указаны ни в одном пункте — требования считаются общими",
+        "outcome": "info"
+      },
+      {
+        "code": "compare",
+        "title": "Сравнение значений",
+        "detail": "1500 лётных часов и 6 месяцев: разные основания отсчёта",
+        "outcome": "info"
+      }
+    ],
+    "resolution": {
+      "rule": null,
+      "winner_doc_id": null,
+      "winner_claim_id": null,
+      "requires_expert": true,
+      "reason": "Разные основания отсчёта",
+      "hints": [],
+      "missing_data": [
+        "Правило «что наступит раньше» или соответствие наработки календарному сроку"
+      ]
+    },
+    "confidence": 0.9,
+    "confidence_parts": {
+      "extraction": 1.0,
+      "scope": 0.9,
+      "check": 1.0
+    },
+    "proposal": null,
+    "explanation": "Наработку и календарный срок нельзя сравнить без дополнительного правила.",
+    "explanation_source": "template",
+    "llm_used": false,
+    "stale_edition_of": null,
+    "decision": null
+  }
+]
