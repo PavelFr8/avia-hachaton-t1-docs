@@ -1,0 +1,205 @@
+from dataclasses import dataclass
+from pathlib import Path
+import re
+from typing import Any
+
+import yaml
+
+
+@dataclass(frozen=True)
+class NameRule:
+    name: str
+    pattern: re.Pattern[str]
+    action: str | None = None
+    keep_surface: bool = False
+
+
+@dataclass(frozen=True)
+class ContextLexicon:
+    entities: tuple[NameRule, ...]
+    attributes: tuple[NameRule, ...]
+    actions: tuple[NameRule, ...]
+    object_code: re.Pattern[str]
+    conditions: dict[str, re.Pattern[str]]
+    delegated_types: dict[str, str]
+
+
+@dataclass(frozen=True)
+class ContextMatch:
+    entity: str | None
+    entity_key: str | None
+    attribute: str | None
+    attribute_key: str | None
+    action: str | None
+    scope: dict[str, Any]
+    excluded_spans: tuple[tuple[int, int], ...]
+
+
+def load_context_lexicon(path: Path) -> ContextLexicon:
+    config = yaml.safe_load(path.read_text(encoding="utf-8"))
+
+    def load_rules(key: str) -> tuple[NameRule, ...]:
+        return tuple(
+            NameRule(
+                rule["name"],
+                re.compile(rule["pattern"], re.IGNORECASE),
+                rule.get("action"),
+                rule.get("keep_surface", False),
+            )
+            for rule in config[key]
+        )
+
+    return ContextLexicon(
+        entities=load_rules("entities"),
+        attributes=load_rules("attributes"),
+        actions=load_rules("actions"),
+        object_code=re.compile(config["object_code"]),
+        conditions={
+            field: re.compile(pattern, re.IGNORECASE)
+            for field, pattern in config["conditions"].items()
+        },
+        delegated_types=config["delegated_types"],
+    )
+
+
+def _scope_in(
+    text: str, lexicon: ContextLexicon
+) -> list[tuple[str, re.Match[str]]]:
+    results: list[tuple[str, re.Match[str]]] = []
+    for field, pattern in lexicon.conditions.items():
+        for match in pattern.finditer(text):
+            if field == "unresolved" and any(
+                match.start() < known.end() and known.start() < match.end()
+                for _, known in results
+            ):
+                continue
+            results.append((field, match))
+    return results
+
+
+def _normalized_code(value: str) -> str:
+    return value.upper().replace("‑", "-").replace("–", "-")
+
+
+def _collect_scope(
+    levels: tuple[list[tuple[str, re.Match[str]]], ...],
+    lexicon: ContextLexicon,
+) -> dict[str, Any]:
+    scope: dict[str, Any] = {"raw": []}
+    for matches in levels:
+        applicability: dict[str, dict[str, str]] = {}
+        for field, match in matches:
+            raw = match.group()
+            if raw not in scope["raw"]:
+                scope["raw"].append(raw)
+            if field == "delegation":
+                delegated_type = lexicon.delegated_types[
+                    match["value"].casefold()
+                ]
+                scope.setdefault(
+                    "delegation",
+                    {"raw": raw, "to_doc_types": [delegated_type]},
+                )
+            elif field == "exception":
+                scope.setdefault("exception", raw)
+            elif field in {"aircraft", "engine"}:
+                code = _normalized_code(match["value"])
+                applicability.setdefault(field, {})[code] = raw
+            else:
+                value = match.groupdict().get("value", raw)
+                if field == "phase":
+                    value = value[:1].lower() + value[1:]
+                values = scope.setdefault(field, [])
+                if value not in values:
+                    values.append(value)
+        for field, mentions in applicability.items():
+            known = scope.setdefault(field, list(mentions))
+            overlap = [code for code in known if code in mentions]
+            if overlap:
+                scope[field] = overlap
+            else:
+                scope.setdefault("unresolved", []).extend(mentions.values())
+    return scope
+
+
+def _first_rule(
+    text: str,
+    rules: tuple[NameRule, ...],
+    excluded: tuple[tuple[int, int], ...] = (),
+) -> tuple[NameRule, re.Match[str]] | None:
+    for rule in rules:
+        for match in rule.pattern.finditer(text):
+            if all(
+                match.end() <= start or match.start() >= end
+                for start, end in excluded
+            ):
+                return rule, match
+    return None
+
+
+def _entity(
+    text: str,
+    parents: tuple[str, ...],
+    excluded: tuple[tuple[int, int], ...],
+    lexicon: ContextLexicon,
+    action: str | None,
+) -> str | None:
+    for index, candidate in enumerate((text, *parents)):
+        result = _first_rule(
+            candidate, lexicon.entities, excluded if index == 0 else ()
+        )
+        if result is not None:
+            rule, match = result
+            return _entity_name(candidate, rule, match, lexicon)
+    if action is not None:
+        result = _first_rule(text, lexicon.entities)
+        if result is not None:
+            rule, match = result
+            return _entity_name(text, rule, match, lexicon)
+    return None
+
+
+def _entity_name(
+    text: str, rule: NameRule, match: re.Match[str], lexicon: ContextLexicon
+) -> str:
+    if rule.keep_surface:
+        return f"{rule.name} {match.group().split()[-1]}"
+    code = lexicon.object_code.match(text, match.end())
+    if code is not None:
+        return f"{rule.name} {_normalized_code(code['code'])}"
+    return rule.name
+
+
+def recognize_context(
+    text: str,
+    parents: tuple[str, ...] = (),
+    *,
+    lexicon: ContextLexicon,
+) -> ContextMatch:
+    """Use nearest-first parent text while preserving local source offsets."""
+    levels = tuple(_scope_in(part, lexicon) for part in (text, *parents))
+    excluded = tuple(sorted({match.span() for _, match in levels[0]}))
+    attribute_match = _first_rule(text, lexicon.attributes, excluded)
+    if attribute_match is None:
+        for parent in parents:
+            attribute_match = _first_rule(parent, lexicon.attributes)
+            if attribute_match is not None:
+                break
+    action_match = _first_rule(text, lexicon.actions, excluded)
+    attribute = attribute_match[0] if attribute_match is not None else None
+    if action_match is not None:
+        action = action_match[0].name
+    else:
+        action = attribute.action if attribute is not None else None
+    entity = _entity(text, parents, excluded, lexicon, action)
+    return ContextMatch(
+        entity=entity,
+        entity_key=entity.casefold() if entity is not None else None,
+        attribute=attribute.name if attribute is not None else None,
+        attribute_key=(
+            attribute.name.casefold() if attribute is not None else None
+        ),
+        action=action,
+        scope=_collect_scope(levels, lexicon),
+        excluded_spans=excluded,
+    )
