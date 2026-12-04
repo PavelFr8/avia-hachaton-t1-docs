@@ -96,3 +96,38 @@ def test_real_claims_are_compared_without_sample_files() -> None:
     assert findings[0].verdict == Verdict.CONFLICT
     assert findings[0].subtype == Subtype.INCOMPATIBLE
     assert findings[0].resolution.requires_expert is True
+
+
+def test_unknown_priority_requires_expert_despite_a_newer_date() -> None:
+    passport = _document("DOC-A", "passport.txt").model_copy(
+        update={"priority_level": None, "doc_type": None}
+    )
+    instruction = _document("DOC-B", "procedure.txt").model_copy(
+        update={"version_date": dt.date(2026, 10, 4)}
+    )
+    claims = [
+        _claim("a", passport.doc_id, "5.3", 5, "5 мм"),
+        _claim("b", instruction.doc_id, "3.2.1", 7, "7 мм"),
+    ]
+    for claim in claims:
+        claim.scope.aircraft = ["RRJ-95B"]
+        claim.scope.raw = ["для RRJ-95B"]
+    (finding,) = analyze(
+        [passport, instruction],
+        claims,
+        AnalysisSettings(
+            run_id="RUN-TEST",
+            analysis_date=dt.date(2026, 12, 6),
+            newer_wins_same_level=True,
+        ),
+        None,
+    )
+
+    assert finding.verdict == Verdict.CONFLICT
+    assert finding.resolution.requires_expert
+    assert finding.resolution.winner_doc_id is None
+    assert finding.proposal is None
+    assert passport.designation in " ".join(finding.resolution.missing_data)
+    assert "одного уровня" not in finding.decisive_condition
+    trace = {step.code: step.detail for step in finding.rule_trace}
+    assert "RRJ-95B" in trace["scope"]

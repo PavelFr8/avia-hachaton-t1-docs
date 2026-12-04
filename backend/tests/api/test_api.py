@@ -1,6 +1,8 @@
 """API на заглушках: загрузка, анализ, фильтры, решения, экспорт,
 метрики."""
 
+from hashlib import sha256
+
 from tests.conftest import SET_A_FILES, upload
 
 
@@ -19,6 +21,33 @@ def test_upload_is_idempotent_by_sha256(client):
     second = upload(client, SET_A_FILES[:1])
     assert first[0]["doc_id"] == second[0]["doc_id"] == "DOC-001"
     assert len(client.get("/api/documents").json()) == 1
+
+
+def test_txt_upload_preserves_distinct_source_bytes(client, container):
+    text = "Регламент\n"
+    variants = [
+        text.encode("utf-8"),
+        text.replace("\n", "\r\n").encode("utf-8-sig"),
+        text.encode("cp1251"),
+    ]
+    doc_ids = set()
+    for content in variants:
+        files = [("files", ("регламент.txt", content, "text/plain"))]
+        response = client.post("/api/documents", files=files)
+        assert response.status_code == 201
+        document = response.json()[0]
+        doc_id = document["doc_id"]
+        doc_ids.add(doc_id)
+        assert document["sha256"] == sha256(content).hexdigest()
+        stored = (
+            container.settings.data_dir / "uploads" / doc_id / "регламент.txt"
+        )
+        assert stored.read_bytes() == content
+        extracted = client.get(f"/api/documents/{doc_id}/text").json()
+        assert extracted["source_text"] == text
+        repeated = client.post("/api/documents", files=files).json()[0]
+        assert repeated["doc_id"] == doc_id
+    assert len(doc_ids) == len(variants)
 
 
 def test_upload_rejects_unknown_format(client):

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import datetime as dt
 from dataclasses import dataclass
+import datetime as dt
 import math
 import re
 from typing import Iterable
@@ -237,18 +237,14 @@ def _candidate_pairs(claims: list[Claim]) -> list[tuple[Claim, Claim]]:
     references = [
         claim for claim in ordered if claim.kind == ClaimKind.REFERENCE
     ]
-    metadata = [
-        claim for claim in ordered if claim.kind == ClaimKind.METADATA
-    ]
+    metadata = [claim for claim in ordered if claim.kind == ClaimKind.METADATA]
     for reference in references:
         for meta in metadata:
             if reference.doc_id == meta.doc_id:
                 continue
             if _references_overlap(reference, meta):
                 pair = _ordered_pair(reference, meta)
-                pairs[
-                    frozenset((reference.claim_id, meta.claim_id))
-                ] = pair
+                pairs[frozenset((reference.claim_id, meta.claim_id))] = pair
 
     return sorted(
         pairs.values(),
@@ -387,9 +383,7 @@ def _enrich_documents_from_claims(
             successor_updates: dict[str, object] = {
                 "designation": successor.designation or reference.designation,
                 "supersedes": list(
-                    dict.fromkeys(
-                        successor.supersedes + [reference.raw]
-                    )
+                    dict.fromkeys(successor.supersedes + [reference.raw])
                 ),
                 "status": (
                     successor.status
@@ -404,7 +398,8 @@ def _enrich_documents_from_claims(
             )
             result[previous.doc_id] = previous.model_copy(
                 update={
-                    "designation": previous.designation or reference.designation,
+                    "designation": previous.designation
+                    or reference.designation,
                     "edition": previous.edition or reference.edition,
                     "status": (
                         previous.status
@@ -630,9 +625,7 @@ def _evaluate_reference(
         ),
     )
     replace_from = reference_data.raw
-    replace_to = (
-        f"{reference_data.designation} (редакция {target_edition})"
-    )
+    replace_to = f"{reference_data.designation} (редакция {target_edition})"
     proposal = Proposal(
         text=(
             f"В {reference.span.clause_label} заменить ссылку на "
@@ -685,10 +678,14 @@ def _with_resolution(
         and content_differs
         and document_a.edition != document_b.edition
     ):
-        winner = _active_edition(document_a, document_b, settings.analysis_date)
+        winner = _active_edition(
+            document_a, document_b, settings.analysis_date
+        )
         if winner is not None:
             stale = (
-                document_b if winner.doc_id == document_a.doc_id else document_a
+                document_b
+                if winner.doc_id == document_a.doc_id
+                else document_a
             )
             resolution = Resolution(
                 rule=RuleId.ACTIVE_EDITION,
@@ -750,8 +747,7 @@ def _with_resolution(
         decisive_condition=_decisive_condition(
             evaluation, document_a, document_b, resolution
         ),
-        rule_trace=evaluation.rule_trace
-            + _resolution_trace(resolution),
+        rule_trace=evaluation.rule_trace + _resolution_trace(resolution),
         resolution=resolution,
         proposal=proposal,
         explanation=explanation,
@@ -772,9 +768,7 @@ def _version_evaluation(
     stale_claim = claim_b if claim_b.doc_id == stale_doc_id else claim_a
     winner_claim = claim_a if claim_a.doc_id == winner.doc_id else claim_b
     stale_raw = (
-        stale_claim.value.raw
-        if stale_claim.value
-        else stale_claim.span.quote
+        stale_claim.value.raw if stale_claim.value else stale_claim.span.quote
     )
     winner_raw = (
         winner_claim.value.raw
@@ -792,7 +786,16 @@ def _version_evaluation(
         replace_to=winner_raw,
     )
     support = _edition_support_span(winner)
-    trace = evaluation.rule_trace + [
+    trace = [
+        (
+            step.model_copy(
+                update={"detail": "Сопоставлены две редакции одного документа"}
+            )
+            if step.code == "edition"
+            else step
+        )
+        for step in evaluation.rule_trace
+    ] + [
         TraceStep(
             code="resolve",
             title="Выбор варианта",
@@ -858,9 +861,7 @@ def _special_scope(
     return False
 
 
-def _special_scope_evaluation(
-    claim_a: Claim, claim_b: Claim
-) -> _Evaluation:
+def _special_scope_evaluation(claim_a: Claim, claim_b: Claim) -> _Evaluation:
     detail = "Частное требование действует в делегированной области"
     result = _compatible_evaluation(
         claim_a,
@@ -898,6 +899,26 @@ def _scope_has_condition(scope) -> bool:
     )
 
 
+def _scope_detail(claim_a: Claim, claim_b: Claim) -> str:
+    conditions = []
+    for claim in (claim_a, claim_b):
+        scope = claim.scope
+        conditions.extend(
+            scope.raw
+            or (
+                scope.aircraft
+                + scope.engine
+                + scope.mode
+                + scope.environment
+                + scope.phase
+                + ([scope.exception] if scope.exception else [])
+            )
+        )
+    if conditions:
+        return "Условия применения: " + "; ".join(dict.fromkeys(conditions))
+    return "Условия не указаны ни в одном пункте"
+
+
 def _overlap(left: Iterable[str], right: Iterable[str]) -> bool:
     left_set = {_normalise(value) for value in left}
     right_set = {_normalise(value) for value in right}
@@ -917,9 +938,7 @@ def _interval(constraint: Constraint) -> tuple[float, float] | None:
     if low is None and constraint.low is not None:
         low = _convert(constraint.low, constraint.unit, constraint.base_unit)
     if high is None and constraint.high is not None:
-        high = _convert(
-            constraint.high, constraint.unit, constraint.base_unit
-        )
+        high = _convert(constraint.high, constraint.unit, constraint.base_unit)
     if low is None and high is None:
         return None
     return (
@@ -975,16 +994,16 @@ def _limits_detail(
     interval_left: tuple[float, float],
     interval_right: tuple[float, float],
 ) -> str:
-    strict = left.raw if _strictness(interval_left, interval_right) else right.raw
+    strict = (
+        left.raw if _strictness(interval_left, interval_right) else right.raw
+    )
     return (
         f"Пределы различаются: «{left.raw}» и «{right.raw}». "
         f"Более строгое требование — «{strict}»"
     )
 
 
-def _strictness(
-    left: tuple[float, float], right: tuple[float, float]
-) -> bool:
+def _strictness(left: tuple[float, float], right: tuple[float, float]) -> bool:
     if left[1] != right[1]:
         return left[1] < right[1]
     if left[0] != right[0]:
@@ -1020,9 +1039,7 @@ def _modality_conflict(
 
     return (
         required(force_a, polarity_a) and prohibited(force_b, polarity_b)
-    ) or (
-        required(force_b, polarity_b) and prohibited(force_a, polarity_a)
-    )
+    ) or (required(force_b, polarity_b) and prohibited(force_a, polarity_a))
 
 
 def _resolve_priority(
@@ -1032,15 +1049,23 @@ def _resolve_priority(
     claim_b: Claim,
     settings: AnalysisSettings,
 ) -> Resolution:
+    unknown_levels = [
+        f"уровень документа «{_doc_label(document)}»"
+        for document in (document_a, document_b)
+        if document.priority_level is None
+    ]
+    if unknown_levels:
+        return Resolution(
+            rule=RuleId.EXPERT,
+            requires_expert=True,
+            reason="Для выбора по иерархии нужно указать уровень документов",
+            missing_data=unknown_levels,
+        )
     if document_a.priority_level != document_b.priority_level:
-        winner = min(
-            (document_a, document_b),
-            key=lambda document: (
-                document.priority_level
-                if document.priority_level is not None
-                else 999,
-                document.doc_id,
-            ),
+        winner = (
+            document_a
+            if document_a.priority_level < document_b.priority_level
+            else document_b
         )
         winner_claim = (
             claim_a if winner.doc_id == document_a.doc_id else claim_b
@@ -1129,7 +1154,7 @@ def _base_evaluation(
         TraceStep(
             code="scope",
             title="Условия применения",
-            detail="Условия не указаны ни в одном пункте",
+            detail=_scope_detail(claim_a, claim_b),
             outcome=TraceOutcome.INFO,
         ),
         TraceStep(
@@ -1239,9 +1264,7 @@ def _resolution_trace(resolution: Resolution) -> list[TraceStep]:
     if resolution.rule is None:
         return []
     outcome = (
-        TraceOutcome.INFO
-        if resolution.requires_expert
-        else TraceOutcome.PASS
+        TraceOutcome.INFO if resolution.requires_expert else TraceOutcome.PASS
     )
     return [
         TraceStep(
@@ -1268,6 +1291,10 @@ def _decisive_condition(
         loser = document_b if winner is document_a else document_a
         return f"{_doc_label(winner)} выше {_doc_label(loser)} по иерархии"
     if resolution.rule == RuleId.EXPERT:
+        if resolution.missing_data:
+            return (
+                resolution.reason + ": " + ", ".join(resolution.missing_data)
+            )
         return (
             f"{_doc_label(document_a)} и {_doc_label(document_b)} "
             "одного уровня, приоритет не определён"
@@ -1383,17 +1410,15 @@ def _active_edition(
         document
         for document in (left, right)
         if document.status != DocStatus.CANCELLED
-        and (
-            document.effective_date
-            or document.version_date
-            or dt.date.min
-        )
+        and (document.effective_date or document.version_date or dt.date.min)
         <= analysis_date
     ]
     if not candidates:
         return None
     active = [
-        document for document in candidates if document.status == DocStatus.ACTIVE
+        document
+        for document in candidates
+        if document.status == DocStatus.ACTIVE
     ]
     return max(
         active or candidates,
@@ -1404,9 +1429,7 @@ def _active_edition(
     )
 
 
-def _explicit_successor(
-    left: Document, right: Document
-) -> Document | None:
+def _explicit_successor(left: Document, right: Document) -> Document | None:
     if _supersedes(right, left):
         return right
     if _supersedes(left, right):
@@ -1421,9 +1444,7 @@ def _supersedes(successor: Document, previous: Document) -> bool:
     candidates = {
         _normalise(previous.designation or ""),
         _normalise(f"{previous.designation} ред. {previous.edition}"),
-        _normalise(
-            f"{previous.designation} редакция {previous.edition}"
-        ),
+        _normalise(f"{previous.designation} редакция {previous.edition}"),
     }
     return bool(targets & candidates)
 
@@ -1445,8 +1466,10 @@ def _claim_content_differs(left: Claim, right: Claim) -> bool:
     if left.value and right.value:
         left_interval = _interval(left.value)
         right_interval = _interval(right.value)
-        if left_interval and right_interval and not _interval_equal(
-            left_interval, right_interval
+        if (
+            left_interval
+            and right_interval
+            and not _interval_equal(left_interval, right_interval)
         ):
             return True
     return left.span.quote != right.span.quote
@@ -1511,9 +1534,9 @@ def _explanation_payload(
     return {
         "verdict": finding.verdict.value,
         "type": finding.type.value,
-        "rule": finding.resolution.rule.value
-        if finding.resolution.rule
-        else None,
+        "rule": (
+            finding.resolution.rule.value if finding.resolution.rule else None
+        ),
         "decisive_condition": finding.decisive_condition,
         "documents": document_labels,
         "claims": [
@@ -1525,9 +1548,9 @@ def _explanation_payload(
             }
             for claim in (finding.claim_a, finding.claim_b)
         ],
-        "proposal": finding.proposal.model_dump()
-        if finding.proposal
-        else None,
+        "proposal": (
+            finding.proposal.model_dump() if finding.proposal else None
+        ),
     }
 
 

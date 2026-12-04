@@ -6,13 +6,9 @@ docs/integration-log.md. Отсюда берутся только два вхо�
 они совместимы. Ожидания — по контракту dev и разделу 6 ТЗ: два
 внутренних регламента одного уровня без явной связи → конфликт с
 передачей эксперту, хотя архив предлагает правило newer_document_date.
-
-Пока парсер и анализ — заглушки, тест помечен xfail(strict=True).
 """
 
 from pathlib import Path
-
-import pytest
 
 from tests.conftest import analyze, upload
 
@@ -27,9 +23,6 @@ def _span_by_file(finding: dict, documents: list[dict]) -> dict:
     return {file_by_doc[span["doc_id"]]: span for span in spans}
 
 
-@pytest.mark.xfail(
-    strict=True, reason="заглушки parse_document/extract_claims/analyze"
-)
 def test_archive_intervals_conflict_goes_to_expert(client):
     documents = upload(client, [SEPTEMBER, OCTOBER])
     run = analyze(client)

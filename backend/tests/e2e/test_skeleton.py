@@ -1,11 +1,4 @@
-"""Обязательный тест 1 — скелет (docs/development.md, раздел 6).
-
-Пока парсер и анализ — заглушки, тест помечен xfail(strict=True).
-Когда реализация заработает, тест «неожиданно пройдёт» и упадёт:
-тогда снимите маркер xfail. Удалять или ослаблять тест нельзя.
-"""
-
-import pytest
+"""Обязательный тест 1 — скелет (docs/development.md, раздел 6)."""
 
 from tests.conftest import analyze, upload
 
@@ -30,9 +23,6 @@ def _write(tmp_path, name, designation, clause, length):
     return path
 
 
-@pytest.mark.xfail(
-    strict=True, reason="заглушки parse_document/extract_claims/analyze"
-)
 def test_two_regulations_conflict_goes_to_expert(client, tmp_path):
     first = _write(tmp_path, "a.txt", "Р-1", "1.1", "5 мм")
     second = _write(tmp_path, "b.txt", "Р-2", "1.2", "7 мм")
@@ -50,9 +40,6 @@ def test_two_regulations_conflict_goes_to_expert(client, tmp_path):
     assert clauses == {"1.1", "1.2"}
 
 
-@pytest.mark.xfail(
-    strict=True, reason="заглушки parse_document/extract_claims/analyze"
-)
 def test_equal_after_unit_conversion_is_compatible(client, tmp_path):
     first = _write(tmp_path, "a.txt", "Р-1", "1.1", "5 мм")
     second = _write(tmp_path, "b.txt", "Р-2", "1.2", "0,5 см")
