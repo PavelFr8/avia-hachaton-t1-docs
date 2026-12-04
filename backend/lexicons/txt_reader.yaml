@@ -6,7 +6,8 @@ patterns:
   leading_unit: '^(?:мес(?:яц\w*)?|сут\w*|год\w*|лет|дн\w*|л[её]тн\w*\s+час\w*|час\w*|ч|мм|см|кг|МПа|mm|cm|kg|days?|months?|years?|hours?|FH|FC)(?=\W|$)'
   grouped_digits: '^\d{3}(?:[ \u00a0\u202f]\d{3})*[ \u00a0\u202f]+'
   header: '^\s*(?P<field>[^:]+):\s*(?P<value>.*)$'
-  revision: '^\s*(?:ред(?:акция|\.)|rev(?:ision|\.))\s+(?P<edition>[\w.-]+)(?:\s+(?:от\s+)?(?P<version_date>\S.*))?\s*$'
+  revision: '^\s*(?:ред(?:акция|\.)|rev(?:ision|\.))\s*:?\s+(?P<edition>[\w.-]+)(?:\s+(?:от\s+)?(?P<version_date>\S.*))?\s*$'
+  body_supersedes: '^\s*(?:(?:настоящ(?:ий|ая)\s+)?(?:документ|стандарт|регламент|редакция)\s+)?(?:введ[её]н[ао]?\s+взамен|выпущен[ао]?\s+взамен|взамен|supersedes)\s*:?\s+(?P<value>[^\n]+?)[.]?\s*$'
   supersedes: '^\s*(?:взамен|заменяет|supersedes)\s+(?P<supersedes>\S.*)$'
 
 header_fields:

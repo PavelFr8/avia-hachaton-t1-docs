@@ -11,3 +11,16 @@ definition_dash: '^(?P<term>[^—–\n]{1,60}?)\s+[—–]\s+(?P<value>.+?)\.?$'
 compound_schedule: '(?i)что\s+наступит\s+раньше|whichever\s+comes\s+first'
 document_applicability: '(?i)^\s*(?:применимость|applicability)\s*:'
 header_supersedes: '(?i)^\s*(?:взамен|заменяет|supersedes)(?:\s*:\s*|\s+)(?P<value>\S.*)'
+
+replacement_reference: >-
+  (?ix)^\s*(?P<designation>(?:ГОСТ\s+(?:Р\s+)?\d+(?:\.\d+)*(?:[-–]\d+)?|
+  [А-ЯA-Z0-9]+(?:[-–][А-ЯA-Z0-9]+)+))
+  (?:\s*\(?\s*(?:редакци[яию]|ред\.?|revision|rev\.?)\s*(?P<edition>[\w.-]+?)\b\)?)?
+  (?:\s+(?:от\s+|dated\s+)?(?P<date>\d{2}\.\d{2}\.\d{4}|\d{4}-\d{2}-\d{2}))?
+  (?=\s*$|[.;,])
+
+deadline: >-
+  (?ix)\b(?:срок\s+(?:замены|осмотра|проверки|выполнения)|дата\s+(?:замены|осмотра|проверки)|
+  replacement\s+(?:date|deadline)|inspection\s+(?:date|deadline))
+  \s*(?:[:—–-]|не\s+позднее|до|by)?\s*
+  (?P<date>\d{2}\.\d{2}\.\d{4}|\d{4}-\d{2}-\d{2})(?!\d)

@@ -92,6 +92,10 @@ def _parse_lines(
             continue
 
         marker = _read_marker(row, parent_for_item, seen, lexicon["patterns"])
+        body = row[marker.body_offset :] if marker else row
+        replacement = lexicon["patterns"]["body_supersedes"].fullmatch(body)
+        if replacement and replacement["value"] not in metadata["supersedes"]:
+            metadata["supersedes"].append(replacement["value"])
         if marker is not None:
             start += marker.body_offset
             block = _add_block(
@@ -245,15 +249,17 @@ def _mark_headings(
 
 def _header_fields(row: str, lexicon: dict[str, Any]) -> dict[str, str]:
     patterns = lexicon["patterns"]
+    revision = patterns["revision"].fullmatch(row)
+    if revision:
+        return {k: v for k, v in revision.groupdict().items() if v}
     match = patterns["header"].match(row)
     if match:
         key = lexicon["header_fields"].get(match["field"].strip().casefold())
         if key:
             return {key: match["value"].strip()}
-    for name in ("revision", "supersedes"):
-        match = patterns[name].match(row)
-        if match:
-            return {k: v.strip() for k, v in match.groupdict().items() if v}
+    match = patterns["supersedes"].match(row)
+    if match:
+        return {"supersedes": match["supersedes"].strip()}
     return {}
 
 

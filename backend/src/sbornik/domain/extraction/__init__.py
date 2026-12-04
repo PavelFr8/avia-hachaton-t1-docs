@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 from bisect import bisect_right
+from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import date, datetime
 from pathlib import Path
 import re
 from typing import Any, TYPE_CHECKING
 
+from razdel import sentenize
 import yaml
 
 from sbornik.domain.extraction.context import (
@@ -27,8 +30,8 @@ from sbornik.domain.extraction.numeric import (
 )
 
 if TYPE_CHECKING:
-    from sbornik.domain.ports import LLMGateway
     from sbornik.domain.models import Claim, ParsedDocument
+    from sbornik.domain.ports import LLMGateway
 
 
 @dataclass(frozen=True)
@@ -45,13 +48,17 @@ def load_lexicons(path: Path) -> Lexicons:
     def read(name: str) -> dict[str, Any]:
         return yaml.safe_load((path / name).read_text(encoding="utf-8"))
 
+    patterns = read("claims.yaml")
+    patterns["body_supersedes"] = read("txt_reader.yaml")["patterns"][
+        "body_supersedes"
+    ]
     return Lexicons(
         context=load_context_lexicon(path / "context.yaml"),
         numeric=compile_numeric_rules(read("units.yaml")),
         modality=compile_modality_rules(read("modality.yaml")),
         patterns={
-            name: re.compile(pattern)
-            for name, pattern in read("claims.yaml").items()
+            name: re.compile(pattern, re.IGNORECASE)
+            for name, pattern in patterns.items()
         },
     )
 
@@ -67,19 +74,33 @@ def _references(text: str, pattern: re.Pattern[str]) -> list[dict[str, Any]]:
     ]
 
 
-def _header_fields(text: str, lexicons: Lexicons) -> list[dict[str, Any]]:
-    replacement = lexicons.patterns["header_supersedes"].match(text)
+def _source_date(raw: str) -> date | None:
+    fmt = "%d.%m.%Y" if "." in raw else "%Y-%m-%d"
+    try:
+        return datetime.strptime(raw, fmt).date()
+    except ValueError:
+        return None
+
+
+def _replacement_fields(text, lexicons, *, header):
+    pattern = "header_supersedes" if header else "body_supersedes"
+    replacement = lexicons.patterns[pattern].match(text)
     if replacement is None:
         return []
     value = replacement["value"].strip()
+    reference = lexicons.patterns["replacement_reference"].match(value)
+    references = _references(value, lexicons.patterns["reference_edition"])
+    if reference:
+        entry = dict(reference.groupdict(), raw=reference[0])
+        if entry["date"]:
+            entry["date"] = _source_date(entry["date"])
+        references = [entry]
     return [
         {
             "kind": "metadata",
             "value": {"kind": "text", "text": value, "raw": text},
-            "references": _references(
-                value, lexicons.patterns["reference_edition"]
-            ),
-            "extraction_method": "rule:header_supersedes",
+            "references": references,
+            "extraction_method": f"rule:{pattern}",
         }
     ]
 
@@ -88,6 +109,9 @@ def _requirement_fields(
     text: str, parents: tuple[str, ...], lexicons: Lexicons
 ) -> list[dict[str, Any]]:
     patterns = lexicons.patterns
+    replacement = _replacement_fields(text, lexicons, header=False)
+    if replacement:
+        return replacement
     if any(patterns["definition_section"].search(item) for item in parents):
         definition = patterns["definition_dash"].fullmatch(text.strip())
         if definition:
@@ -114,6 +138,21 @@ def _requirement_fields(
         "scope": context.scope,
         "references": _references(text, patterns["reference_edition"]),
     }
+    deadline = patterns["deadline"].search(text)
+    if deadline:
+        raw = deadline["date"]
+        value = _source_date(raw)
+        if value is None:
+            return []
+        return [
+            dict(
+                base,
+                kind="quantity",
+                dimension="date",
+                value={"kind": "date", "date_value": value, "raw": raw},
+                extraction_method="rule:deadline",
+            )
+        ]
     quantities = find_quantities(
         text, rules=lexicons.numeric, excluded=context.excluded_spans
     )
@@ -190,6 +229,18 @@ def _requirement_fields(
     return []
 
 
+def _pieces(text: str, offset: int) -> Iterator[tuple[int, int, str]]:
+    for sentence in sentenize(text):
+        # Semicolons commonly separate independently measured properties.
+        for part in re.finditer(r"[^;]+", sentence.text):
+            raw = part[0]
+            value = raw.strip()
+            if value:
+                left = offset + sentence.start + part.start()
+                left += len(raw) - len(raw.lstrip())
+                yield left, left + len(value), value
+
+
 def extract_claim_payloads(
     parsed: dict[str, Any], lexicons: Lexicons
 ) -> list[dict[str, Any]]:
@@ -198,7 +249,18 @@ def extract_claim_payloads(
     doc_id = parsed["document"]["doc_id"]
     document_number = int(doc_id.removeprefix("DOC-"))
     clauses = parsed["clauses"]
-    by_id = {clause["clause_id"]: clause for clause in clauses}
+    # Numbering can restart in an annex. Bind parents in reading order.
+    previous = {}
+    ancestors = []
+    for clause in clauses:
+        parent = previous.get(clause["parent_id"])
+        chain = (parent[0], *parent[1]) if parent else ()
+        ancestors.append(chain)
+        title = (
+            clause["title"]
+            or source[clause["start"] : clause["end"]].split("\n", 1)[0]
+        )
+        previous[clause["clause_id"]] = (title, chain)
     starts = [clause["start"] for clause in clauses]
     document_context = [
         source[block["start"] : block["end"]]
@@ -218,52 +280,51 @@ def extract_claim_payloads(
         clause = clauses[index] if index >= 0 else None
         if clause is not None and start >= clause["end"]:
             clause = None
-        parents = []
-        parent_id = clause["parent_id"] if clause else None
-        while parent_id in by_id:
-            parent = by_id[parent_id]
-            parents.append(
-                parent["title"] or source[parent["start"] : parent["end"]]
-            )
-            parent_id = parent["parent_id"]
-
-        fields_list = (
-            _header_fields(text, lexicons)
-            if is_header
-            else _requirement_fields(
-                text, tuple(parents + document_context), lexicons
-            )
-        )
-        for fields in fields_list:
-            # Pair the document and local indices without global state.
-            diagonal = document_number - 1 + len(claims)
-            claim_number = diagonal * (diagonal + 1) // 2 + document_number
-            claims.append(
-                dict(
-                    fields,
-                    claim_id=f"CLM-{claim_number:04d}",
-                    doc_id=doc_id,
-                    span={
-                        "doc_id": doc_id,
-                        "clause": (
-                            "header"
-                            if is_header
-                            else (clause["clause_id"] if clause else None)
-                        ),
-                        "clause_label": (
-                            "шапка документа"
-                            if is_header
-                            else (clause["label"] if clause else "")
-                        ),
-                        "page": block.get("page"),
-                        "line": block["line"],
-                        "start": start,
-                        "end": end,
-                        "quote": text,
-                    },
-                    extraction_confidence=0.85,
+        parents = list(ancestors[index]) if clause else []
+        if clause and clause["title"] and start > clause["start"]:
+            parents.insert(0, clause["title"])
+        context = tuple(parents + document_context)
+        if is_header:
+            pieces = [
+                (start, end, _replacement_fields(text, lexicons, header=True))
+            ]
+        else:
+            pieces = [
+                (left, right, _requirement_fields(fragment, context, lexicons))
+                for left, right, fragment in _pieces(text, start)
+            ]
+        for left, right, fields_list in pieces:
+            for fields in fields_list:
+                # Pair the document and local indices without global state.
+                diagonal = document_number - 1 + len(claims)
+                claim_number = diagonal * (diagonal + 1) // 2 + document_number
+                claims.append(
+                    dict(
+                        fields,
+                        claim_id=f"CLM-{claim_number:04d}",
+                        doc_id=doc_id,
+                        span={
+                            "doc_id": doc_id,
+                            "clause": (
+                                "header"
+                                if is_header
+                                else (clause["clause_id"] if clause else None)
+                            ),
+                            "clause_label": (
+                                "шапка документа"
+                                if is_header
+                                else (clause["label"] if clause else "")
+                            ),
+                            "page": block.get("page"),
+                            "line": block["line"]
+                            + source.count("\n", start, left),
+                            "start": left,
+                            "end": right,
+                            "quote": source[left:right],
+                        },
+                        extraction_confidence=0.85,
+                    )
                 )
-            )
     return claims
 
 

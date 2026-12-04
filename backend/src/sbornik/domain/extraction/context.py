@@ -1,8 +1,10 @@
 from dataclasses import dataclass
+from functools import cache, lru_cache
 from pathlib import Path
 import re
 from typing import Any
 
+from pymorphy3 import MorphAnalyzer
 import yaml
 
 
@@ -19,6 +21,10 @@ class ContextLexicon:
     entities: tuple[NameRule, ...]
     attributes: tuple[NameRule, ...]
     actions: tuple[NameRule, ...]
+    variant: re.Pattern[str]
+    uncoded_object: re.Pattern[str]
+    coded_entity: re.Pattern[str]
+    non_entity_nouns: frozenset[str]
     object_code: re.Pattern[str]
     conditions: dict[str, re.Pattern[str]]
     delegated_types: dict[str, str]
@@ -53,6 +59,10 @@ def load_context_lexicon(path: Path) -> ContextLexicon:
         entities=load_rules("entities"),
         attributes=load_rules("attributes"),
         actions=load_rules("actions"),
+        variant=re.compile(config["variant"], re.IGNORECASE),
+        uncoded_object=re.compile(config["uncoded_object"], re.IGNORECASE),
+        coded_entity=re.compile(config["coded_entity"]),
+        non_entity_nouns=frozenset(config["non_entity_nouns"]),
         object_code=re.compile(config["object_code"]),
         conditions={
             field: re.compile(pattern, re.IGNORECASE)
@@ -137,6 +147,55 @@ def _first_rule(
     return None
 
 
+@cache
+def _morphology() -> MorphAnalyzer:
+    return MorphAnalyzer()
+
+
+@lru_cache(maxsize=1024)
+def _subject_noun(word: str) -> str | None:
+    if word.isascii():
+        return word.casefold()
+    parsed = _morphology().parse(word.casefold())[0]
+    return parsed.normal_form if parsed.tag.POS == "NOUN" else None
+
+
+def _with_variant(entity, text, end, lexicon):
+    variant = lexicon.variant.match(text, end)
+    if variant:
+        label = variant["label"].casefold()
+        if label.startswith("исполнени"):
+            label = "исполнение"
+        elif label.startswith("модификаци"):
+            label = "модификация"
+        return f"{entity}, {label} {variant['id']}"
+    return entity
+
+
+def _coded_entity(text, excluded, lexicon):
+    for match in lexicon.coded_entity.finditer(text):
+        if any(a < match.end() and match.start() < b for a, b in excluded):
+            continue
+        noun = _subject_noun(match["noun"])
+        if noun and noun not in lexicon.non_entity_nouns:
+            entity = f"{noun} {_normalized_code(match['code'])}"
+            return _with_variant(entity, text, match.end(), lexicon)
+    return None
+
+
+def _attribute_object(text, excluded, lexicon):
+    attribute = _first_rule(text, lexicon.attributes, excluded)
+    if attribute is None:
+        return None
+    match = lexicon.uncoded_object.match(text, attribute[1].end())
+    if not match:
+        return None
+    word = _morphology().parse(match["noun"])[0]
+    if word.tag.POS == "NOUN" and word.tag.case == "gent":
+        return word.normal_form
+    return None
+
+
 def _entity(
     text: str,
     parents: tuple[str, ...],
@@ -145,12 +204,23 @@ def _entity(
     action: str | None,
 ) -> str | None:
     for index, candidate in enumerate((text, *parents)):
-        result = _first_rule(
-            candidate, lexicon.entities, excluded if index == 0 else ()
+        protected = (
+            excluded
+            if index == 0
+            else tuple(
+                match.span() for _, match in _scope_in(candidate, lexicon)
+            )
         )
+        result = _first_rule(candidate, lexicon.entities, protected)
         if result is not None:
             rule, match = result
             return _entity_name(candidate, rule, match, lexicon)
+        coded = _coded_entity(candidate, protected, lexicon)
+        if coded:
+            return coded
+        noun = _attribute_object(candidate, protected, lexicon)
+        if noun:
+            return noun
     if action is not None:
         result = _first_rule(text, lexicon.entities)
         if result is not None:
@@ -166,7 +236,8 @@ def _entity_name(
         return f"{rule.name} {match.group().split()[-1]}"
     code = lexicon.object_code.match(text, match.end())
     if code is not None:
-        return f"{rule.name} {_normalized_code(code['code'])}"
+        entity = f"{rule.name} {_normalized_code(code['code'])}"
+        return _with_variant(entity, text, code.end(), lexicon)
     return rule.name
 
 
