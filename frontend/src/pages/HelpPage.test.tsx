@@ -101,3 +101,15 @@ it('кнопка заблокирована при пустом или проб�
   expect(button.disabled).toBe(true)
   expect(field().getAttribute('maxlength')).toBe('500')
 })
+
+it('после ответа лог прокручивается к последней реплике', async () => {
+  vi.spyOn(api, 'askHelp').mockResolvedValue({ answer: 'Свежий ответ', source: 'faq', topic_ids: [] })
+  showPage()
+  const log = screen.getByRole('log')
+  Object.defineProperty(log, 'scrollHeight', { configurable: true, value: 524 })
+  expect(log.scrollTop).toBe(0)
+  fireEvent.change(field(), { target: { value: 'Вопрос' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Отправить' }))
+  await screen.findByText('Свежий ответ')
+  await waitFor(() => expect(log.scrollTop).toBe(524))
+})
