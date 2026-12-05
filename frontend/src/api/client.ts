@@ -21,6 +21,7 @@ import type {
 export const useMocks = import.meta.env.VITE_USE_MOCKS === 'true'
 
 export type ExportFormat = 'json' | 'html' | 'docx'
+export type ZipPart = ExportFormat | 'drafts' | 'diffs'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api${path}`, init)
@@ -117,6 +118,9 @@ export const api = {
 
   exportUrl: (runId: string, format: ExportFormat = 'json'): string =>
     `/api/analyses/${runId}/export?format=${format}`,
+
+  zipUrl: (runId: string, parts: ZipPart[]): string =>
+    `/api/analyses/${runId}/export/zip?` + new URLSearchParams(parts.map(part => ['include', part])),
 
   getAdminMetrics: (): Promise<AdminMetrics> =>
     useMocks ? Promise.resolve(mockAdminMetrics) : request('/admin/metrics'),

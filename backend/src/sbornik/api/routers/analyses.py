@@ -1,10 +1,15 @@
+import io
+import json
+from pathlib import Path
 from typing import Literal
+import zipfile
 
 from fastapi import (
     APIRouter,
     BackgroundTasks,
     Depends,
     HTTPException,
+    Query,
     status,
 )
 from fastapi.responses import JSONResponse, Response
@@ -12,7 +17,7 @@ from fastapi.responses import JSONResponse, Response
 from sbornik.adapters.exporters.docx_export import export_docx
 from sbornik.adapters.exporters.html_export import export_html
 from sbornik.adapters.exporters.json_export import export_json
-from sbornik.adapters.exporters.report import build_report
+from sbornik.adapters.exporters.report import build_report, ReportView
 from sbornik.api.container import Container
 from sbornik.api.deps import get_container
 from sbornik.application.analysis import UnknownDocumentError
@@ -23,6 +28,7 @@ from sbornik.domain.models import (
     CascadeItem,
     Decision,
     DecisionIn,
+    Document,
     DraftResult,
     Finding,
     FindingFilters,
@@ -34,6 +40,9 @@ NOT_IMPLEMENTED = status.HTTP_501_NOT_IMPLEMENTED
 DOCX_MIME = (
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 )
+ZipPart = Literal["json", "html", "docx", "drafts", "diffs"]
+DRAFTS_FOLDER = "согласованные"
+DIFFS_FOLDER = "diff"
 
 
 @router.post(
@@ -142,37 +151,59 @@ def export_analysis(
     container: Container = Depends(get_container),
 ) -> Response:
     run = _run_or_404(container, run_id)
-    repository = container.repository
-    documents = [
-        document
-        for document in repository.list_documents()
-        if document.doc_id in run.doc_ids
-    ]
-    findings = repository.list_findings(run_id, FindingFilters())
-    generated_at = container.clock.now()
-    disposition = {
-        "Content-Disposition": (
-            f'attachment; filename="sbornik_{run_id}.{format}"'
-        )
-    }
+    disposition = _attachment(f"sbornik_{run_id}.{format}")
     if format == "json":
-        report = export_json(
-            run,
-            documents,
-            findings,
-            repository.list_decisions(run_id),
-            generated_at,
-        )
-        return JSONResponse(report, headers=disposition)
-    view = build_report(run, documents, findings, generated_at)
+        return JSONResponse(_json_report(container, run), headers=disposition)
     if format == "html":
         return Response(
-            export_html(view),
+            export_html(_report_view(container, run)),
             media_type="text/html; charset=utf-8",
             headers=disposition,
         )
     return Response(
-        export_docx(view), media_type=DOCX_MIME, headers=disposition
+        export_docx(_report_view(container, run)),
+        media_type=DOCX_MIME,
+        headers=disposition,
+    )
+
+
+@router.get("/analyses/{run_id}/export/zip")
+def export_zip(
+    run_id: str,
+    include: list[ZipPart] = Query(min_length=1),
+    container: Container = Depends(get_container),
+) -> Response:
+    """Архив из выбранных частей: отчёты и копии с принятыми правками."""
+    run = _run_or_404(container, run_id)
+    files: dict[str, bytes] = {}
+    if "json" in include:
+        report = _json_report(container, run)
+        files[f"sbornik_{run_id}.json"] = json.dumps(
+            report, ensure_ascii=False, indent=2
+        ).encode("utf-8")
+    if "html" in include:
+        html = export_html(_report_view(container, run))
+        files[f"sbornik_{run_id}.html"] = html.encode("utf-8")
+    if "docx" in include:
+        files[f"sbornik_{run_id}.docx"] = export_docx(
+            _report_view(container, run)
+        )
+    if "drafts" in include or "diffs" in include:
+        for draft in container.drafts.create(run_id).files:
+            if "drafts" in include:
+                path = Path(draft.path)
+                files[f"{DRAFTS_FOLDER}/{path.name}"] = path.read_bytes()
+            if "diffs" in include:
+                path = Path(draft.diff_path)
+                files[f"{DIFFS_FOLDER}/{path.name}"] = path.read_bytes()
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name, content in files.items():
+            archive.writestr(name, content)
+    return Response(
+        buffer.getvalue(),
+        media_type="application/zip",
+        headers=_attachment(f"sbornik_{run_id}.zip"),
     )
 
 
@@ -182,6 +213,38 @@ def create_draft(
 ) -> DraftResult:
     _run_or_404(container, run_id)
     return container.drafts.create(run_id)
+
+
+def _attachment(file_name: str) -> dict[str, str]:
+    return {"Content-Disposition": f'attachment; filename="{file_name}"'}
+
+
+def _run_documents(container: Container, run: AnalysisRun) -> list[Document]:
+    return [
+        document
+        for document in container.repository.list_documents()
+        if document.doc_id in run.doc_ids
+    ]
+
+
+def _json_report(container: Container, run: AnalysisRun) -> dict:
+    repository = container.repository
+    return export_json(
+        run,
+        _run_documents(container, run),
+        repository.list_findings(run.run_id, FindingFilters()),
+        repository.list_decisions(run.run_id),
+        container.clock.now(),
+    )
+
+
+def _report_view(container: Container, run: AnalysisRun) -> ReportView:
+    return build_report(
+        run,
+        _run_documents(container, run),
+        container.repository.list_findings(run.run_id, FindingFilters()),
+        container.clock.now(),
+    )
 
 
 def _run_or_404(container: Container, run_id: str) -> AnalysisRun:
