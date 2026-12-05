@@ -23,6 +23,7 @@ class UnsupportedFormatError(ValueError):
 
 _READERS = {
     FileFormat.TXT: read_txt,
+    FileFormat.MD: read_txt,
     FileFormat.DOCX: read_docx,
     FileFormat.PDF: read_pdf,
     FileFormat.XLSX: read_xlsx,

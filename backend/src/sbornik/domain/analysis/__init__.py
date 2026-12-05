@@ -28,6 +28,7 @@ from sbornik.domain.enums import (
     ContradictionType,
     Dimension,
     DocStatus,
+    FileFormat,
     Force,
     LlmTask,
     Polarity,
@@ -154,7 +155,13 @@ def analyze(
         directive_evaluations(documents_by_id, claims, settings.analysis_date)
     )
     evaluations.extend(schedule_reviews(claims))
-    pairs = _candidate_pairs(claims, covered_refs)
+    keys = {
+        claim.claim_id: _claim_key(
+            claim, comparison_quote(claim, documents_by_id.get(claim.doc_id))
+        )
+        for claim in claims
+    }
+    pairs = _candidate_pairs(claims, covered_refs, keys)
 
     issue_spans = {}
     for claim in claims:
@@ -191,7 +198,7 @@ def analyze(
         evaluations,
         documents_by_id,
         settings.analysis_date,
-        _claim_key,
+        lambda claim: keys.get(claim.claim_id),
         proposal_for,
     )
     evaluations.sort(
@@ -279,7 +286,7 @@ def explain(
 
 
 def _candidate_pairs(
-    claims: list[Claim], covered_refs
+    claims: list[Claim], covered_refs, keys
 ) -> list[tuple[Claim, Claim]]:
     """Build deterministic pairs using canonical claim fields."""
     ordered = sorted(
@@ -292,7 +299,7 @@ def _candidate_pairs(
     )
     groups: dict[tuple[str, ...], list[Claim]] = {}
     for claim in ordered:
-        key = _claim_key(claim)
+        key = keys[claim.claim_id]
         if key is not None:
             groups.setdefault(key, []).append(claim)
         if not claim.entity_key and not claim.entity:
@@ -335,7 +342,7 @@ def _candidate_pairs(
     return sorted(
         pairs.values(),
         key=lambda pair: (
-            _claim_key(pair[0]) or (),
+            keys[pair[0].claim_id] or (),
             pair[0].doc_id,
             pair[0].span.start,
             pair[1].doc_id,
@@ -363,7 +370,21 @@ def _repeated_generic_modality(left: Claim, right: Claim) -> bool:
     )
 
 
-def _claim_key(claim: Claim) -> tuple[str, ...] | None:
+_INLINE_MARKUP = re.compile(
+    r"(?<![\w\\])(?P<mark>\*\*|__|\*|_|`)(?=\S)"
+    r"(?P<body>[^\r\n]+?)(?<=\S)(?P=mark)(?!\w)"
+)
+
+
+def comparison_quote(claim: Claim, document: Document | None) -> str:
+    """Ignore paired Markdown emphasis in matching, keeping evidence exact."""
+    quote = claim.span.quote
+    if document and document.format == FileFormat.MD:
+        return _INLINE_MARKUP.sub(r"\g<body>", quote)
+    return quote
+
+
+def _claim_key(claim: Claim, quote: str) -> tuple[str, ...] | None:
     if claim.extraction_method == "rule:operating_time_schedule":
         return None
     if claim.kind == ClaimKind.DEFINITION:
@@ -382,7 +403,7 @@ def _claim_key(claim: Claim) -> tuple[str, ...] | None:
         raw = claim.value.raw if claim.value else None
         if claim.modality and claim.modality.explicit:
             raw = claim.modality.raw
-        quote = _normalise(claim.span.quote)
+        quote = _normalise(quote)
         slot = _normalise(raw or "")
         if slot and quote.count(slot) == 1:
             before, after = quote.split(slot)

@@ -8,7 +8,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from sbornik.domain.analysis import _claim_key
+from sbornik.domain.analysis import _claim_key, comparison_quote
 from sbornik.domain.enums import (
     ClaimKind,
     ContradictionType,
@@ -56,7 +56,7 @@ class RequirementGroup(BaseModel):
     accepted: bool = False
 
 
-def _group_key(claim: Claim):
+def _group_key(claim: Claim, document: Document):
     value, scope = claim.value, claim.scope
     if (
         claim.kind != ClaimKind.QUANTITY
@@ -72,11 +72,12 @@ def _group_key(claim: Claim):
         or claim.span.quote.count(value.raw) != 1
     ):
         return None
-    subject = _claim_key(claim)
+    quote = comparison_quote(claim, document)
+    subject = _claim_key(claim, quote)
     if subject is None:
         return None
     # Keep qualifiers lost in a coarse entity key (e.g. radial vs axial).
-    frame = claim.span.quote.replace(value.raw, "{}").casefold()
+    frame = quote.replace(value.raw, "{}").casefold()
     scope_key = tuple(
         tuple(sorted(field))
         for field in (
@@ -292,7 +293,8 @@ def build_requirement_groups(
     }
     keys = {}
     for claim in claims:
-        if claim.doc_id in active and (key := _group_key(claim)) is not None:
+        doc = active.get(claim.doc_id)
+        if doc is not None and (key := _group_key(claim, doc)) is not None:
             keys[claim.claim_id] = key
     aliases = _confirmed_phrasings(keys, findings)
     buckets = defaultdict(list)

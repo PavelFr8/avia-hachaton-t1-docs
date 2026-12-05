@@ -79,16 +79,16 @@ it('различает ошибку загрузки списка и пусто�
   expect(screen.queryByText('Документов пока нет.')).toBeNull()
 })
 
-it('перетаскивание пяти TXT добавляет все документы в комплект проверки', async () => {
+it.each(['txt', 'md'])('перетаскивание пяти файлов .%s добавляет все документы в комплект проверки', async (extension) => {
   let documents: typeof mockDocuments = []
-  const names = ['нормы', 'приказ', 'новая редакция', 'стандарт', 'регламент'].map(name => name + '.txt')
-  const files = names.map(name => new File(['Тестовый пункт'], name, { type: 'text/plain' }))
+  const names = ['нормы', 'приказ', 'новая редакция', 'стандарт', 'регламент'].map(name => name + '.' + extension)
+  const files = names.map(name => new File(['1.1 **Тестовый пункт**'], name))
   const upload = vi.fn()
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     if (url === '/api/health') return Response.json({ llm_mode: 'off' })
     if (url === '/api/documents' && init?.method === 'POST') {
       const entries = (init.body as FormData).getAll('files') as File[]
-      upload(entries.map(file => file.name))
+      upload(entries)
       documents = entries.map((file, i) => ({ ...mockDocuments[0], doc_id: String(i), file_name: file.name }))
       return Response.json(documents, { status: 201 })
     }
@@ -98,11 +98,11 @@ it('перетаскивание пяти TXT добавляет все доку
   showPage()
   fireEvent.drop(await screen.findByLabelText('Выберите файлы набора'), { dataTransfer: { files } })
   expect(await screen.findByRole('button', { name: 'Запустить анализ (5)' })).toBeTruthy()
-  expect(upload).toHaveBeenCalledWith(names)
+  files.forEach((file, i) => expect(upload.mock.calls[0][0][i]).toBe(file))
 })
 
 it('принимает смешанный комплект поддерживаемых форматов через выбор файлов', async () => {
-  const names = ['нормы.TXT', 'осмотр.DOCX', 'инструкция.pdf', 'измерения.xlsx']
+  const names = ['нормы.TXT', 'регламент.MD', 'осмотр.DOCX', 'инструкция.pdf', 'измерения.xlsx']
   const files = names.map(name => new File(['Данные'], name))
   const upload = vi.fn()
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
@@ -115,7 +115,7 @@ it('принимает смешанный комплект поддержива�
   }))
   showPage()
   const input = await screen.findByLabelText('Выберите файлы набора')
-  expect(input.getAttribute('accept')).toBe('.txt,.docx,.pdf,.xlsx')
+  expect(input.getAttribute('accept')).toBe('.txt,.md,.docx,.pdf,.xlsx')
   fireEvent.change(input, { target: { files } })
   await waitFor(() => expect(upload).toHaveBeenCalledWith(names))
 })

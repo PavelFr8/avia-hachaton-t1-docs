@@ -19,6 +19,10 @@ from sbornik.domain.extraction.directives import revoked_directive
 from sbornik.domain.extraction.surnames import surname_errors
 
 
+_SOURCE_LINE = re.compile(r"([^\r\n]*)(?:\r\n|[\r\n]|$)")
+_ATX_PREFIX = re.compile(r"^ {0,3}#{1,6}(?=[ \t])")
+
+
 @cache
 def _lexicon() -> dict[str, Any]:
     backend = Path(__file__).resolve().parents[4]
@@ -41,15 +45,17 @@ class _Marker:
 
 
 def read_txt(path: Path, doc_id: str) -> dict[str, Any]:
-    """Prepare a UTF-8/CP1251 TXT payload for the shared ParsedDocument."""
+    """Decode a text or Markdown file for the shared document contract."""
     data = path.read_bytes()
     warnings = []
+    markdown = path.suffix.lower() == ".md"
     try:
-        source = data.decode("utf-8-sig")
+        source = data.decode("utf-8" if markdown else "utf-8-sig")
     except UnicodeDecodeError:
         source = data.decode("cp1251")
         warnings.append("Использована кодировка Windows-1251")
-    source = source.replace("\r\n", "\n").replace("\r", "\n")
+    if not markdown:
+        source = source.replace("\r\n", "\n").replace("\r", "\n")
     return parse_text(path, doc_id, data, source, warnings)
 
 
@@ -86,18 +92,24 @@ def _parse_lines(
     blocks: list[dict[str, Any]] = []
     clauses: list[dict[str, Any]] = []
     seen: set[str] = set()
-    offset = 0
     next_note_number = None
     hierarchy = _ClauseHierarchy()
     parent_for_item = None
     title_pending = True
     block = clause = first_header = last_header = None
-    for line_no, row in enumerate(source.split("\n"), start=1):
-        start, end = offset, offset + len(row)
-        offset = end + 1
+    markdown = metadata["format"] == "md"
+    for line_no, match in enumerate(_SOURCE_LINE.finditer(source), start=1):
+        start, end = match.span(1)
+        row = match[1]
         if not row.strip():
             block = None
             continue
+        # Mask ATX heading markers only in the parsing view. Positions and
+        # evidence continue to reference the uploaded Markdown.
+        if markdown:
+            if line_no == 1 and row.startswith("\ufeff"):
+                row = " " + row[1:]
+            row = _ATX_PREFIX.sub(lambda m: " " * len(m[0]), row)
 
         note_heading = re.fullmatch(r"\s*примечани[ея]\s*:\s*", row, re.I)
         if note_heading:
@@ -425,7 +437,8 @@ def _mark_headings(
     by_start = {block["start"]: block for block in blocks}
     for clause in clauses:
         block = by_start[clause["start"]]
-        first_line = source[clause["start"] : clause["end"]].split("\n", 1)[0]
+        first_line = _SOURCE_LINE.match(source, pos=clause["start"])[1]
+        first_line = first_line[: clause["end"] - clause["start"]]
         is_heading = (
             clause["clause_id"] in has_children
             or first_line.rstrip().endswith(":")

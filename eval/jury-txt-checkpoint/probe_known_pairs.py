@@ -35,7 +35,7 @@ def main():
         ids = {k: d["doc_id"] for k, d in zip(paths, docs, strict=True)}
         ordinary = run(client, docs, gold["analysis_date"])
 
-        def known_pair(claims, covered_refs):
+        def known_pair(claims, covered_refs, keys):
             def matches(side):
                 return [
                     c
@@ -50,7 +50,7 @@ def main():
                 [original] = matches(side)
                 pair.append(original)
             trace["native_candidate"] = tuple(pair) in originals(
-                claims, covered_refs
+                claims, covered_refs, keys
             )
             trace["claims"] = [
                 {

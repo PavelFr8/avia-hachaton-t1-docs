@@ -700,7 +700,7 @@ export interface components {
          * FileFormat
          * @enum {string}
          */
-        FileFormat: "txt" | "docx" | "pdf" | "xlsx";
+        FileFormat: "txt" | "md" | "docx" | "pdf" | "xlsx";
         /** Finding */
         Finding: {
             /** Finding Id */

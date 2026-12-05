@@ -46,7 +46,7 @@
 |---|---|---|
 | `DocType` | `normative`, `standard`, `regulation`, `instruction`, `notice`, `drawing`, `other` | норматив/ФАП, ГОСТ/стандарт/СТО, регламент, инструкция, извещение, чертёж |
 | `DocStatus` | `active`, `superseded`, `cancelled`, `unknown` | по шапке или по правке человека |
-| `FileFormat` | `txt`, `docx`, `pdf`, `xlsx` | |
+| `FileFormat` | `txt`, `md`, `docx`, `pdf`, `xlsx` | При загрузке Markdown источник для цитат сохраняет разметку. |
 | `ClaimKind` | `quantity`, `requirement`, `definition`, `reference`, `metadata` | количество; требование к действию; определение термина; ссылка на документ; поле шапки |
 | `Dimension` | `length`, `mass`, `pressure`, `temperature`, `torque`, `speed`, `ratio`, `calendar_time`, `flight_hours`, `flight_cycles`, `landings`, `count`, `date`, `none` | наработка (`flight_hours`, `flight_cycles`, `landings`) в календарное время не переводится |
 | `ValueKind` | `exact`, `range`, `date`, `text` | `exact`: `low == high`; `range`: любая граница может быть `null` (= бесконечность) |

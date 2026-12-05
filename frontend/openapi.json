@@ -2230,6 +2230,7 @@
         "type": "string",
         "enum": [
           "txt",
+          "md",
           "docx",
           "pdf",
           "xlsx"
