@@ -264,6 +264,17 @@ class Proposal(BaseModel):
     source: Literal["template", "llm"] = "template"
 
 
+class Recommendation(BaseModel):
+    """Подсказка эксперту при requires_expert. Вариант выбирает код,
+    LLM может только переписать text (проверка как у explanation).
+    Решение не принимается без эксперта."""
+    basis: Literal["stricter", "earliest_of_both"]
+    claim_ids: list[str]                # stricter — один claim, earliest_of_both — оба
+    text: str                           # «Рекомендуем … : при нём выполняется и второе требование»
+    text_source: Literal["template", "llm"] = "template"
+    proposal: Proposal | None = None    # правка, если эксперт примет рекомендацию (только stricter)
+
+
 class ConfidenceParts(BaseModel):
     extraction: float
     scope: float
@@ -305,6 +316,7 @@ class Finding(BaseModel):
     explanation_source: Literal["template", "llm"] = "template"
     llm_used: bool = False
     stale_edition_of: str | None = None # doc_id утратившей силу редакции с тем же значением (S08b)
+    recommendation: Recommendation | None = None  # только при requires_expert
     decision: Decision | None = None    # последнее решение эксперта
 
 
