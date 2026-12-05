@@ -10,6 +10,8 @@ services:
       DATA_DIR: /data
     volumes:
       - data:/data
+      # результат make eval для дашборда метрик
+      - ./eval/results:/app/eval/results:ro
     ports:
       - "8000:8000"
 
