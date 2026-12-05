@@ -17,6 +17,7 @@ from sbornik.domain.enums import (
     DocType,
     FileFormat,
     Force,
+    HelpSource,
     LlmMode,
     LlmTask,
     Polarity,
@@ -459,3 +460,25 @@ class AdminMetrics(BaseModel):
     pipeline: PipelineMetrics
     llm: LlmMetrics
     decisions: DecisionMetrics
+
+
+class HelpTopic(BaseModel):
+    topic_id: str
+    question: str
+    answer: str
+
+
+class HelpTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    text: str
+
+
+class HelpQuestion(BaseModel):
+    question: str = Field(min_length=1, max_length=500)
+    history: list[HelpTurn] = Field(default_factory=list, max_length=6)
+
+
+class HelpAnswer(BaseModel):
+    answer: str
+    source: HelpSource
+    topic_ids: list[str]

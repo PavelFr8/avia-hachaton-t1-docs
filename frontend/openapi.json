@@ -2399,7 +2399,8 @@
           "extraction_assist",
           "same_subject",
           "definition_equivalence",
-          "explanation"
+          "explanation",
+          "help_answer"
         ],
         "title": "LlmTask"
       },

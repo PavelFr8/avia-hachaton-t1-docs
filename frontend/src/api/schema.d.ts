@@ -740,7 +740,7 @@ export interface components {
          * LlmTask
          * @enum {string}
          */
-        LlmTask: "extraction_assist" | "same_subject" | "definition_equivalence" | "explanation";
+        LlmTask: "extraction_assist" | "same_subject" | "definition_equivalence" | "explanation" | "help_answer";
         /** LlmTaskStats */
         LlmTaskStats: {
             task: components["schemas"]["LlmTask"];
