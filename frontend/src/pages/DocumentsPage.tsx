@@ -31,6 +31,29 @@ function FileIcon({ kind }: { kind: 'upload' | 'file' | 'close' }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[kind]} /></svg>
 }
 
+/** Чекбокс в шапке: все документы в анализе, ни одного или часть (полузакрашен). */
+function SelectAllCheckbox({ selected, total, disabled, onChange }: {
+  selected: number
+  total: number
+  disabled: boolean
+  onChange: (selectAll: boolean) => void
+}) {
+  const checkbox = useRef<HTMLInputElement>(null)
+  const allSelected = total > 0 && selected === total
+  const someSelected = selected > 0 && !allSelected
+  useEffect(() => {
+    if (checkbox.current) checkbox.current.indeterminate = someSelected
+  }, [someSelected])
+  return <label className="erp-select-all" title={allSelected ? 'Снять выбор со всех' : 'Выбрать все'}>
+    <input ref={checkbox} type="checkbox" className="corpus-ui-check"
+      aria-label="Выбрать все документы"
+      checked={allSelected} disabled={disabled || total === 0}
+      onChange={() => onChange(!allSelected)}
+    />
+    <span className="erp-select-all-text" aria-hidden="true">Выбрать все</span>
+  </label>
+}
+
 export function DocumentsPage() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -181,7 +204,10 @@ export function DocumentsPage() {
           <div className="erp-grid-wrap"><table className="erp-grid erp-docs">
             <caption className="rv-sr">Добавленные документы</caption>
             <thead><tr>
-              {!useMocks && <th className="erp-docs-check"><span className="rv-sr">В анализе</span></th>}
+              {!useMocks && <th className="erp-docs-check">
+                <SelectAllCheckbox selected={selectedIds.length} total={list.length} disabled={locked}
+                  onChange={selectAll => setSelection(selectAll ? null : [])} />
+              </th>}
               <th>Файл</th><th>Обозначение</th><th>Тип</th><th>Уровень</th><th>Редакция</th><th>Дата</th><th>Формат</th>
               {!useMocks && <th className="erp-docs-remove"><span className="rv-sr">Убрать</span></th>}
             </tr></thead>

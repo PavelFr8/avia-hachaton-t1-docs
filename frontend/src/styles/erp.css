@@ -214,13 +214,19 @@ body { background: #f3f6f8; }
 .erp-docs { border-top: 1px solid var(--line-strong); }
 .erp-docs td { vertical-align: middle; }
 .erp-docs-check, .erp-docs-remove { width: 1%; text-align: center; }
+.erp-select-all { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.erp-select-all-text { display: none; }
 .erp-docs-remove .corpus-ui-icon-btn { width: 28px; height: 28px; border-radius: 2px; }
 .erp-docs-name .corpus-ui-filename { color: var(--cyan-dark); font-size: 14px; }
 .erp-form .corpus-ui-feedback { margin: 12px 0 0; }
 .erp-form .corpus-ui-document-dialog { border-radius: 4px; }
 .erp-form .corpus-ui-paper { padding: 20px 24px; }
 @media (max-width: 720px) {
-  .erp-docs thead { display: none; }
+  .erp-docs thead { display: block; }
+  .erp-docs thead tr { display: flex; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  .erp-docs thead th { display: none; }
+  .erp-docs thead th.erp-docs-check { display: block; width: auto; padding: 0; border: 0; background: none; }
+  .erp-docs th .erp-select-all-text { display: inline; font-size: 14px; font-weight: 400; color: var(--ink); }
   .erp-docs, .erp-docs tbody { display: block; }
   .erp-docs tr { display: grid; grid-template-columns: auto 1fr auto; column-gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
   .erp-docs td { display: block; padding: 0; border: 0; }
