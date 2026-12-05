@@ -117,3 +117,22 @@ def test_requirements_without_part_number(client, a, b, verdict):
     run = client.post("/api/analyses", json={"llm_mode": "off"}).json()
     (finding,) = client.get(f"/api/analyses/{run['run_id']}/findings").json()
     assert finding["verdict"] == verdict
+
+
+@pytest.mark.parametrize(
+    ("a", "b", "verdict"),
+    [
+        (
+            "При осмотре корпуса АЛФ расстояние до упора составляет 30 мм.",
+            "На корпусе АЛФ упор расположен на расстоянии 3 см.",
+            "compatible",
+        ),
+        (
+            "На стенде РЛЛ в дневном режиме лампа должна быть включена.",
+            "На стенде РЛЛ в ночном режиме лампа должна быть выключена.",
+            "compatible",
+        ),
+    ],
+)
+def test_equipment_abbreviation(client, a, b, verdict):
+    test_requirements_without_part_number(client, a, b, verdict)

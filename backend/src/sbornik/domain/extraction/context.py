@@ -156,6 +156,8 @@ def _first_rule(
     rules: tuple[NameRule, ...],
     excluded: tuple[tuple[int, int], ...] = (),
 ) -> tuple[NameRule, re.Match[str]] | None:
+    for start, end in reversed(excluded):
+        text = text[:start] + "|" * (end - start) + text[end:]
     for rule in rules:
         for match in rule.pattern.finditer(text):
             if all(
@@ -240,6 +242,14 @@ def _entity(
         noun = _attribute_object(candidate, protected, lexicon)
         if noun:
             return noun
+    # Use a unique equipment abbreviation only in a technical noun phrase.
+    names = re.findall(
+        r"\b(?:стенд|панел|табло|корпус|макет|щит|индикатор|экран|"
+        r"указател|пульт)[а-яё]*\s+(?:[а-яё]+\s+){0,5}([А-ЯЁ]{2,6})\b",
+        text,
+    )
+    if len(set(names)) == 1:
+        return names[0]
     if action is not None:
         result = _first_rule(text, lexicon.entities)
         if result is not None:
