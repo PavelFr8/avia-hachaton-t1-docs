@@ -5,7 +5,13 @@ import logging
 from fastapi import FastAPI
 
 from sbornik.api.container import build_container, Container
-from sbornik.api.routers import admin, analyses, documents, health
+from sbornik.api.routers import (
+    admin,
+    analyses,
+    documents,
+    health,
+    help as help_router,
+)
 from sbornik.domain.models import CONTRACT_VERSION
 from sbornik.settings import AppSettings
 
@@ -23,6 +29,7 @@ def create_app(container: Container | None = None) -> FastAPI:
         documents.router,
         analyses.router,
         admin.router,
+        help_router.router,
     ):
         app.include_router(router, prefix="/api")
     return app

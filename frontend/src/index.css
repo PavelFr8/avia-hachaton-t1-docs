@@ -13,4 +13,10 @@ strong, b { font-weight: 500; }
 ::selection { background: #b4eaff; }
 :focus-visible { outline: 3px solid var(--cyan-dark); outline-offset: 3px; }
 #main-content:focus { outline: none; }
+/* Страница на всю высоту: футер внизу экрана, даже если содержимого мало. */
+#root { min-height: 100dvh; display: flex; flex-direction: column; }
+.studio-main { flex: 1 0 auto; padding-bottom: 96px; } /* место под кнопку помощника */
+.studio-main-home { display: flex; flex-direction: column; padding-bottom: 0; }
+.studio-main-home > .studio-home { flex: 1 0 auto; display: flex; flex-direction: column; }
+.studio-home > .studio-hero { flex: 1 0 auto; display: grid; align-content: center; }
 [hidden] { display: none !important; }

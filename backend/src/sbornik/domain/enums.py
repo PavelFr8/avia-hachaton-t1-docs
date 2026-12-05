@@ -179,6 +179,13 @@ class LlmTask(StrEnum):
     SAME_SUBJECT = "same_subject"
     DEFINITION_EQUIVALENCE = "definition_equivalence"
     EXPLANATION = "explanation"
+    HELP_ANSWER = "help_answer"
+
+
+class HelpSource(StrEnum):
+    LLM = "llm"
+    FAQ = "faq"
+    NONE = "none"
 
 
 class Stage(StrEnum):

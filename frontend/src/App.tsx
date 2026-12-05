@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { useMocks } from './api/client'
+import { HelpChat } from './components/HelpChat'
 import { AdminPage } from './pages/AdminPage'
 import { DocumentsPage } from './pages/DocumentsPage'
 import { FindingsPage } from './pages/FindingsPage'
 import { JournalPage } from './pages/JournalPage'
-import { HelpPage, HistoryPage, HomePage, RunList } from './pages/StudioPages'
+import { HelpPage } from './pages/HelpPage'
+import { HistoryPage, HomePage, RunList } from './pages/StudioPages'
 import logo from './assets/studio/t1-logo.png'
 
 function SearchDialog({ close }: { close: () => void }) {
@@ -66,10 +68,12 @@ function Header() {
 
 export function App() {
   const { pathname } = useLocation()
+  const [assistantOpen, setAssistantOpen] = useState(false)
+  const home = pathname === '/'
   return <>
     <Header key={pathname} />
     {useMocks && <p className="studio-demo-label">Деморежим</p>}
-    <main id="main-content" tabIndex={-1}>
+    <main id="main-content" tabIndex={-1} className={home ? 'studio-main studio-main-home' : 'studio-main'}>
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/documents" element={<DocumentsPage />} />
@@ -77,10 +81,11 @@ export function App() {
         <Route path="/journal" element={<JournalPage />} />
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/history" element={<HistoryPage />} />
-        <Route path="/help" element={<HelpPage />} />
+        <Route path="/help" element={<HelpPage onAskAssistant={() => setAssistantOpen(true)} />} />
         <Route path="*" element={<section className="studio-container studio-section"><h1>Страница не найдена</h1><Link to="/">На главную</Link></section>} />
       </Routes>
     </main>
-    {pathname === '/' && <footer className="studio-footer"><div className="studio-container"><span>Т1 · Сборщик правок</span><Link to="/help">Помощь</Link></div></footer>}
+    {home && <footer className="studio-footer"><div className="studio-container"><span>Т1 · Сборщик правок</span><Link to="/help">Помощь</Link></div></footer>}
+    <HelpChat open={assistantOpen} onOpenChange={setAssistantOpen} />
   </>
 }

@@ -60,7 +60,8 @@
 | `DecisionAction` | `accept`, `reject`, `edit` | |
 | `RunStatus` | `queued`, `running`, `done`, `failed` | |
 | `LlmMode` | `online`, `offline`, `off` | `offline`: только кэш; `off`: LLM не вызывается |
-| `LlmTask` | `extraction_assist`, `same_subject`, `definition_equivalence`, `explanation` | четыре разрешённые задачи |
+| `LlmTask` | `extraction_assist`, `same_subject`, `definition_equivalence`, `explanation`, `help_answer` | пять разрешённых задач; `help_answer` — только чат «Помощь», без текста документов |
+| `HelpSource` | `llm`, `faq`, `none` | откуда ответ чата «Помощь»: модель / справка / не найдено |
 | `Stage` | `parse`, `extract`, `pair`, `check`, `resolve`, `explain`, `export` | этапы для телеметрии |
 | `TraceOutcome` | `pass`, `fail`, `info` | шаг пути решения: всё в порядке / найдено расхождение / просто факт |
 
@@ -354,6 +355,34 @@ class AnalysisRun(BaseModel):
 
 Модели телеметрии и метрик — в разделе 7.
 
+### Справка (чат «Помощь»)
+
+```python
+class HelpTopic(BaseModel):
+    topic_id: str
+    question: str
+    answer: str
+
+
+class HelpTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    text: str = Field(max_length=1200)
+
+
+class HelpQuestion(BaseModel):
+    question: str = Field(min_length=1, max_length=500)
+    history: list[HelpTurn] = Field(default_factory=list, max_length=6)
+    # вопрос из одних пробелов отклоняется валидатором (422)
+
+
+class HelpAnswer(BaseModel):
+    answer: str
+    source: HelpSource              # llm | faq | none
+    topic_ids: list[str]
+```
+
+В LLM уходят только `question`, `history` и `topics`; текст документов — никогда.
+
 ## 4. Функции модулей (стыки)
 
 Это публичные функции, через которые зоны общаются. Протоколы `LLMGateway`, `Repository`, `TelemetrySink` лежат в `domain/ports.py`, адаптеры их реализуют. В `dev` у каждой функции уже есть **заглушка** на данных из `contracts/` — владелец заменяет её реализацией, не меняя сигнатуру. Сигнатуры не меняются без процедуры из development.md. Всё остальное внутри зоны — на усмотрение владельца.
@@ -476,6 +505,8 @@ class TelemetrySink(Protocol):
 | `GET /api/decisions` | query: `run_id` | `list[Decision]` — журнал | 200 |
 | `GET /api/analyses/{run_id}/export` | query: `format=json\|full\|html\|docx` | файл, `Content-Disposition: attachment` | 200, 404, 422 |
 | `GET /api/admin/metrics` | query: `run_id` (по умолчанию последний) | `AdminMetrics` | 200 |
+| `GET /api/help/topics` | — | `list[HelpTopic]` | 200 |
+| `POST /api/help/ask` | `HelpQuestion` | `HelpAnswer` | 200, 422 (пустой или из одних пробелов вопрос, вопрос длиннее 500 символов, в истории больше 6 реплик или реплика длиннее 1200 символов) |
 | `POST /api/analyses/{run_id}/draft` | — | `DraftResult`: копии с принятыми правками в `data/drafts/<run_id>/` | 201, 404 |
 
 Номер находки уникален внутри запуска, поэтому все пути к находке вложены в `/analyses/{run_id}`.
