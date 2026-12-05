@@ -28,6 +28,7 @@ const LLM_TASK_LABELS: Record<Schemas['LlmTask'], string> = {
   same_subject: '«Тот же объект?»',
   definition_equivalence: 'Равенство определений',
   explanation: 'Перефраз правки',
+  help_answer: 'Ответы в «Помощи»',
 }
 
 const RUN_COUNT_LABELS: Record<keyof Schemas['RunCounts'], string> = {
