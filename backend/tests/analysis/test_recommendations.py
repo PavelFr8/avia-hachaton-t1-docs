@@ -1,5 +1,7 @@
 """Рекомендация эксперту: вариант выбирает код, решение — за экспертом."""
 
+from pathlib import Path
+
 import pytest
 
 from sbornik.domain.analysis import explain
@@ -214,3 +216,42 @@ def test_template_recommendation_stays_when_llm_skips_it(client):
 
     assert finding.explanation == EXPLANATION
     assert finding.recommendation == template.recommendation
+
+
+def _accept_recommendation(client, finding: dict) -> list[dict]:
+    recommendation = finding["recommendation"]
+    proposal = recommendation["proposal"]
+    final_text = proposal["text"] if proposal else recommendation["text"]
+    run_id = finding["run_id"]
+    response = client.post(
+        f"/api/analyses/{run_id}/findings/{finding['finding_id']}/decisions",
+        json={"action": "edit", "final_text": final_text},
+    )
+    assert response.status_code == 201, response.text
+    response = client.post(f"/api/analyses/{run_id}/draft")
+    assert response.status_code == 201, response.text
+    return response.json()["files"]
+
+
+def test_accepted_stricter_recommendation_goes_to_draft_copy(client):
+    finding = _finding(client, *INTERVALS, "внутренний регламент")
+    proposal = finding["recommendation"]["proposal"]
+
+    files = _accept_recommendation(client, finding)
+
+    assert [item["doc_id"] for item in files] == [proposal["target_doc_id"]]
+    draft = Path(files[0]["path"]).read_text(encoding="utf-8")
+    assert "не реже одного раза в 12 месяцев" in draft
+    assert "24 месяца" not in draft
+
+
+def test_earliest_of_both_is_left_for_manual_edit(client):
+    finding = _finding(
+        client,
+        "Осмотр гидроаккумулятора ГА-12 выполняется каждые 1500 лётных "
+        "часов.",
+        "Осмотр гидроаккумулятора ГА-12 выполняется каждые 6 месяцев.",
+        "внутренний регламент",
+    )
+
+    assert _accept_recommendation(client, finding) == []

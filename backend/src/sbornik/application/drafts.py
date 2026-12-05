@@ -19,6 +19,7 @@ from sbornik.domain.models import (
     DraftResult,
     Finding,
     FindingFilters,
+    Proposal,
 )
 
 # «В п. 3.1 заменить «0,8 мм» на «0,5 мм».» — так выглядит шаблон правки;
@@ -77,10 +78,19 @@ def apply_edits(
     return draft, skipped
 
 
+def _proposal(finding: Finding) -> Proposal | None:
+    """Правка по правилу, а при решении эксперта — из рекомендации."""
+    if finding.proposal is not None:
+        return finding.proposal
+    if finding.recommendation is not None:
+        return finding.recommendation.proposal
+    return None
+
+
 def _replacement(
     finding: Finding, decision: Decision
 ) -> tuple[str, str] | None:
-    proposal = finding.proposal
+    proposal = _proposal(finding)
     if decision.action == DecisionAction.ACCEPT and proposal is not None:
         if proposal.replace_from and proposal.replace_to:
             return proposal.replace_from, proposal.replace_to
@@ -96,8 +106,9 @@ def _replacement(
 
 
 def _target_doc_id(finding: Finding) -> str | None:
-    if finding.proposal is not None:
-        return finding.proposal.target_doc_id
+    proposal = _proposal(finding)
+    if proposal is not None:
+        return proposal.target_doc_id
     return None
 
 
