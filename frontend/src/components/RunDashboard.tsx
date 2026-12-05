@@ -9,6 +9,8 @@ type Props = {
   summary: RunSummary
   typeUrl: (type: string) => string
   reviewUrl: (type?: string) => string
+  /** Следующий шаг после графиков: выгрузить отчёт или внести изменения. */
+  nextStep?: ReactNode
 }
 
 // Цвета заливок задаёт dashboard.css (переменные --db-*, собранные из tokens.css); в SVG они попадают через var().
@@ -27,7 +29,7 @@ function openFindingsText(count: number) {
   return `${count} ${new Intl.PluralRules('ru').select(count) === 'one' ? 'открытая' : 'открытых'}`
 }
 
-export function RunDashboard({ summary, typeUrl, reviewUrl }: Props) {
+export function RunDashboard({ summary, typeUrl, reviewUrl, nextStep }: Props) {
   if (summary.total === 0) {
     return <div className="rv-empty db-empty">
       <h2>Расхождений не найдено</h2>
@@ -46,7 +48,10 @@ export function RunDashboard({ summary, typeUrl, reviewUrl }: Props) {
       </dl>
       <div className="db-progress">
         <div className="db-progress-meter">
-          <span>Решено {summary.decided} из {summary.total}</span>
+          <div className="db-progress-label">
+            <span>Решено {summary.decided} из {summary.total}</span>
+            <strong>{Math.round(summary.decided / summary.total * 100)}%</strong>
+          </div>
           <progress className="rv-progress" value={summary.decided} max={summary.total} aria-hidden="true" />
         </div>
         <Link className="rv-btn rv-primary" to={reviewUrl()}>
@@ -68,16 +73,18 @@ export function RunDashboard({ summary, typeUrl, reviewUrl }: Props) {
         </ChartPanel>}
     </div>
 
+    {nextStep}
+
+    <section className="db-section" aria-labelledby="db-pairs-title">
+      <h2 id="db-pairs-title">Пары документов</h2>
+      <PairMatrix pairs={summary.pairs} />
+    </section>
+
     <section className="db-section" aria-labelledby="db-types-title">
       <h2 id="db-types-title">Типы расхождений</h2>
       <div className="db-cards">
         {summary.byType.map(count => <TypeCard key={count.key} count={count} typeUrl={typeUrl} reviewUrl={reviewUrl} />)}
       </div>
-    </section>
-
-    <section className="db-section" aria-labelledby="db-pairs-title">
-      <h2 id="db-pairs-title">Пары документов</h2>
-      <PairMatrix pairs={summary.pairs} />
     </section>
   </div>
 }
