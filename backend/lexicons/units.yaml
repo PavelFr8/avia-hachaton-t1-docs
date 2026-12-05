@@ -88,6 +88,19 @@ units:
     dimension: calendar_time
     base_unit: day
     aliases: [дн., дн, день, дня, дней, сутки, суток, сут., сут, day, days]
+  - symbol: секунда
+    dimension: calendar_time
+    base_unit: day
+    scale: '1/86400'
+    aliases: [секунда, секунды, секунд, сек, seconds, second]
+  - symbol: канал
+    dimension: count
+    base_unit: channel
+    aliases: [канал, канала, каналов]
+  - symbol: ячейка
+    dimension: count
+    base_unit: cell
+    aliases: [ячейка, ячейки, ячеек]
   - symbol: час
     dimension: calendar_time
     base_unit: day

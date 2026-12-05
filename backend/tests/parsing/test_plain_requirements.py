@@ -41,3 +41,37 @@ def test_plain_title_and_required_action(
     expected = documents[0]["doc_id"] if winner else None
     assert finding["resolution"]["winner_doc_id"] == expected
     assert finding["resolution"]["requires_expert"] != winner
+
+
+@pytest.mark.parametrize(
+    ("text", "entity", "attribute", "dimension"),
+    [
+        (
+            "У реле «Заря-17» длительность импульса ровно 25 секунд.",
+            "реле заря-17",
+            "длительность импульса",
+            "calendar_time",
+        ),
+        (
+            "В дневном режиме на пульте «Лира-27» активны 4 канала.",
+            "пульт лира-27",
+            "число каналов",
+            "count",
+        ),
+    ],
+)
+def test_quoted_device_and_measured_property(
+    client, container, text, entity, attribute, dimension
+):
+    from sbornik.domain.extraction import extract_claims
+
+    response = client.post(
+        "/api/documents", files=[("files", ("a.txt", f"1.2 {text}".encode()))]
+    )
+    doc = container.repository.get_parsed(response.json()[0]["doc_id"])
+    (claim,) = extract_claims(doc, container.analysis.lexicons, None)
+    assert claim.entity_key == entity
+    assert claim.attribute_key == attribute
+    assert claim.dimension == dimension
+    if dimension == "count":
+        assert claim.scope.mode

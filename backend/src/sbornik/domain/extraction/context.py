@@ -302,13 +302,16 @@ def recognize_context(
     else:
         action = _generic_action(text, excluded, lexicon)
     entity = _entity(text, parents, excluded, lexicon, action)
+    attribute_name = (
+        attribute_match[1].expand(attribute.name).casefold()
+        if attribute is not None
+        else None
+    )
     return ContextMatch(
         entity=entity,
         entity_key=entity.casefold() if entity is not None else None,
-        attribute=attribute.name if attribute is not None else None,
-        attribute_key=(
-            attribute.name.casefold() if attribute is not None else None
-        ),
+        attribute=attribute_name,
+        attribute_key=attribute_name,
         action=action,
         scope=_collect_scope(levels, lexicon),
         excluded_spans=excluded,
