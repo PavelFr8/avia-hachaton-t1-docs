@@ -112,7 +112,7 @@ prefixes:
   exact: 'на\b(?=\s+{ordinal_day})|ровно\b|exactly\b'
 attribute_limits:
   qty_min_allowed: 'минимально\s+допустим(?:ая|ый|ое|ые)\b[^.!?;\n]{0,80}(?:[—–:]|\bсоставляет)\s*$'
-  qty_max_allowed: '\bограничени[ея]\s+ресурса\s*[—–:-]?\s*$|\bпредельный\s+срок\b[^.!?;\n]{0,80}[—–:]\s*$|\bотводится\s*$|максимально\s+допустим(?:ая|ый|ое|ые)\b[^.!?;\n]{0,80}(?:[—–:]|\bсоставляет)\s*$'
+  qty_max_allowed: '\bограничени[ея]\s+ресурса\s*[—–:-]?\s*$|\bпредельный\s+срок\b[^.!?;\n]{0,80}[—–:]\s*$|\bотводится\s*$|(?:максимально\s+допустим(?:ая|ый|ое|ые)|предельная\s+масса)\b[^.!?;\n]{0,80}(?:[—–:]|\bсоставляет)\s*$'
 protected:
   # A printed tolerance may lose its ± in OCR. Its right operand alone is not a reading.
   - '(?<!\d)\d+(?:[,.]\d+)?\s*[+:]\s*\d+(?:[,.]\d+)?(?!\d)'
@@ -209,6 +209,22 @@ units:
     dimension: calendar_time
     base_unit: day
     aliases: [календарного дня, календарный день, календарных дня, календарных дней, календарные дни, дн., дн, день, дня, дней, сутки, суток, сут., сут, day, days]
+  - symbol: канал
+    dimension: count
+    base_unit: channel
+    aliases: [канал, канала, каналов]
+  - symbol: ячейка
+    dimension: count
+    base_unit: cell
+    aliases: [ячейка, ячейки, ячеек]
+  - symbol: снимок
+    dimension: count
+    base_unit: snapshot
+    aliases: [снимок, снимка, снимков]
+  - symbol: осмотр
+    dimension: count
+    base_unit: inspection
+    aliases: [осмотр, осмотра, осмотров]
   - symbol: час
     dimension: calendar_time
     base_unit: day

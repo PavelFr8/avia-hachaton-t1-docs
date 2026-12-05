@@ -309,6 +309,34 @@ def _requirement_fields(
         text, rules=lexicons.numeric, excluded=context.excluded_spans
     )
     quantities.extend(cell_values)
+    count_attribute, _, noun = (context.attribute_key or "").partition(" ")
+    if not quantities and count_attribute in {"число", "количество"}:
+        count = re.search(
+            r"\bсоставля(?:ет|ть)\s+(?:ровно\s+)?(\d+)\s*[.]?$", text
+        )
+        if count:
+            value = int(count[1])
+            unit = lexicons.numeric.units.get(noun)
+            if unit is not None and unit.dimension != "count":
+                unit = None
+            return [
+                dict(
+                    base,
+                    kind="quantity",
+                    dimension="count",
+                    value={
+                        "kind": "exact",
+                        "low": value,
+                        "high": value,
+                        "base_low": value,
+                        "base_high": value,
+                        "base_unit": unit.base_unit if unit else "count",
+                        "unit": unit.symbol if unit else None,
+                        "raw": count[1],
+                    },
+                    extraction_method="rule:explicit_count",
+                )
+            ]
     if quantities and not patterns["compound_schedule"].search(text):
         return [
             dict(

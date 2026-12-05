@@ -90,6 +90,7 @@ def _parse_lines(
     next_note_number = None
     hierarchy = _ClauseHierarchy()
     parent_for_item = None
+    title_pending = True
     block = clause = first_header = last_header = None
     for line_no, row in enumerate(source.split("\n"), start=1):
         start, end = offset, offset + len(row)
@@ -118,6 +119,12 @@ def _parse_lines(
             if marker is None and line_no <= 30 and not clauses
             else {}
         )
+        # Only the title line can establish priority from an unlabelled type.
+        if title_pending:
+            title_pending = not blocks and "created_for_testing" in fields
+            title = lexicon["patterns"]["typed_title"].fullmatch(row)
+            if title:
+                fields.update(title.groupdict())
         if fields:
             for name, value in fields.items():
                 _set_metadata(metadata, name, value, lexicon)
@@ -336,7 +343,9 @@ def _read_marker(
     key = marker["id"].upper()
     if marker["insert"]:
         key += marker["insert"]
-    if patterns["date_number"].fullmatch(key):
+    if patterns["date_number"].fullmatch(key) or patterns[
+        "written_date"
+    ].match(row):
         return None
     body = row[marker.end() :]
     if key.isdigit() and marker["suffix"] is None:
@@ -405,6 +414,9 @@ def _mark_headings(
 
 def _header_fields(row, lexicon, metadata) -> dict[str, str]:
     patterns = lexicon["patterns"]
+    revision = patterns["dated_revision"].fullmatch(row.strip())
+    if revision:
+        return {k: v for k, v in revision.groupdict().items() if v}
     revision = patterns["revision"].fullmatch(row)
     if revision:
         printed = printed_fields(row, metadata)

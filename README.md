@@ -74,6 +74,10 @@ docker compose cp backend:/data/drafts ./drafts
 
 В сборке `integration/txt-mvp` настоящие парсер (TXT, DOCX, PDF с текстовым слоем или локальным OCR, XLSX) и анализ. Состояние и результаты прогонов — в [журнале сборок](docs/integration-log.md) и [кратком отчёте](docs/report.md).
 
+## Стенд
+
+http://51.250.68.135/ — обновляется сам после зелёного CI в `main`. Как устроен деплой, какой секрет нужен и как вписать ключ AI Studio — в [docs/deploy.md](docs/deploy.md).
+
 ## Материалы
 
 Материалы защиты: [краткий отчёт](docs/report.md), [логика решений](docs/decision-logic.md), [питч](docs/pitch.md), независимый комплект [`set_B`](corpus/synthetic/set_B), [открытые источники](corpus/real/sources.csv).

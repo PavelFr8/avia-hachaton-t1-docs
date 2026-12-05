@@ -11,7 +11,7 @@ rules:
     pattern: 'may\s+not\b'
   - id: modality_must
     force: must
-    pattern: 'долж(?:ен|на|но|ны)\b|обязательн(?:ый|ая|ое|ые|а|о|ы)?\b|обязан(?:а|о|ы)?\b|требуется\b|необходимо\b|подлежит\b|must\b|shall\b|(?:is|are)\s+required\b'
+    pattern: 'долж(?:ен|на|но|ны)\b|обязателен\b|обязательн(?:ый|ая|ое|ые|а|о|ы)?\b|обязан(?:а|о|ы)?\b|требуется\b|необходимо\b|подлежит\b|must\b|shall\b|(?:is|are)\s+required(?:\s+to)?\b'
   - id: modality_should
     force: should
     pattern: 'рекомендуется\b|should\b|is\s+recommended\b'

@@ -118,3 +118,28 @@ def test_appendix_and_continuations(tmp_path: Path) -> None:
     assert source[first["start"] : first["end"]] == (
         "Контроль ГА-12.\n\nСрок осмотра — 12 мес."
     )
+
+
+def test_written_date_in_letterhead_is_not_a_clause(tmp_path):
+    path = tmp_path / "notice.txt"
+    path.write_text(
+        "24 февраля 2022 года № Т-42\n1. Провести осмотр.",
+        encoding="utf-8",
+    )
+    parsed = read_txt(path, "DOC-001")
+    assert [c["clause_id"] for c in parsed["clauses"]] == ["1"]
+
+
+def test_title_and_revision_with_prose_dates(tmp_path):
+    path = tmp_path / "edition.txt"
+    path.write_text(
+        "created_for_testing: true\nИнструкция ИН-400. Учёт ламп.\n"
+        "Редакция 2. Дата утверждения 10.02.2025. Действует с 01.03.2025.\n"
+        "1.1 Время проверки составляет 4 минуты.",
+        encoding="utf-8",
+    )
+    doc = read_txt(path, "DOC-001")["document"]
+    assert doc["designation"] == "ИН-400"
+    assert doc["edition"] == "2"
+    assert doc["version_date"] == "2025-02-10"
+    assert doc["effective_date"] == "2025-03-01"

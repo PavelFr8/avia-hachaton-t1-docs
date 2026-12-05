@@ -241,6 +241,19 @@ def _collect_scope(
                 applicability.setdefault(field, {})[code] = raw
             else:
                 value = match.groupdict().get("value", raw)
+                if field == "mode":
+                    if match.groupdict().get("value"):
+                        value = (
+                            _morphology()
+                            .parse(value.casefold())[0]
+                            .normal_form
+                        )
+                        if value == "дневный":
+                            value = "дневной"
+                    else:
+                        value = (
+                            "ночной" if "ночн" in raw.casefold() else "дневной"
+                        )
                 if field == "phase":
                     value = value[:1].lower() + value[1:]
                 values = scope.setdefault(field, [])
@@ -261,6 +274,8 @@ def _first_rule(
     rules: tuple[NameRule, ...],
     excluded: tuple[tuple[int, int], ...] = (),
 ) -> tuple[NameRule, re.Match[str]] | None:
+    for start, end in reversed(excluded):
+        text = text[:start] + "|" * (end - start) + text[end:]
     for rule in rules:
         for match in rule.pattern.finditer(text):
             if all(
@@ -345,6 +360,14 @@ def _entity(
         noun = _attribute_object(candidate, protected, lexicon)
         if noun:
             return noun
+    # Use a unique equipment abbreviation only in a technical noun phrase.
+    names = re.findall(
+        r"\b(?:стенд|панел|табло|корпус|макет|щит|индикатор|экран|"
+        r"указател|пульт)[а-яё]*\s+(?:[а-яё]+\s+){0,5}([А-ЯЁ]{2,6})\b",
+        text,
+    )
+    if len(set(names)) == 1:
+        return names[0]
     if action is not None:
         result = _first_rule(text, lexicon.entities)
         if result is not None:
@@ -443,7 +466,11 @@ def recognize_context(
                 break
     action_match = _first_rule(text, lexicon.actions, excluded)
     attribute = attribute_match[0] if attribute_match is not None else None
-    attribute_name = attribute.name if attribute else None
+    attribute_name = (
+        attribute_match[1].expand(attribute.name).casefold()
+        if attribute is not None
+        else None
+    )
     if attribute and attribute.qualifier and attribute.qualified_name:
         qualifier = attribute.qualifier.search(attribute_match[1].string)
         if qualifier:
@@ -462,6 +489,65 @@ def recognize_context(
         deadline = _deadline_context(text, lexicon, scope)
         if deadline:
             entity, attribute_name = deadline
+    if entity and not action and not attribute_name:
+        directive = re.search(
+            r"\b(?:запрещается|разрешается|допускается)\s+"
+            r"(?P<operation>[а-яё]+ть\s+[^.;!?]+)[.]?$",
+            text,
+            re.I,
+        )
+        if directive:
+            # Keep the actor and conditions in the action key.
+            action = (
+                text[: directive.start()] + directive["operation"]
+            ).casefold()
+    if entity is None:
+        # Keep the entire object phrase so different records cannot match
+        # merely because both have a retention period.
+        subject_text = text
+        for start, end in reversed(excluded):
+            subject_text = subject_text[:start] + " " + subject_text[end:]
+        subject_text = subject_text.strip(" ,")
+        measured = re.match(
+            r"(?P<attribute>срок\s+\w+|продолжительность|длительность|"
+            r"число|количество)\s+(?P<object>[^.;:!?]+?)\s+"
+            r"(?=составляет\b|должн\w*\s+составлять\b|рав\w*\b)",
+            subject_text,
+            re.I,
+        )
+        instruction = re.fullmatch(
+            r"(?:запрещается|разрешается|допускается)\s+"
+            r"(?P<action>[а-яё]+ть)\s+(?P<object>[^.;!?]+)[.]?",
+            subject_text,
+            re.I,
+        )
+        retained = re.match(
+            r"(?:для\s+(?P<genitive>.+?)\s+установлен\s+срок\s+хранения|"
+            r"(?P<nominative>.+?)\s+хранится)\b",
+            subject_text,
+            re.I,
+        )
+        mass = re.match(
+            r"(?:предельная\s+)?масса\s+(?P<object>.+?)\s+"
+            r"(?:составляет|не\s+должна\s+превышать)\b",
+            subject_text,
+            re.I,
+        )
+        if retained:
+            phrase = retained["genitive"] or retained["nominative"]
+            words = phrase.split()
+            words[0] = _subject_noun(words[0]) or words[0]
+            entity = " ".join(words).casefold()
+            attribute_name = "срок хранения"
+        elif mass:
+            entity = mass["object"].casefold()
+            attribute_name = "масса"
+        elif measured:
+            entity = measured["object"].casefold()
+            attribute_name = measured["attribute"].casefold()
+        elif instruction:
+            entity = instruction["object"].casefold()
+            action = instruction["action"].casefold()
     return ContextMatch(
         entity=entity,
         entity_key=entity.casefold() if entity is not None else None,

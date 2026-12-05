@@ -276,10 +276,14 @@ def _candidate_pairs(
             groups.setdefault(key, []).append(claim)
 
     pairs: dict[frozenset[str], tuple[Claim, Claim]] = {}
-    for group in groups.values():
+    for key, group in groups.items():
         for index, claim_a in enumerate(group):
             for claim_b in group[index + 1 :]:
                 if claim_a.doc_id == claim_b.doc_id:
+                    continue
+                if key[0] == "wording" and _repeated_generic_modality(
+                    claim_a, claim_b
+                ):
                     continue
                 pair = _ordered_pair(claim_a, claim_b)
                 pairs[frozenset((claim_a.claim_id, claim_b.claim_id))] = pair
@@ -308,6 +312,25 @@ def _candidate_pairs(
     )
 
 
+def _repeated_generic_modality(left: Claim, right: Claim) -> bool:
+    for claim in (left, right):
+        if (
+            claim.kind != ClaimKind.REQUIREMENT
+            or not claim.modality
+            or not claim.modality.explicit
+            or claim.entity_key
+            or claim.entity
+            or claim.attribute_key
+            or claim.attribute
+            or claim.action
+        ):
+            return False
+    return (
+        left.modality.force == right.modality.force
+        and left.modality.polarity == right.modality.polarity
+    )
+
+
 def _claim_key(claim: Claim) -> tuple[str, ...] | None:
     if claim.extraction_method == "rule:operating_time_schedule":
         return None
@@ -322,6 +345,17 @@ def _claim_key(claim: Claim) -> tuple[str, ...] | None:
         claim.attribute_key or claim.attribute or claim.action or ""
     )
     if not entity or not attribute:
+        # Exact surrounding wording can identify the proposition even if
+        # the extractor has no separate name for the object or action.
+        raw = claim.value.raw if claim.value else None
+        if claim.modality and claim.modality.explicit:
+            raw = claim.modality.raw
+        quote = _normalise(claim.span.quote)
+        slot = _normalise(raw or "")
+        if slot and quote.count(slot) == 1:
+            before, after = quote.split(slot)
+            if len(re.findall(r"[а-яёa-z]{3,}", before + after)) >= 3:
+                return ("wording", claim.kind, claim.dimension, before, after)
         return None
     return ("claim", entity, attribute)
 
@@ -908,6 +942,15 @@ def _compare_values(
             ["задать правило пересчёта или условие «что наступит раньше»"],
         )
 
+    bases = {value_a.base_unit, value_b.base_unit}
+    if "business_day" in bases and len(bases) > 1:
+        return _insufficient_evaluation(
+            claim_a,
+            claim_b,
+            Subtype.INCOMPARABLE_BASIS,
+            "Рабочие и календарные дни требуют производственного календаря",
+            ["указать календарь и дату начала срока"],
+        )
     if (
         value_a.base_unit
         and value_b.base_unit
@@ -1437,6 +1480,11 @@ def _modality_conflict(
     force_b: Force,
     polarity_b: Polarity,
 ) -> bool:
+    if {force_a, force_b} == {Force.MUST_NOT, Force.MAY} and (
+        polarity_a == polarity_b == Polarity.POSITIVE
+    ):
+        return True
+
     def prohibited(force: Force, polarity: Polarity) -> bool:
         return force == Force.MUST_NOT or (
             force == Force.MAY and polarity == Polarity.NEGATIVE
