@@ -36,10 +36,14 @@ def test_markdown_preserves_windows_offsets_and_header_quote(tmp_path, ending):
     assert parsed.blocks[-1].line == 6
     lexicons = load_lexicons(Path(__file__).resolve().parents[2] / "lexicons")
     (quantity,) = [
-        c for c in extract_claims(parsed, lexicons, None) if c.kind == "quantity"
+        c
+        for c in extract_claims(parsed, lexicons, None)
+        if c.kind == "quantity"
     ]
     assert quantity.span.line == 7
-    assert quantity.span.quote == source[quantity.span.start : quantity.span.end]
+    assert (
+        quantity.span.quote == source[quantity.span.start : quantity.span.end]
+    )
 
 
 def test_markdown_preserves_evidence_and_supports_grouped_edits(client):
@@ -100,7 +104,10 @@ def test_mixed_markdown_and_plain_text_share_a_requirement_group(
     subject = "Периодичность проверки манжет"
     files = [
         ("старший.txt", f"Уровень документа: 1\n2.1 {subject} — 12 месяцев."),
-        ("местный.md", f"Уровень документа: 3\n2.1 {subject} — **15 месяцев**."),
+        (
+            "местный.md",
+            f"Уровень документа: 3\n2.1 {subject} — **15 месяцев**.",
+        ),
     ]
     response = client.post(
         "/api/documents",

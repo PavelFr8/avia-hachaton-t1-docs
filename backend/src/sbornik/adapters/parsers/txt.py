@@ -17,9 +17,8 @@ from sbornik.adapters.parsers.headers import (
 from sbornik.domain.extraction.dates import written_date
 from sbornik.domain.extraction.directives import revoked_directive
 from sbornik.domain.extraction.surnames import surname_errors
+from sbornik.domain.text import first_line, SOURCE_LINE
 
-
-_SOURCE_LINE = re.compile(r"([^\r\n]*)(?:\r\n|[\r\n]|$)")
 _ATX_PREFIX = re.compile(r"^ {0,3}#{1,6}(?=[ \t])")
 
 
@@ -98,7 +97,7 @@ def _parse_lines(
     title_pending = True
     block = clause = first_header = last_header = None
     markdown = metadata["format"] == "md"
-    for line_no, match in enumerate(_SOURCE_LINE.finditer(source), start=1):
+    for line_no, match in enumerate(SOURCE_LINE.finditer(source), start=1):
         start, end = match.span(1)
         row = match[1]
         if not row.strip():
@@ -437,15 +436,14 @@ def _mark_headings(
     by_start = {block["start"]: block for block in blocks}
     for clause in clauses:
         block = by_start[clause["start"]]
-        first_line = _SOURCE_LINE.match(source, pos=clause["start"])[1]
-        first_line = first_line[: clause["end"] - clause["start"]]
+        title = first_line(source, clause["start"], clause["end"])
         is_heading = (
             clause["clause_id"] in has_children
-            or first_line.rstrip().endswith(":")
+            or title.rstrip().endswith(":")
             or block["kind"] == "heading"
         )
         if is_heading:
-            clause["title"] = first_line
+            clause["title"] = title
             if block["kind"] != "list_item":
                 block["kind"] = "heading"
 

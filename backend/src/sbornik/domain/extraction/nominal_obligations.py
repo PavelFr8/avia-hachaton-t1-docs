@@ -5,6 +5,7 @@ from functools import lru_cache
 import re
 
 from sbornik.domain.extraction.context import _morphology
+from sbornik.domain.text import line_breaks
 
 _EVENT = re.compile(
     r"(?:(?:настоящий|данный|этот|нижеследующий)\s+)?"
@@ -54,7 +55,7 @@ def event_evidence(parsed, lineage, block_starts):
                 "quote": title,
                 "page": block.get("page"),
                 "line": block["line"]
-                + source.count("\n", block["start"], pos),
+                + line_breaks(source, block["start"], pos),
             }
         )
     return evidence

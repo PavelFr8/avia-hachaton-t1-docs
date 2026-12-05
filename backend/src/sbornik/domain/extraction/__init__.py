@@ -73,6 +73,7 @@ from sbornik.domain.extraction.worksheets import (
     worksheet_quantities,
     worksheet_surnames,
 )
+from sbornik.domain.text import first_line, line_breaks
 
 if TYPE_CHECKING:
     from sbornik.domain.models import Claim, ParsedDocument
@@ -482,9 +483,8 @@ def extract_claim_payloads(
         parent = previous.get(clause["parent_id"])
         chain = (parent[0], *parent[1]) if parent else ()
         ancestors.append(chain)
-        title = (
-            clause["title"]
-            or source[clause["start"] : clause["end"]].split("\n", 1)[0]
+        title = clause["title"] or first_line(
+            source, clause["start"], clause["end"]
         )
         previous[clause["clause_id"]] = ((title, clause), chain)
     starts = [clause["start"] for clause in clauses]
@@ -628,7 +628,7 @@ def extract_claim_payloads(
                             ),
                             "page": anchor.get("page"),
                             "line": anchor["line"]
-                            + source.count("\n", anchor["start"], left),
+                            + line_breaks(source, anchor["start"], left),
                             "start": left,
                             "end": right,
                             "quote": source[left:right],
