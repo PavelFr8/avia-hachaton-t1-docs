@@ -56,7 +56,19 @@ make mocks
 docker compose up --build
 ```
 
-В сборке `integration/txt-mvp` настоящие парсер TXT (`parsing/txt-mvp`) и анализ (`analysis/txt-mvp`). Состояние и известные промахи на слепом наборе `set_B` — в [журнале сборок](docs/integration-log.md).
+Метрики качества на `set_A` и `set_B` для дашборда (файл `eval/results/latest.json`, в Docker подключается только для чтения):
+
+```bash
+make eval
+```
+
+Черновик редакции пишется в `DATA_DIR/drafts/<run_id>/`. Скопировать его из Docker:
+
+```bash
+docker compose cp backend:/data/drafts ./drafts
+```
+
+В сборке `integration/txt-mvp` настоящие парсер (TXT, DOCX, PDF с текстовым слоем, XLSX) и анализ. Состояние и результаты прогонов — в [журнале сборок](docs/integration-log.md) и [кратком отчёте](docs/report.md).
 
 ## Материалы
 
