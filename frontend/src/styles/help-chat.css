@@ -1,6 +1,6 @@
 /* Плавающий помощник: кнопка в правом нижнем углу и панель чата. Только токены из tokens.css. */
-.hc-toggle { position: fixed; right: 24px; bottom: 24px; z-index: 30; display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: var(--cyan); color: white; box-shadow: 0 8px 24px rgb(0 120 159 / 28%); cursor: pointer; transition: background-color .15s ease, transform .15s ease; }
-.hc-toggle:hover { background: var(--cyan-dark); }
+.hc-toggle { position: fixed; right: 24px; bottom: 24px; z-index: 30; display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: var(--cyan-dark); color: white; box-shadow: 0 8px 24px rgb(0 120 159 / 28%); cursor: pointer; transition: background-color .15s ease, transform .15s ease; }
+.hc-toggle:hover { background: #005f7f; }
 .hc-toggle:active { transform: scale(.96); }
 .hc-toggle:focus-visible { outline: 3px solid var(--cyan-dark); outline-offset: 3px; }
 
@@ -10,7 +10,7 @@
 .hc-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--ice); border-bottom: 1px solid var(--line); }
 .hc-head h2 { font-size: 16px; font-weight: 500; }
 .hc-head p { color: var(--muted); font-size: 13px; line-height: 1.35; }
-.hc-avatar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--cyan); color: white; }
+.hc-avatar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--cyan-dark); color: white; }
 .hc-avatar svg { width: 20px; height: 20px; }
 
 .hc-log { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 16px; overflow-y: auto; }
@@ -32,7 +32,7 @@
 .hc-row { display: flex; gap: 8px; }
 .hc-row input { flex: 1; min-width: 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font-size: 14px; }
 .hc-row input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
-.hc-send { padding: 0 14px; border: 0; border-radius: var(--radius-sm); background: var(--cyan); color: white; font-size: 14px; font-weight: 500; cursor: pointer; }
+.hc-send { padding: 0 14px; border: 0; border-radius: var(--radius-sm); background: var(--cyan-dark); color: white; font-size: 14px; font-weight: 500; cursor: pointer; }
 .hc-send:hover:not(:disabled) { background: var(--cyan-dark); }
 .hc-send:disabled { background: var(--line); color: var(--muted); cursor: default; }
 .hc-warning { color: var(--muted); font-size: 12px; }
