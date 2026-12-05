@@ -1,15 +1,15 @@
 import { Link } from 'react-router-dom'
-import { DECISION_LABELS, VERDICT_LABELS } from '../api/labels'
-import type { Decision, Document, Finding } from '../api/types'
-import { evidenceValue, findingSubject } from './reviewPresentation'
+import { VERDICT_LABELS } from '../api/labels'
+import type { Document, Finding } from '../api/types'
+import { chosenVariant, evidenceValue, findingSubject } from './reviewPresentation'
 
-const DECISION_ICONS: Record<Decision['action'], string> = { accept: '✓', edit: '✎', reject: '✕' }
+const VARIANT_ICONS: Record<string, string> = { 'Новый вариант': '✎', 'Отклонено': '✕' }
 
-/** Статус находки: что выбрал эксперт, или «Требует решения». */
+/** Статус находки: какой вариант выбрал эксперт, или «Требует решения». */
 export function FindingStatus({ finding }: { finding: Finding }) {
-  const action = finding.decision?.action
-  return <span className="rv-badge" data-done={Boolean(action)} data-action={action}>
-    <span aria-hidden="true">{action ? DECISION_ICONS[action] : '⚠'}</span> <span>{action ? DECISION_LABELS[action] : 'Требует решения'}</span>
+  const variant = chosenVariant(finding)
+  return <span className="rv-badge" data-done={Boolean(variant)} data-action={finding.decision?.action}>
+    <span aria-hidden="true">{variant ? VARIANT_ICONS[variant] ?? '✓' : '⚠'}</span> <span>{variant ?? 'Требует решения'}</span>
   </span>
 }
 

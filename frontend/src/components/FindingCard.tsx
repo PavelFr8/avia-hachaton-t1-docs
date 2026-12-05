@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../api/client'
 import { RULE_LABELS, SEVERITY_LABELS, SUBTYPE_LABELS, TYPE_LABELS } from '../api/labels'
 import type { Claim, Decision, DecisionIn, Document, Finding, Span } from '../api/types'
-import { evidenceValue } from './reviewPresentation'
+import { evidenceValue, preferredClaim, sourceChoiceText } from './reviewPresentation'
 
 type Documents = Record<string, Document>
 type CardProps = { finding: Finding; documents: Documents }
@@ -43,13 +43,6 @@ function SourceDialog({ span, name, onClose }: { span: Span; name: string; onClo
     {source.data && <div className="rv-paper"><pre>{exact ? <>{chars.slice(0, span.start).join('')}<mark ref={highlight}>{span.quote}</mark>{chars.slice(span.end).join('')}</> : source.data.source_text}</pre>
       {!exact && <p role="status">Цитата по этому адресу в тексте не найдена.</p>}</div>}
   </dialog>
-}
-
-function preferredClaim(finding: Finding) {
-  const { resolution, claim_a, claim_b } = finding
-  if (resolution.requires_expert) return undefined
-  return [claim_a, claim_b].find(claim => resolution.winner_claim_id
-    ? resolution.winner_claim_id === claim.claim_id : claim_a.doc_id !== claim_b.doc_id && resolution.winner_doc_id === claim.doc_id)
 }
 
 export function FindingCard({ finding, documents }: CardProps) {
@@ -102,7 +95,7 @@ export function FindingCard({ finding, documents }: CardProps) {
   const chosen = [claim_a, claim_b].find(c => c.claim_id === selected)
   const alternative = chosen && chosen.claim_id !== winner?.claim_id
   const preview = editing ? text : alternative
-    ? `Принять формулировку из ${name(chosen.span)}, ${chosen.span.clause_label}: «${chosen.span.quote}».`
+    ? sourceChoiceText(name(chosen.span), chosen)
     : proposal?.text ?? resolution.reason
   const manual = resolution.requires_expert
   const canChooseSource = Boolean(proposal || (manual && finding.verdict === 'conflict'))

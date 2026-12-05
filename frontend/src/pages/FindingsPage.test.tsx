@@ -186,18 +186,23 @@ it('список: вкладки статуса считают в рамках �
   expect(screen.getAllByRole('link', { name: /Разобрать\s*›/ })[0].getAttribute('href')).toBe('/findings?run=RUN-0001&type=units&finding=FND-0002')
 })
 
-it('в колонке «Решение» списка показан выбранный вариант, а не «Решено»', async () => {
-  const decide = (finding: Finding, action: Decision['action']): Finding => ({ ...finding, decision: {
+it('в колонке «Решение» списка назван выбранный вариант: источник, новый вариант или отказ', async () => {
+  const decide = (finding: Finding, action: Decision['action'], final_text?: string): Finding => ({ ...finding, decision: {
     decision_id: finding.finding_id.replace('FND-', 'DEC-'), run_id: 'RUN-0001', finding_id: finding.finding_id,
-    action, user: 'expert', original_text: null, at: '2026-12-06T10:00:00+03:00',
+    action, user: 'expert', original_text: null, at: '2026-12-06T10:00:00+03:00', ...(final_text ? { final_text } : {}),
   } })
-  const [first, second, third, fourth] = mockFindings
-  mockFinishedRun([decide(first, 'accept'), decide(second, 'edit'), decide(third, 'reject'), { ...fourth, decision: null }])
+  const [ruleChoice, otherSource, custom, rejected, open] = mockFindings
+  const pickSecond = `Принять формулировку из doc4.txt, ${otherSource.claim_b.span.clause_label}: «${otherSource.claim_b.span.quote}».`
+  mockFinishedRun([
+    decide(ruleChoice, 'accept'),
+    decide(otherSource, 'edit', pickSecond),
+    decide(custom, 'edit', 'Сверить акт с заводом-изготовителем.'),
+    decide(rejected, 'reject'),
+    { ...open, decision: null },
+  ])
   showPage('/?run=RUN-0001&view=all')
   const table = await screen.findByRole('table', { name: 'Результаты проверки документов' })
-  expect(within(table).getByText('Принято')).toBeTruthy()
-  expect(within(table).getByText('Изменено')).toBeTruthy()
-  expect(within(table).getByText('Отклонено')).toBeTruthy()
-  expect(within(table).getByText('Требует решения')).toBeTruthy()
-  expect(within(table).queryByText('Решено')).toBeNull()
+  const statuses = within(table).getAllByRole('row').slice(1).map(row => row.querySelector('.rv-badge')?.textContent?.trim())
+  expect(statuses).toEqual(['✓ Первый источник', '✓ Второй источник', '✎ Новый вариант', '✕ Отклонено', '⚠ Требует решения'])
+  expect(within(table).queryByText('Изменено')).toBeNull()
 })
