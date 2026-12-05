@@ -421,6 +421,9 @@ def _evaluate_pair(
     scope_relation = _scope_relation(claim_a, claim_b)
     if _special_scope(claim_a, claim_b, document_a, document_b):
         return _special_scope_evaluation(claim_a, claim_b)
+    excluding_claim = _claim_excluding_other(claim_a, claim_b)
+    if excluding_claim is not None:
+        return _excluded_scope_evaluation(claim_a, claim_b, excluding_claim)
     if scope_relation == "disjoint":
         return _compatible_evaluation(
             claim_a,
@@ -1407,6 +1410,61 @@ def _special_scope_evaluation(claim_a: Claim, claim_b: Claim) -> _Evaluation:
         proposal=result.proposal,
         explanation=result.explanation,
         supporting_spans=result.supporting_spans,
+    )
+
+
+def _claim_excluding_other(claim_a: Claim, claim_b: Claim) -> Claim | None:
+    """Return the claim whose «кроме …» names the other claim's condition."""
+    for general, specific in ((claim_a, claim_b), (claim_b, claim_a)):
+        exception_text = general.scope.exception
+        if not exception_text:
+            continue
+        specific_conditions = (
+            specific.scope.aircraft
+            + specific.scope.engine
+            + specific.scope.mode
+            + specific.scope.environment
+            + specific.scope.phase
+        )
+        if any(
+            _mentions(exception_text, condition)
+            for condition in specific_conditions
+        ):
+            return general
+    return None
+
+
+def _mentions(text: str, value: str) -> bool:
+    # «RRJ-95» must not match inside «RRJ-95LR».
+    pattern = rf"(?<![\w-]){re.escape(_normalise(value))}(?![\w-])"
+    return re.search(pattern, _normalise(text)) is not None
+
+
+def _excluded_scope_evaluation(
+    claim_a: Claim,
+    claim_b: Claim,
+    excluding_claim: Claim,
+) -> _Evaluation:
+    exception_text = excluding_claim.scope.exception
+    detail = (
+        f"Общее требование содержит оговорку «{exception_text}»"
+        " — частный случай из него исключён"
+    )
+    result = _compatible_evaluation(
+        claim_a,
+        claim_b,
+        _value_type(claim_a),
+        Subtype.SPECIAL_SCOPE,
+        detail,
+        "Частное требование действует в исключённой из общего правила "
+        "области",
+    )
+    return replace(
+        result,
+        resolution=Resolution(
+            rule=RuleId.SPECIAL_SCOPE,
+            reason="Документ сам устанавливает исключение для этого случая",
+        ),
     )
 
 
