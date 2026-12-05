@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { FindingList } from '../components/FindingList'
 import { filterFindings } from './client'
@@ -18,8 +19,9 @@ describe('моки из contracts/', () => {
   })
 
   it('список показывает обе цитаты находки', () => {
-    render(<FindingList findings={mockFindings.slice(0, 1)} />)
-    expect(screen.getByText(/не более 0,5 мм/)).toBeTruthy()
-    expect(screen.getByText(/не более 0,8 мм/)).toBeTruthy()
+    const finding = mockFindings[0]
+    render(<MemoryRouter><FindingList findings={[finding]} documents={{}} detailUrl={id => '/findings?finding=' + id}/></MemoryRouter>)
+    expect(screen.getByText(finding.claim_a.span.quote)).toBeTruthy()
+    expect(screen.getByText(finding.claim_b.span.quote)).toBeTruthy()
   })
 })

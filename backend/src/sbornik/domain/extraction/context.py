@@ -26,6 +26,7 @@ class ContextLexicon:
     coded_entity: re.Pattern[str]
     non_entity_nouns: frozenset[str]
     object_code: re.Pattern[str]
+    aircraft_reference_prefix: re.Pattern[str]
     conditions: dict[str, re.Pattern[str]]
     delegated_types: dict[str, str]
 
@@ -64,6 +65,9 @@ def load_context_lexicon(path: Path) -> ContextLexicon:
         coded_entity=re.compile(config["coded_entity"]),
         non_entity_nouns=frozenset(config["non_entity_nouns"]),
         object_code=re.compile(config["object_code"]),
+        aircraft_reference_prefix=re.compile(
+            config["aircraft_reference_prefix"]
+        ),
         conditions={
             field: re.compile(pattern, re.IGNORECASE)
             for field, pattern in config["conditions"].items()
@@ -78,6 +82,13 @@ def _scope_in(
     results: list[tuple[str, re.Match[str]]] = []
     for field, pattern in lexicon.conditions.items():
         for match in pattern.finditer(text):
+            if (
+                field == "aircraft"
+                and lexicon.aircraft_reference_prefix.search(
+                    text, 0, match.start()
+                )
+            ):
+                continue
             if field == "unresolved" and any(
                 match.start() < known.end() and known.start() < match.end()
                 for _, known in results

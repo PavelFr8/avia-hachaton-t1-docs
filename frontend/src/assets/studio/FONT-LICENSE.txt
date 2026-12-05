@@ -1,0 +1,28 @@
+ALS Hauss — font source record
+
+The interface uses the ALS Hauss webfont files served by the official T1
+website, t1.ru. The files are hosted locally without modification.
+
+Regular, CSS weight 400
+Local file: dist/assets/als_hauss_regular.woff2
+Source: https://t1.ru/media-files/disclabs/design-systems/als_hauss_regular.woff2
+Size: 37364 bytes
+SHA-256: e2114a301da6769b4dbbe7f64e1a83153686feade4a9bbe17e1a862dc4840fe8
+
+Medium, CSS weight 500
+Local file: dist/assets/als_hauss_medium.woff2
+Source: https://t1.ru/media-files/disclabs/design-systems/als_hauss_medium.woff2
+Size: 39152 bytes
+SHA-256: 8259b7b5a39efc21afe463e72b334fad777d026192f6801ef0da9d257a550b2e
+
+Implementation: font-family 'ALS Hauss', Arial, sans-serif; font-display:
+swap; font-synthesis: none. Headings, emphasized text, and actions use
+weight 500; regular text uses weight 400.
+
+Downloaded HTML reports embed these same two WOFF2 files as data URLs.
+The embedded CSS is loaded from dist/js/report-fonts.js when exporting,
+so ALS Hauss Regular and Medium remain available offline. The report
+uses a 32px, weight-500 main title and a cyan print button.
+
+This file records provenance and implementation details. It is not a
+font license and does not add a license grant to the source files.

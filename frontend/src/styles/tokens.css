@@ -1,24 +1,44 @@
-/* Палитра T1 (docs/architecture.md, раздел 10). Цвета — только отсюда. */
+@font-face {
+  font-family: 'ALS Hauss';
+  src: url('../assets/studio/als_hauss_regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'ALS Hauss';
+  src: url('../assets/studio/als_hauss_medium.woff2') format('woff2');
+  font-weight: 500 800;
+  font-display: swap;
+}
 :root {
-  --color-accent: #00adeb;
-  --color-primary: #0059aa;
-  --color-surface-strong: #c7f1ff;
-  --color-surface: #ebf2fa;
-  --color-background: #ffffff;
-  --color-text: #03182b;
-  --color-text-muted: #4a5d70;
-  --color-border: #c9d6e3;
-
-  /* коралловый — только для вердикта conflict */
-  --color-conflict: #ff5a4e;
-  --color-compatible: #1f9d6b;
-  --color-version: #0059aa;
-  --color-insufficient: #b7791f;
-
-  --font-display: 'Unbounded', system-ui, sans-serif;
-  --font-body: 'Onest', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-
-  --radius: 8px;
+  --font: 'ALS Hauss', Arial, sans-serif;
+  --font-display: var(--font);
+  --font-body: var(--font);
+  --font-mono: ui-monospace, monospace;
+  --ink: #172b3a;
+  --muted: #526674;
+  --cyan: #00aeeb;
+  --cyan-dark: #00789f;
+  --ice: #eff9fd;
+  --surface: #fff;
+  --canvas: #f7f9fb;
+  --line: #dce5eb;
+  --line-strong: #b5c7d2;
+  --amber-bg: #fff0d0;
+  --radius: 14px;
+  --radius-sm: 8px;
+  --container: 1312px;
   --space: 8px;
+  --color-accent: var(--cyan);
+  --color-primary: var(--cyan-dark);
+  --color-text: var(--ink);
+  --color-text-muted: var(--muted);
+  --color-border: var(--line);
+  --color-background: var(--surface);
+  --color-surface: var(--canvas);
+  --color-surface-strong: #e2f5fc;
+  --color-conflict: #805009;
+  --color-compatible: #00657f;
+  --color-version: #005e82;
+  --color-insufficient: #704b15;
 }

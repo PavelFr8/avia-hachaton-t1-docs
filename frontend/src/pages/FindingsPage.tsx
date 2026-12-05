@@ -1,160 +1,116 @@
 import { useQuery } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, useMocks } from '../api/client'
 import { analysisFailureText, RUN_STATUS_LABELS, SEVERITY_LABELS, TYPE_LABELS, VERDICT_LABELS } from '../api/labels'
-import type { AnalysisRun, Document, FindingFilters } from '../api/types'
+import type { Document } from '../api/types'
 import { FindingCard } from '../components/FindingCard'
-import { FindingList } from '../components/FindingList'
-
-function latestRun(runs: AnalysisRun[]): AnalysisRun | undefined {
-  return [...runs].sort((a, b) => b.run_id.localeCompare(a.run_id))[0]
-}
-
-function Select<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string
-  value: T | undefined
-  options: Record<T, string>
-  onChange: (value: T | undefined) => void
-}) {
-  return (
-    <label className="filter">
-      <span>{label}</span>
-      <select
-        value={value ?? ''}
-        onChange={(event) => onChange((event.target.value || undefined) as T | undefined)}
-      >
-        <option value="">все</option>
-        {(Object.keys(options) as T[]).map((key) => (
-          <option key={key} value={key}>
-            {options[key]}
-          </option>
-        ))}
-      </select>
-    </label>
-  )
-}
+import { FindingList, FindingStatus } from '../components/FindingList'
+import { findingSubject } from '../components/reviewPresentation'
+import '../styles/review-studio.css'
 
 export function FindingsPage() {
   const [params, setParams] = useSearchParams()
   const runs = useQuery({ queryKey: ['analyses'], queryFn: api.listAnalyses })
   const documents = useQuery({ queryKey: ['documents'], queryFn: api.listDocuments })
-  const runId = params.get('run') ?? latestRun(runs.data ?? [])?.run_id
+  const runId = params.get('run') ?? [...(runs.data ?? [])].sort((a, b) => b.run_id.localeCompare(a.run_id))[0]?.run_id
   const run = useQuery({
-    queryKey: ['analysis', runId],
-    queryFn: () => api.getAnalysis(runId as string),
-    enabled: Boolean(runId),
-    refetchInterval: (query) =>
-      query.state.data && ['done', 'failed'].includes(query.state.data.status) ? false : 1000,
+    queryKey: ['analysis', runId], queryFn: () => api.getAnalysis(runId!), enabled: Boolean(runId),
+    refetchInterval: query => query.state.data && ['done', 'failed'].includes(query.state.data.status) ? false : 1000,
   })
-  const filters: FindingFilters = {
-    verdict: (params.get('verdict') ?? undefined) as FindingFilters['verdict'],
-    type: (params.get('type') ?? undefined) as FindingFilters['type'],
-    severity: (params.get('severity') ?? undefined) as FindingFilters['severity'],
-  }
   const findings = useQuery({
-    queryKey: ['findings', runId, filters],
-    queryFn: () => api.listFindings(runId as string, filters),
-    enabled: run.data?.status === 'done',
+    queryKey: ['findings', runId], queryFn: () => api.listFindings(runId!), enabled: run.data?.status === 'done',
   })
-
-  const setParam = (key: string, value: string | undefined) => {
+  const list = findings.data ?? []
+  const byId: Record<string, Document> = Object.fromEntries((documents.data ?? []).map(d => [d.doc_id, d]))
+  const locationFor = (id?: string) => {
+    const next = new URLSearchParams(params)
+    if (runId) next.set('run', runId)
+    if (id) next.set('finding', id)
+    else next.delete('finding')
+    return '/findings?' + next
+  }
+  function change(key: string, value: string) {
     const next = new URLSearchParams(params)
     if (value) next.set(key, value)
     else next.delete(key)
-    if (key !== 'finding') next.delete('finding')
-    setParams(next)
+    next.delete('finding')
+    setParams(next, { replace: key === 'q' })
   }
-
-  const error = runs.error ?? run.error ?? documents.error ?? findings.error
-  if (error) return <p role="alert">Не удалось загрузить данные. {error.message}</p>
-  if (runs.isLoading) return <p role="status">Загружаем результаты…</p>
-  if (!runId) return (
-    <section className="review-empty">
-      <h1>Проверка документов</h1>
-      <p>Загрузите документы и запустите первый анализ.</p>
-      <Link className="button" to="/documents">Загрузить документы</Link>
-    </section>
-  )
-
-  const documentsById: Record<string, Document> = Object.fromEntries(
-    (documents.data ?? []).map((document) => [document.doc_id, document]),
-  )
-  const list = findings.data ?? []
-  const selected = list.find((f) => f.finding_id === params.get('finding')) ?? list[0]
+  const queue = useRef<HTMLElement>(null)
+  const detail = params.get('finding')
+  useEffect(() => {
+    const nav = queue.current
+    const active = nav?.querySelector('[aria-current="page"]')
+    if (!nav || !active) return
+    const area = nav.getBoundingClientRect()
+    const item = active.getBoundingClientRect()
+    if (item.left < area.left) nav.scrollLeft += item.left - area.left
+    if (item.right > area.right) nav.scrollLeft += item.right - area.right
+    if (item.top < area.top) nav.scrollTop += item.top - area.top
+    if (item.bottom > area.bottom) nav.scrollTop += item.bottom - area.bottom
+  }, [detail, findings.data])
   const status = run.data?.status
+  const error = runs.error ?? run.error ?? documents.error ?? findings.error
+  if (error) return <section className="studio-review"><p role="alert">Не удалось загрузить данные. {error.message}</p><Link to="/history">Мои проверки</Link></section>
+  if (runs.isLoading) return <section className="studio-review"><p role="status">Загружаем результаты…</p></section>
+  if (!runId) return <section className="studio-review"><div className="rv-empty"><h1>Проверка документов</h1><p>Загрузите документы и запустите первый анализ.</p><Link className="rv-btn rv-primary" to="/documents">Загрузить документы</Link></div></section>
 
-  return (
-    <section className="findings">
-      <header className="page-header review-header">
-        <div>
-          <h1>Проверка документов</h1>
-          <p className="review-context">
-            {run.data && <span>Документов в анализе: {run.data.doc_ids.length}</span>}
-            {status && <span className="run-status">{RUN_STATUS_LABELS[status]}</span>}
-          </p>
-        </div>
-        <div className="run-tools">
-          {(runs.data?.length ?? 0) > 1 ? (
-            <label className="run-picker">Запуск
-              <select value={runId} onChange={(e) => setParam('run', e.target.value)}>
-                {runs.data?.map((item) => <option key={item.run_id}>{item.run_id}</option>)}
-              </select>
-            </label>
-          ) : <span className="mono">{runId}</span>}
-          {status === 'done' && !useMocks && (
-            <a className="button secondary" href={api.exportUrl(runId)} download>Скачать JSON</a>
-          )}
-        </div>
-      </header>
-      {status === 'failed' && <p role="alert">{analysisFailureText(run.data?.error)}</p>}
-      {(!status || !['done', 'failed'].includes(status)) && (
-        <p role="status">Идёт анализ{run.data?.stage && ` · ${run.data.stage}`}</p>
-      )}
+  const index = list.findIndex(f => f.finding_id === detail)
+  const selected = list[index]
+  const done = list.filter(f => f.decision).length
+  const progress = <progress className="rv-progress" value={done} max={Math.max(1, list.length)} aria-label={`Решено ${done} из ${list.length}`} />
+  if (detail && selected) return <section className="studio-review">
+    <nav className="rv-crumb" aria-label="Навигация по проверке"><Link to={locationFor()}>‹ &nbsp; К результатам</Link><span>Проверка {runId}</span></nav>
+    <h1>{findingSubject(selected)}</h1>
+    <div className="rv-meta"><FindingStatus finding={selected}/><span>Находка {index + 1} из {list.length}</span><span>{VERDICT_LABELS[selected.verdict]}</span>{selected.claim_a.entity && <span>{selected.claim_a.entity}</span>}</div>
+    <div className="rv-workspace">
+      <aside className="rv-queue" aria-label="Находки проверки">
+        <div className="rv-queue-heading"><h2>Находки</h2><p>Решено {done} из {list.length}</p>{progress}</div>
+        <nav ref={queue} aria-label="Переход к находке">{list.map((f, i) => <Link key={f.finding_id} to={locationFor(f.finding_id)} aria-current={f === selected ? 'page' : undefined}>
+          <span>{i + 1}</span><strong>{findingSubject(f)}</strong>{f.decision && <b aria-label="Решено">✓</b>}
+        </Link>)}</nav>
+      </aside>
+      <div className="rv-inspect">
+        <FindingCard key={runId + selected.finding_id} finding={selected} documents={byId} />
+        <nav className="rv-pagination" aria-label="Порядок разбора">
+          {index > 0 ? <Link to={locationFor(list[index - 1].finding_id)}>‹ &nbsp; Предыдущее</Link> : <span/>}
+          {index < list.length - 1 ? <Link to={locationFor(list[index + 1].finding_id)}>Следующее &nbsp; ›</Link> : <Link to={locationFor()}>К результатам &nbsp; ›</Link>}
+        </nav>
+      </div>
+    </div>
+  </section>
 
-      {status === 'done' && (
-        <div className="findings__layout">
-          <aside className="review-queue" aria-label="Список находок">
-            <div className="queue-heading"><h2>Находки</h2>{findings.data && <span>{list.length}</span>}</div>
-            <details className="queue-filters">
-              <summary>Фильтры{Object.values(filters).some(Boolean) ? ' · включены' : ''}</summary>
-              <div className="filters">
-                <Select
-                  label="Вердикт"
-                  value={filters.verdict}
-                  options={VERDICT_LABELS}
-                  onChange={(value) => setParam('verdict', value)}
-                />
-                <Select
-                  label="Тип"
-                  value={filters.type}
-                  options={TYPE_LABELS}
-                  onChange={(value) => setParam('type', value)}
-                />
-                <Select
-                  label="Критичность"
-                  value={filters.severity ?? undefined}
-                  options={SEVERITY_LABELS}
-                  onChange={(value) => setParam('severity', value)}
-                />
-              </div>
-            </details>
-            {findings.isLoading ? <p role="status">Загружаем находки…</p> : (
-              <FindingList
-                findings={list}
-                documents={documentsById}
-                selectedId={selected?.finding_id}
-                onSelect={(findingId) => setParam('finding', findingId)}
-              />
-            )}
-          </aside>
-          {selected && <FindingCard key={runId + selected.finding_id} finding={selected} documents={documentsById} />}
-        </div>
-      )}
-    </section>
-  )
+  const tab = params.get('status') ?? 'all'
+  const search = (params.get('q') ?? '').trim().toLocaleLowerCase('ru')
+  const facets = [['verdict', 'Вердикт', VERDICT_LABELS], ['type', 'Тип', TYPE_LABELS], ['severity', 'Критичность', SEVERITY_LABELS]] as const
+  const visible = list.filter(f => {
+    if (tab === 'open' && f.decision || tab === 'done' && !f.decision) return false
+    if (facets.some(([k]) => params.get(k) && f[k] !== params.get(k))) return false
+    return !search || [findingSubject(f), f.finding_id, VERDICT_LABELS[f.verdict], ...[f.claim_a, f.claim_b].flatMap(c => [c.span.quote, c.span.clause_label, byId[c.doc_id]?.file_name])].join(' ').toLocaleLowerCase('ru').includes(search)
+  })
+  const next = list.find(f => !f.decision) ?? list[0]
+  return <section className="studio-review">
+    <nav className="rv-crumb" aria-label="Навигация по проверке"><Link to="/history">‹ &nbsp; Мои проверки</Link></nav>
+    <header className="rv-heading">
+      <div><h1>Результаты проверки</h1><div className="rv-meta"><span>{runId}</span>{run.data && <span>Документов в анализе: {run.data.doc_ids.length}</span>}{status && <span>{RUN_STATUS_LABELS[status]}</span>}</div></div>
+      {status === 'done' && <div className="rv-heading-actions">{next && <Link className="rv-btn rv-primary" to={locationFor(next.finding_id)}>{done ? 'Продолжить разбор' : 'Разобрать'} &nbsp; ›</Link>}
+        {!useMocks && <a className="rv-btn" href={api.exportUrl(runId)} download>↓ &nbsp; Скачать JSON</a>}</div>}
+    </header>
+    {status === 'failed' && <p role="alert">{analysisFailureText(run.data?.error)}</p>}
+    {(!status || !['done', 'failed'].includes(status)) && <p role="status">Идёт анализ{run.data?.stage && ` · ${run.data.stage}`}</p>}
+    {status === 'done' && (findings.isLoading ? <p role="status">Загружаем находки…</p> : <>
+      {detail && !selected && <p role="alert">Запрошенная находка отсутствует в этой проверке.</p>}
+      <div className="rv-overview"><span>Решено {done} из {list.length}</span>{progress}</div>
+      <div className="rv-filterbar">
+        <div className="rv-tabs" role="group" aria-label="Статус решения">{([['all','Все',list.length],['open','Открытые',list.length-done],['done','Решённые',done]] as const).map(([v,l,n]) =>
+          <button type="button" key={v} aria-pressed={tab === v} onClick={() => change('status',v)}>{l} <span>{n}</span></button>)}</div>
+        <input type="search" aria-label="Найти находку" placeholder="Найти находку" value={params.get('q') ?? ''} onChange={e => change('q',e.target.value)}/>
+      </div>
+      <details className="rv-morefilters"><summary>Фильтры{facets.some(([key]) => params.get(key)) ? ' · включены' : ''}</summary>
+        <div>{facets.map(([key,label,options]) => <label key={key}>{label}<select value={params.get(key) ?? ''} onChange={e => change(key,e.target.value)}><option value="">Все</option>{Object.entries(options).map(([v,l]) => <option key={v} value={v}>{l}</option>)}</select></label>)}</div>
+      </details>
+      <FindingList findings={visible} documents={byId} detailUrl={locationFor}/>
+    </>)}
+  </section>
 }

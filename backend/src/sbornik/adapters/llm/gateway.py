@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import datetime as dt
 import json
-import os
 import time
 
 import httpx
@@ -12,20 +11,18 @@ import httpx
 from sbornik.domain.enums import LlmMode, LlmTask
 from sbornik.domain.models import LLMCallRecord
 from sbornik.domain.ports import SchemaT, TelemetrySink
+from sbornik.settings import AppSettings
 
 
 class YandexGateway:
     def __init__(self, mode: LlmMode, telemetry: TelemetrySink) -> None:
+        settings = AppSettings()
         self.mode = mode
         self.telemetry = telemetry
-        self.base_url = os.getenv(
-            "YANDEX_BASE_URL", "https://llm.api.cloud.yandex.net/v1"
-        )
-        self.api_key = os.getenv("YANDEX_API_KEY") or os.getenv(
-            "OPENAI_API_KEY"
-        )
-        self.model = os.getenv("LLM_MODEL")
-        self.timeout_s = float(os.getenv("LLM_TIMEOUT_S", "30"))
+        self.base_url = settings.yandex_base_url
+        self.api_key = settings.llm_api_key
+        self.model = settings.llm_model
+        self.timeout_s = settings.llm_timeout_s
 
     def complete_json(
         self,
@@ -44,16 +41,28 @@ class YandexGateway:
             )
             return None
 
+        instruction = (
+            "Верни только JSON по указанной схеме. "
+            "Используй только данные из payload."
+        )
+        if task == LlmTask.EXPLANATION:
+            instruction += (
+                " В поле explanation по-русски кратко объясни инженеру "
+                "готовый вердикт по исходному пояснению и двум цитатам. "
+                "Назови объект или параметр и укажи, что именно совпало "
+                "или различается. Сохрани значения, единицы и приоритет. "
+                "Напиши одно-два предложения без кавычек. Пункты и "
+                "обозначения документов уже видны в карточке. "
+                "Если предложения нет, верни proposal_text: null. "
+                "Не описывай запрос, схему или формат ответа."
+            )
         body = {
             "model": self.model,
             "temperature": 0,
             "messages": [
                 {
                     "role": "system",
-                    "content": (
-                        "Верни только JSON по указанной схеме. "
-                        "Используй только данные из payload."
-                    ),
+                    "content": instruction,
                 },
                 {
                     "role": "user",
@@ -70,9 +79,10 @@ class YandexGateway:
             },
         }
         try:
+            auth = f"Bearer {self.api_key.get_secret_value()}"
             response = httpx.post(
                 f"{self.base_url.rstrip('/')}/chat/completions",
-                headers={"Authorization": f"Bearer {self.api_key}"},
+                headers={"Authorization": auth},
                 json=body,
                 timeout=self.timeout_s,
             )

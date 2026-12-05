@@ -170,11 +170,12 @@ def explain(
 
     explained: list[Finding] = []
     for finding in findings:
-        payload = _explanation_payload(finding, documents)
+        document_labels = _evidence_document_labels(finding, documents)
+        payload = _explanation_payload(finding, document_labels)
         try:
             response = llm.complete_json(
                 LlmTask.EXPLANATION,
-                "explain_v1",
+                "explain_v2",
                 payload,
                 ExplanationOutput,
             )
@@ -184,7 +185,8 @@ def explain(
         if not isinstance(response, ExplanationOutput):
             explained.append(finding)
             continue
-        if not _is_safe_llm_response(response, finding):
+        response = _verified_response(response, finding, document_labels)
+        if response is None:
             explained.append(finding)
             continue
 
@@ -1524,13 +1526,21 @@ def _normalise_unit(value: str) -> str:
     return _normalise(value).replace(".", "")
 
 
-def _explanation_payload(
+def _evidence_document_labels(
     finding: Finding, documents: list[Document]
-) -> dict[str, object]:
-    document_labels = {
+) -> dict[str, str]:
+    involved = {finding.claim_a.doc_id, finding.claim_b.doc_id}
+    involved.update(span.doc_id for span in finding.supporting_spans)
+    return {
         document.doc_id: document.designation or document.file_name
         for document in documents
+        if document.doc_id in involved
     }
+
+
+def _explanation_payload(
+    finding: Finding, document_labels: dict[str, str]
+) -> dict[str, object]:
     return {
         "verdict": finding.verdict.value,
         "type": finding.type.value,
@@ -1538,15 +1548,22 @@ def _explanation_payload(
             finding.resolution.rule.value if finding.resolution.rule else None
         ),
         "decisive_condition": finding.decisive_condition,
+        "baseline_explanation": finding.explanation,
         "documents": document_labels,
         "claims": [
             {
                 "doc_id": claim.doc_id,
                 "clause": claim.span.clause,
                 "quote": claim.span.quote,
+                "entity": claim.entity,
+                "attribute": claim.attribute,
                 "raw_value": claim.value.raw if claim.value else None,
             }
             for claim in (finding.claim_a, finding.claim_b)
+        ],
+        "supporting_spans": [
+            {"doc_id": span.doc_id, "clause": span.clause, "quote": span.quote}
+            for span in finding.supporting_spans
         ],
         "proposal": (
             finding.proposal.model_dump() if finding.proposal else None
@@ -1554,29 +1571,107 @@ def _explanation_payload(
     }
 
 
-def _is_safe_llm_response(
-    response: ExplanationOutput, finding: Finding
-) -> bool:
-    if not response.explanation.strip():
-        return False
+def _verified_response(
+    response: ExplanationOutput,
+    finding: Finding,
+    document_labels: dict[str, str],
+) -> ExplanationOutput | None:
+    spans = [
+        finding.claim_a.span,
+        finding.claim_b.span,
+        *finding.supporting_spans,
+    ]
     evidence = " ".join(
         [
-            finding.claim_a.span.quote,
-            finding.claim_b.span.quote,
+            *(span.quote for span in spans),
             finding.decisive_condition,
+            finding.explanation,
             finding.proposal.text if finding.proposal else "",
         ]
     )
-    allowed_numbers = {
-        _number_token(match.group(0))
-        for match in re.finditer(r"\d+(?:[.,]\d+)?", evidence)
-    }
-    for text in (response.explanation, response.proposal_text or ""):
-        for match in re.finditer(r"\d+(?:[.,]\d+)?", text):
-            if _number_token(match.group(0)) not in allowed_numbers:
-                return False
-    return True
+    evidence_terms = _topic_terms(evidence)
+    clauses_by_label: dict[str, set[str]] = {}
+    for span in spans:
+        label = document_labels.get(span.doc_id, "")
+        clauses = clauses_by_label.setdefault(label, set())
+        if span.clause:
+            clauses.add(span.clause)
+    all_clauses = {span.clause for span in spans if span.clause}
+    labels = sorted(
+        (s for s in clauses_by_label if any(c.isalpha() for c in s)),
+        key=len,
+        reverse=True,
+    )
+    names = "|".join(re.escape(label) for label in labels) or "(?!)"
+    label_pattern = rf"(?<![\w-])(?:{names})(?![\w-]|[.,]\d)"
+    designation = re.compile(label_pattern)
+    clause_ref = re.compile(
+        rf"(?:(?P<label>{label_pattern})[\s,]*)?"
+        r"(?<!\w)(?i:п\.\s*|пункт(?:е|а|у|ом)?\s+)"
+        r"(?P<clause>\d+(?:\.\d+)*)(?!\w|\.\d)"
+    )
+
+    def content_numbers(text: str) -> set[str]:
+        return _numbers(designation.sub(" ", clause_ref.sub(" ", text)))
+
+    allowed_numbers = content_numbers(evidence)
+    texts = [response.explanation]
+    if response.proposal_text:
+        texts.append(response.proposal_text)
+    for index, text in enumerate(texts):
+        if len(re.findall(r"[а-яё]{2,}", text, re.IGNORECASE)) < 2:
+            return None
+        if _RESPONSE_FORMAT_COMMENT.search(text):
+            return None
+        if not evidence_terms.intersection(_topic_terms(text)):
+            return None
+        for ref in clause_ref.finditer(text):
+            permitted = clauses_by_label.get(ref["label"], all_clauses)
+            if ref["clause"] not in permitted:
+                return None
+        if not content_numbers(text).issubset(allowed_numbers):
+            return None
+        text = _restore_quote_case(text, spans)
+        for match in _QUOTED_TEXT.finditer(text):
+            direct_quote = match.group()[1:-1]
+            if not any(direct_quote in span.quote for span in spans):
+                return None
+        texts[index] = text
+    return ExplanationOutput(
+        explanation=texts[0],
+        proposal_text=texts[1] if len(texts) > 1 else None,
+    )
 
 
-def _number_token(value: str) -> str:
-    return value.replace(",", ".")
+_RESPONSE_FORMAT_COMMENT = re.compile(
+    r"\b(?:формат\w*|схем\w*|только|верн\w*|вот)\s+json\b"
+    r"|\bjson[- ]?схем\w*|\b(?:payload|промпт\w*)\b",
+    re.IGNORECASE,
+)
+_QUOTED_TEXT = re.compile(r'«[^«»]+»|“[^“”]+”|"[^"\n]+"')
+
+
+def _restore_quote_case(text: str, spans: list[Span]) -> str:
+    def restore(match: re.Match[str]) -> str:
+        raw = match.group()
+        quote = raw[1:-1]
+        if any(quote in span.quote for span in spans):
+            return raw
+        corrected = quote[0].swapcase() + quote[1:]
+        if any(corrected in span.quote for span in spans):
+            return raw[0] + corrected + raw[-1]
+        return raw
+
+    return _QUOTED_TEXT.sub(restore, text)
+
+
+def _topic_terms(text: str) -> set[str]:
+    # Сопоставляем и разные окончания: «зазор», «зазоре».
+    words = re.findall(r"[а-яёa-z]{4,}", text.lower().replace("ё", "е"))
+    return {word[:5] for word in words}
+
+
+def _numbers(text: str) -> set[str]:
+    # Дефис в обозначении КК-7 не означает отрицательное число.
+    values = re.findall(r"(?:(?<!\w)[+−-])?\d+(?:[.,]\d+)?", text)
+    return {value.replace(",", ".").replace("−", "-") for value in values}

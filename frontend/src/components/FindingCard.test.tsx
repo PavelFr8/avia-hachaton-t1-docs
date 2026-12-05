@@ -6,6 +6,10 @@ import { mockDocuments, mockFindings } from '../api/mocks'
 import type { Finding } from '../api/types'
 import { FindingCard } from './FindingCard'
 
+function quoteNode(text: string) {
+  return screen.getByText((_content, node) => node?.tagName === 'BLOCKQUOTE' && node.textContent === text)
+}
+
 const documents = Object.fromEntries(mockDocuments.map((d) => [d.doc_id, d]))
 
 function renderCard(finding: Finding) {
@@ -27,7 +31,7 @@ describe('карточка находки', () => {
     renderCard(finding)
     for (const claim of [finding.claim_a, finding.claim_b]) {
       expect(screen.getAllByText(documents[claim.doc_id].file_name).length).toBeGreaterThan(0)
-      expect(screen.getByText(claim.span.quote)).toBeTruthy()
+      expect(quoteNode(claim.span.quote)).toBeTruthy()
     }
     expect(screen.getByText(finding.decisive_condition)).toBeTruthy()
     expect(screen.getByText('Предложенная правка')).toBeTruthy()
@@ -46,8 +50,8 @@ describe('карточка находки', () => {
     const finding = mockFindings.find((f) => f.claim_a.value && f.claim_b.value)!
     renderCard(finding)
     for (const claim of [finding.claim_a, finding.claim_b]) {
-      const source = within(screen.getByText(claim.span.quote).closest('figure')!)
-      expect(source.getByText(claim.value!.raw)).toBeTruthy()
+      const source = within(quoteNode(claim.span.quote).closest('figure')!)
+      expect(source.getByText(claim.value!.raw, { selector: 'strong' })).toBeTruthy()
       expect(source.getByText(documents[claim.doc_id].file_name)).toBeTruthy()
       const date = documents[claim.doc_id].version_date!
       expect(source.getByText(date.split('-').reverse().join('.')).getAttribute('datetime')).toBe(date)
@@ -61,7 +65,7 @@ describe('карточка находки', () => {
     const winning = [finding.claim_a, finding.claim_b].find(
       (claim) => claim.claim_id === finding.resolution.winner_claim_id,
     )!
-    expect(within(source).getByText(winning.span.quote)).toBeTruthy()
+    expect(within(source).getByText((_content, node) => node?.tagName === 'BLOCKQUOTE' && node.textContent === winning.span.quote)).toBeTruthy()
   })
 
   it('сохраняет выбор только по нажатию и оставляет повторную попытку после ошибки', async () => {
@@ -100,4 +104,55 @@ describe('карточка находки', () => {
       action: 'edit', user: 'expert', final_text: 'Сверить акт.',
     })
   })
+})
+
+it('открывает весь исходный документ и выделяет только диапазон найденной цитаты', async () => {
+  const finding = structuredClone(mockFindings[0])
+  const span = finding.claim_a.span
+  const prefix = '😀 Первая строка\n'
+  span.start = [...prefix].length
+  span.end = span.start + [...span.quote].length
+  const full = prefix + span.quote + '\nКонец'
+  const read = vi.spyOn(api, 'getDocumentText').mockResolvedValue({
+    doc_id: span.doc_id, source_text: full, clauses: [],
+  })
+  renderCard(finding)
+  expect(read).not.toHaveBeenCalled()
+  fireEvent.click(screen.getAllByRole('button', { name: /Открыть источник/ })[0])
+  const dialog = await screen.findByRole('dialog')
+  const excerpt = await within(dialog).findByText(span.quote, { selector: 'mark' })
+  expect(excerpt.parentElement!.textContent).toBe(full)
+  expect(read).toHaveBeenCalledWith(span.doc_id)
+})
+
+it('сохраняет выбор другого источника как ручное решение только после подтверждения', async () => {
+  const finding = mockFindings.find(f => f.proposal && !f.decision && f.resolution.winner_claim_id)!
+  const other = [finding.claim_a, finding.claim_b].find(c => c.claim_id !== finding.resolution.winner_claim_id)!
+  const decide = vi.spyOn(api, 'decide').mockResolvedValue({
+    decision_id: 'DEC-0012', finding_id: finding.finding_id, run_id: finding.run_id,
+    user: 'expert', at: '2026-12-05T10:00:00Z', action: 'edit',
+  })
+  renderCard(finding)
+  fireEvent.click(screen.getByRole('radio', { name: 'Выбрать вариант из ' + documents[other.doc_id].file_name }))
+  expect(decide).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Сохранить решение' }))
+  expect(await screen.findByText('Решение сохранено')).toBeTruthy()
+  expect(decide).toHaveBeenCalledWith(finding.run_id, finding.finding_id, {
+    action: 'edit', user: 'expert', final_text: expect.stringContaining(other.span.quote),
+  })
+})
+
+it('горячая клавиша выбора меняет предпросмотр, подтверждение остаётся отдельным действием', async () => {
+  const finding = mockFindings.find(f => f.proposal && !f.decision && f.resolution.winner_claim_id)!
+  const otherIndex = finding.claim_a.claim_id === finding.resolution.winner_claim_id ? 1 : 0
+  const decide = vi.spyOn(api, 'decide').mockResolvedValue({
+    decision_id: 'DEC-0013', finding_id: finding.finding_id, run_id: finding.run_id,
+    user: 'expert', at: '2026-12-05T10:00:00Z', action: 'edit',
+  })
+  renderCard(finding)
+  fireEvent.keyDown(window, { key: String(otherIndex + 1) })
+  expect((screen.getAllByRole('radio')[otherIndex] as HTMLInputElement).checked).toBe(true)
+  expect(decide).not.toHaveBeenCalled()
+  fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true })
+  expect(await screen.findByText('Решение сохранено')).toBeTruthy()
 })

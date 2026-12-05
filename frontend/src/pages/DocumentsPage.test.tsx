@@ -78,3 +78,25 @@ it('различает ошибку загрузки списка и пусто�
   await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Сервис временно недоступен'))
   expect(screen.queryByText('Документов пока нет.')).toBeNull()
 })
+
+it('перетаскивание пяти TXT добавляет все документы в комплект проверки', async () => {
+  let documents: typeof mockDocuments = []
+  const names = ['нормы', 'приказ', 'новая редакция', 'стандарт', 'регламент'].map(name => name + '.txt')
+  const files = names.map(name => new File(['Тестовый пункт'], name, { type: 'text/plain' }))
+  const upload = vi.fn()
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === '/api/health') return Response.json({ llm_mode: 'off' })
+    if (url === '/api/documents' && init?.method === 'POST') {
+      const entries = (init.body as FormData).getAll('files') as File[]
+      upload(entries.map(file => file.name))
+      documents = entries.map((file, i) => ({ ...mockDocuments[0], doc_id: String(i), file_name: file.name }))
+      return Response.json(documents, { status: 201 })
+    }
+    if (url === '/api/documents') return Response.json(documents)
+    throw new Error('Неожиданный запрос ' + url)
+  }))
+  showPage()
+  fireEvent.drop(await screen.findByLabelText('Выберите файлы набора'), { dataTransfer: { files } })
+  expect(await screen.findByRole('button', { name: 'Запустить анализ (5)' })).toBeTruthy()
+  expect(upload).toHaveBeenCalledWith(names)
+})

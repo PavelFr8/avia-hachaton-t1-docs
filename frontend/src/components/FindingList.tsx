@@ -1,46 +1,36 @@
-import { SEVERITY_LABELS, TYPE_LABELS, VERDICT_LABELS } from '../api/labels'
+import { Link } from 'react-router-dom'
+import { VERDICT_LABELS } from '../api/labels'
 import type { Document, Finding } from '../api/types'
+import { evidenceValue, findingSubject } from './reviewPresentation'
+
+export function FindingStatus({ finding }: { finding: Finding }) {
+  const label = finding.decision?.action === 'reject' ? 'Отклонено' : finding.decision ? 'Решено' : 'Требует решения'
+  return <span className="rv-badge" data-done={Boolean(finding.decision)}>
+    <span aria-hidden="true">{finding.decision ? '✓' : '⚠'}</span> {label}
+  </span>
+}
 
 type Props = {
   findings: Finding[]
-  documents?: Record<string, Document>
-  selectedId?: string
-  onSelect?: (findingId: string) => void
+  documents: Record<string, Document>
+  detailUrl: (id: string) => string
 }
 
-export function FindingList({ findings, documents = {}, selectedId, onSelect }: Props) {
-  if (findings.length === 0) return <p>Находок нет.</p>
-  const fileName = (docId: string) => documents[docId]?.file_name ?? docId
-  return (
-    <ul className="finding-list">
-      {findings.map((finding) => (
-        <li key={finding.finding_id} data-verdict={finding.verdict}>
-          <button
-            type="button"
-            className="finding-list__item"
-            aria-current={finding.finding_id === selectedId}
-            onClick={() => onSelect?.(finding.finding_id)}
-          >
-            <span className="finding-list__head">
-              <span className="badge" data-verdict={finding.verdict}>
-                {VERDICT_LABELS[finding.verdict]}
-              </span>
-              <span className="finding-list__type">{TYPE_LABELS[finding.type]}</span>
-              {finding.severity && <span>· {SEVERITY_LABELS[finding.severity]}</span>}
-              <span className="finding-list__id">{finding.finding_id}</span>
-            </span>
-            <strong className="finding-list__title">{finding.claim_a.attribute ?? finding.claim_a.entity ?? finding.claim_a.span.clause_label}</strong>
-            <span className="finding-list__quote">
-              {fileName(finding.claim_a.doc_id)}, {finding.claim_a.span.clause_label}: «
-              {finding.claim_a.span.quote}»
-            </span>
-            <span className="finding-list__quote">
-              {fileName(finding.claim_b.doc_id)}, {finding.claim_b.span.clause_label}: «
-              {finding.claim_b.span.quote}»
-            </span>
-          </button>
-        </li>
-      ))}
-    </ul>
-  )
+export function FindingList({ findings, documents, detailUrl }: Props) {
+  if (!findings.length) return <p className="rv-empty">По выбранным условиям находок нет.</p>
+  return <div className="rv-table-wrap"><table className="rv-table">
+    <caption className="rv-sr">Результаты проверки документов</caption>
+    <thead><tr><th>Находка</th><th>Первый источник</th><th>Второй источник</th><th>Решение</th><th><span className="rv-sr">Открыть</span></th></tr></thead>
+    <tbody>{findings.map(finding => <tr key={finding.finding_id}>
+      <td><Link className="rv-name" to={detailUrl(finding.finding_id)}>{findingSubject(finding)}</Link>
+        <small>{[finding.claim_a.entity, VERDICT_LABELS[finding.verdict]].filter(Boolean).join(' · ')}</small></td>
+      {[finding.claim_a, finding.claim_b].map((claim, index) => <td key={claim.claim_id} data-label={index ? 'Второй источник' : 'Первый источник'}>
+        {evidenceValue(claim) && <mark>{evidenceValue(claim)}</mark>}
+        <span className="rv-table-excerpt">{claim.span.quote}</span>
+        <small>{documents[claim.doc_id]?.file_name ?? claim.doc_id} · {claim.span.clause_label}</small>
+      </td>)}
+      <td><FindingStatus finding={finding} /></td>
+      <td><Link className="rv-link" to={detailUrl(finding.finding_id)}>{finding.decision ? 'Открыть' : 'Разобрать'}&nbsp; ›</Link></td>
+    </tr>)}</tbody>
+  </table></div>
 }
