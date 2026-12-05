@@ -181,7 +181,7 @@ def create_draft(
     run_id: str, container: Container = Depends(get_container)
 ) -> DraftResult:
     _run_or_404(container, run_id)
-    raise HTTPException(NOT_IMPLEMENTED, "Черновик редакции ещё не реализован")
+    return container.drafts.create(run_id)
 
 
 def _run_or_404(container: Container, run_id: str) -> AnalysisRun:

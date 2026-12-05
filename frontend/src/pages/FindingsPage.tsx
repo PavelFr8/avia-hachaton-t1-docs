@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, type ExportFormat, useMocks } from '../api/client'
 import { analysisFailureText, RUN_STATUS_LABELS, SEVERITY_LABELS, TYPE_LABELS, VERDICT_LABELS } from '../api/labels'
@@ -123,6 +123,7 @@ export function FindingsPage() {
         Материал для проверки экспертом, а не официальное заключение. Вердикт и правило вычислены кодом,
         окончательное решение — за экспертом.
       </p>
+      {status === 'done' && !useMocks && <DraftPanel runId={runId} />}
       {status === 'failed' && <p role="alert">{analysisFailureText(run.data?.error)}</p>}
       {(!status || !['done', 'failed'].includes(status)) && (
         <p role="status">Идёт анализ{run.data?.stage && ` · ${run.data.stage}`}</p>
@@ -166,6 +167,37 @@ export function FindingsPage() {
           </aside>
           {selected && <FindingCard key={runId + selected.finding_id} finding={selected} documents={documentsById} />}
         </div>
+      )}
+    </section>
+  )
+}
+
+function DraftPanel({ runId }: { runId: string }) {
+  const draft = useMutation({ mutationFn: () => api.createDraft(runId) })
+  return (
+    <section className="draft-panel" aria-label="Черновик редакции">
+      <div className="draft-panel__intro">
+        <button type="button" className="secondary" disabled={draft.isPending} onClick={() => draft.mutate()}>
+          Собрать черновик редакции
+        </button>
+        <p className="muted">
+          Принятые и изменённые правки вносятся в копии документов; исходные файлы не меняются.
+        </p>
+      </div>
+      {draft.error && <p role="alert">Не удалось собрать черновик. {draft.error.message}</p>}
+      {draft.data && draft.data.files.length === 0 && (
+        <p role="status">Нет решений, которые можно внести в текст: примите или измените правку.</p>
+      )}
+      {draft.data && draft.data.files.length > 0 && (
+        <ul className="draft-panel__files" role="status">
+          {draft.data.files.map((file) => (
+            <li key={file.doc_id}>
+              <span className="mono">{file.doc_id}</span>
+              <code>{file.path}</code>
+              <code className="muted">{file.diff_path}</code>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   )

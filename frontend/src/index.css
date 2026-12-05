@@ -943,3 +943,35 @@ main {
 .journal__table tr[data-action='edit'] .journal__action {
   color: var(--color-primary);
 }
+
+/* Черновик редакции */
+.draft-panel {
+  margin-bottom: calc(var(--space) * 2);
+}
+
+.draft-panel__intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--space) * 2);
+}
+
+.draft-panel__intro p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.draft-panel__files {
+  list-style: none;
+  padding: 0;
+  margin: var(--space) 0 0;
+}
+
+.draft-panel__files li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space);
+  align-items: baseline;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+}

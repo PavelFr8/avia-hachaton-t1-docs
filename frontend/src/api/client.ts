@@ -8,6 +8,7 @@ import type {
   DecisionIn,
   Document,
   DocumentText,
+  DraftResult,
   Finding,
   FindingFilters,
   Health,
@@ -97,6 +98,11 @@ export const api = {
   listDecisions: (runId?: string): Promise<Decision[]> => {
     if (useMocks) return Promise.resolve(demoDecisions(runId))
     return request(runId ? `/decisions?run_id=${encodeURIComponent(runId)}` : '/decisions')
+  },
+
+  createDraft: (runId: string): Promise<DraftResult> => {
+    if (useMocks) return Promise.reject(new Error('Черновик собирается при подключении к API'))
+    return request(`/analyses/${runId}/draft`, { method: 'POST' })
   },
 
   exportUrl: (runId: string, format: ExportFormat = 'json'): string =>
