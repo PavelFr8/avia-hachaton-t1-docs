@@ -139,6 +139,27 @@ it('даёт скачать отчёт в JSON, HTML и DOCX и предупре
   expect(screen.getByText(/Материал для проверки экспертом/)).toBeTruthy()
 })
 
+it('архив ZIP собирается из отмеченных галочками файлов', async () => {
+  mockFinishedRun([])
+  showPage()
+  const panel = await screen.findByRole('group', { name: 'Что положить в архив' })
+  const box = (name: RegExp) => within(panel).getByRole('checkbox', { name }) as HTMLInputElement
+  expect(box(/JSON/).checked).toBe(true)
+  expect(box(/Согласованные копии/).checked).toBe(true)
+  expect(box(/HTML/).checked).toBe(false)
+  expect(box(/DOCX/).checked).toBe(false)
+  expect(box(/Изменения/).checked).toBe(false)
+  const zipLink = () => screen.getByRole('link', { name: 'Скачать ZIP' })
+  expect(zipLink().getAttribute('href')).toBe('/api/analyses/RUN-0001/export/zip?include=json&include=drafts')
+  fireEvent.click(box(/DOCX/))
+  fireEvent.click(box(/Изменения/))
+  expect(zipLink().getAttribute('href')).toBe('/api/analyses/RUN-0001/export/zip?include=json&include=docx&include=drafts&include=diffs')
+  for (const name of [/JSON/, /DOCX/, /Согласованные копии/, /Изменения/]) fireEvent.click(box(name))
+  expect(screen.queryByRole('link', { name: 'Скачать ZIP' })).toBeNull()
+  expect((screen.getByRole('button', { name: 'Скачать ZIP' }) as HTMLButtonElement).disabled).toBe(true)
+  expect(screen.getByText('Отметьте хотя бы один файл.')).toBeTruthy()
+})
+
 it('собирает черновик редакции в копиях и показывает, куда он записан', async () => {
   const done = { ...mockRun, status: 'done' as const }
   vi.spyOn(api, 'listAnalyses').mockResolvedValue([done])

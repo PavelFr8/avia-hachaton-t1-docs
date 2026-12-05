@@ -6,6 +6,7 @@ import { analysisFailureText, RUN_STATUS_LABELS, SEVERITY_LABELS, TYPE_LABELS, V
 import type { Document } from '../api/types'
 import { FindingCard } from '../components/FindingCard'
 import { FindingList, FindingStatus } from '../components/FindingList'
+import { ZipExportPanel } from '../components/ZipExportPanel'
 import { findingSubject } from '../components/reviewPresentation'
 import { scopeFindings, summarize } from '../findings/summary'
 import '../styles/review-studio.css'
@@ -134,6 +135,7 @@ export function FindingsPage() {
       </> : <Suspense fallback={<p role="status">Загружаем сводку…</p>}>
         <RunDashboard summary={summarize(list, byId)} typeUrl={typeUrl} reviewUrl={reviewUrl}/>
       </Suspense>}
+      {!useMocks && <ZipExportPanel key={`zip-${runId}`} runId={runId} />}
       {!useMocks && <DraftPanel key={runId} runId={runId} />}
     </>)}
   </section>

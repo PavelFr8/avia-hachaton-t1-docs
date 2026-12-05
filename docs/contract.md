@@ -475,6 +475,7 @@ class TelemetrySink(Protocol):
 | `POST /api/analyses/{run_id}/findings/{finding_id}/decisions` | `DecisionIn` | `Decision` | 201, 404, 422 (edit без `final_text`) |
 | `GET /api/decisions` | query: `run_id` | `list[Decision]` — журнал | 200 |
 | `GET /api/analyses/{run_id}/export` | query: `format=json\|html\|docx` | файл, `Content-Disposition: attachment` | 200, 404, 422 |
+| `GET /api/analyses/{run_id}/export/zip` | query: `include` — один или несколько из `json`, `html`, `docx`, `drafts`, `diffs` (повторяется: `?include=json&include=drafts`) | `application/zip`, `sbornik_<run_id>.zip`: отчёты `sbornik_<run_id>.<формат>`, копии с принятыми правками в `согласованные/`, их diff в `diff/`. Копии и diff — только по документам, где есть принятые правки | 200, 404, 422 (пустой или неизвестный `include`) |
 | `GET /api/admin/metrics` | query: `run_id` (по умолчанию последний) | `AdminMetrics` | 200 |
 | `POST /api/analyses/{run_id}/draft` | — | `DraftResult`: копии с принятыми правками в `data/drafts/<run_id>/` | 201, 404 |
 
