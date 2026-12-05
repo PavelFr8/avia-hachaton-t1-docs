@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from io import BytesIO
 import re
+import subprocess
 
 from docx import Document
 from docx.oxml.ns import qn
@@ -10,6 +11,8 @@ from docx.table import Table
 from openpyxl import load_workbook
 import pdfplumber
 
+from sbornik.adapters.parsers.ocr import OcrError, recognize_page
+from sbornik.adapters.parsers.ocr_figures import CAPTION
 from sbornik.adapters.parsers.txt import parse_text
 
 
@@ -100,25 +103,75 @@ def _looks_damaged(text):
     return fragmented >= 8 and fragmented >= len(words) * 0.15
 
 
+def _page_text(page, warnings):
+    text = page.extract_text() or ""
+    if not text.strip():
+        reason = "нет текстового слоя"
+        if not (page.images or page.curves or page.rects or page.lines):
+            warnings.append(
+                f"Страница {page.page_number}: {reason}, "
+                "нужна проверка человеком"
+            )
+            return ""
+    elif _looks_damaged(text):
+        reason = "текстовый слой может быть повреждён"
+    elif len(text.split()) < 50 and any(
+        image["width"] * image["height"] > 0.6 * page.width * page.height
+        for image in page.images
+    ):
+        reason = "частичный текстовый слой поверх изображения"
+    else:
+        return text
+    try:
+        recognized = recognize_page(page)
+        if not recognized.strip() or _looks_damaged(recognized):
+            raise OcrError("машиночитаемый текст не получен")
+    except (
+        OcrError,
+        OSError,
+        subprocess.SubprocessError,
+        RuntimeError,
+    ) as error:
+        warnings.append(
+            f"Страница {page.page_number}: {reason}, OCR не завершён "
+            f"({error}), нужна проверка человеком"
+        )
+        if _looks_damaged(text):
+            lines = [
+                line for line in text.splitlines() if not _looks_damaged(line)
+            ]
+            cleaned = "\n".join(lines)
+            return "" if _looks_damaged(cleaned) else cleaned
+        return text
+    if all(CAPTION.fullmatch(s) for s in recognized.splitlines()):
+        warnings.append(
+            f"Страница {page.page_number}: OCR распознал только подписи "
+            "к рисункам, чертёж требует просмотра человеком"
+        )
+        if text.strip() and not _looks_damaged(text):
+            missing = [
+                line
+                for line in recognized.splitlines()
+                if line not in text.splitlines()
+            ]
+            return "\n".join([text, *missing])
+        return recognized
+    warnings.append(
+        f"Страница {page.page_number}: {reason}, текст получен OCR rus+eng; "
+        "числа и обозначения требуют сверки с оригиналом"
+    )
+    return recognized
+
+
 def read_pdf(path, doc_id):
     data = path.read_bytes()
     warnings = []
     segments = []
     with pdfplumber.open(BytesIO(data)) as pdf:
         for page in pdf.pages:
-            text = page.extract_text() or ""
+            text = _page_text(page, warnings)
             if text.strip():
                 segments.append(Segment(text, page=page.page_number))
-                if _looks_damaged(text):
-                    warnings.append(
-                        f"Страница {page.page_number}: текстовый слой может "
-                        "быть повреждён, нужна проверка человеком"
-                    )
-            else:
-                warnings.append(
-                    f"Страница {page.page_number}: нет текстового слоя, "
-                    "нужна проверка человеком"
-                )
             page.close()
     return _assemble(path, doc_id, data, segments, warnings)
 

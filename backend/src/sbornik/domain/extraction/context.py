@@ -158,9 +158,12 @@ def _scope_in(
 
 
 def _normalized_code(value: str) -> str:
-    return "".join(value.upper().split()).translate(
+    code = "".join(value.upper().split()).translate(
         str.maketrans("‐‑–", "---")
     )
+    if re.fullmatch(r"[АA][НH][СC][АA][ТT](?:-[А-ЯЁA-Z]+)?", code):
+        code = code.translate(str.maketrans("AHCTK", "АНСТК"))
+    return code
 
 
 def _collect_scope(

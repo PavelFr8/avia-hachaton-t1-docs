@@ -14,6 +14,7 @@ from sbornik.adapters.parsers.headers import (
     PROVENANCE,
     written_date,
 )
+from sbornik.domain.extraction.directives import revoked_directive
 from sbornik.domain.extraction.surnames import surname_errors
 
 
@@ -118,9 +119,9 @@ def _parse_lines(
         replacement = lexicon["patterns"]["body_supersedes"].fullmatch(body)
         if replacement and replacement["value"] not in metadata["supersedes"]:
             metadata["supersedes"].append(replacement["value"])
-        for revoked in lexicon["patterns"]["revoke_directive"].finditer(body):
-            if revoked["designation"] not in metadata["supersedes"]:
-                metadata["supersedes"].append(revoked["designation"])
+        revoked = revoked_directive(body, lexicon["patterns"])
+        if revoked and revoked["designation"] not in metadata["supersedes"]:
+            metadata["supersedes"].append(revoked["designation"])
         if marker is not None:
             start += marker.body_offset
             block = _add_block(

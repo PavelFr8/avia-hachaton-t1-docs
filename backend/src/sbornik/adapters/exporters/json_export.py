@@ -74,7 +74,7 @@ def _document(document: Document) -> dict:
 
 def location(claim: Claim) -> str:
     page = claim.span.page if claim.span.page is not None else "—"
-    return f"{claim.span.clause_label}, стр. {page}"
+    return ", ".join(filter(None, (claim.span.clause_label, f"стр. {page}")))
 
 
 def _claim(claim: Claim) -> dict:
@@ -190,6 +190,15 @@ def _judge_subject(a, b):
     return attribute or entity or a.span.quote
 
 
+def _source_type(doc, *, genitive=False):
+    for text in (doc.designation or "", doc.title or ""):
+        acronym = re.match(r"^(ФАП|СТО|ГОСТ(?: Р)?)\b", text.strip(), re.I)
+        if acronym:
+            return acronym[1].upper()
+    labels = _GENITIVE if genitive else DOC_TYPE_LABELS
+    return labels.get(doc.doc_type, doc.file_name)
+
+
 def _judge_rule(finding, docs):
     resolution = finding.resolution
     rule = resolution.rule
@@ -201,9 +210,11 @@ def _judge_rule(finding, docs):
             else finding.claim_a.doc_id
         )
         other = docs[other_id]
-        higher = DOC_TYPE_LABELS.get(winner.doc_type, winner.file_name)
-        lower = _GENITIVE.get(other.doc_type, other.file_name)
+        higher = _source_type(winner)
+        lower = _source_type(other, genitive=True)
         return f"иерархия: {higher} выше {lower}"
+    if rule == RuleId.EXPLICIT_LINK and resolution.reason:
+        return resolution.reason
     if rule:
         return RULE_LABELS[rule].split(" · ")[-1]
     return finding.decisive_condition or SUBTYPE_LABELS[finding.subtype]

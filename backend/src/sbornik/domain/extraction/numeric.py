@@ -13,6 +13,11 @@ _SECONDS_FOLLOW = re.compile(
     r"на|без|или|и|затем)\b)",
     re.I,
 )
+_HOUR_USAGE = re.compile(
+    r"\b(?P<kind>нал[её]т[а-яё]*|наработк[а-яё]*)"
+    r"\s*(?:(?:составил[аи]?|составляет|равен|равна)\s+|[:—–]\s*)?$",
+    re.I,
+)
 _SIGN = r"(?:[+−-]\s*|минус\s+|плюс\s+)?"
 _PREFIX_RULES = {
     "period_exact": "qty_periodic",
@@ -266,6 +271,17 @@ def _quantity(
     if match["unit"] == "с" and not _SECONDS_FOLLOW.match(text, match.end()):
         return None
     unit = _unit(match["unit"], rules)
+    if unit.symbol == "час":
+        usage = _HOUR_USAGE.search(
+            text, max(0, match.start() - 70), match.start()
+        )
+        if usage:
+            key = (
+                "лётный час"
+                if usage["kind"].lower().startswith("нал")
+                else "час наработки"
+            )
+            unit = rules.units[key]
     ordinal = rules.day_ordinals.get(match["first"].casefold())
     if not match["first"]:
         if match["second"] is not None:
@@ -323,7 +339,7 @@ def _quantity(
         end=match.end(),
         rule_id=rule_id,
         dimension=unit.dimension,
-        raw=match[0],
+        raw=text[match.start() : match.end()],
         kind="exact" if low == high else "range",
         low=_convert(low, Fraction(1)),
         high=_convert(high, Fraction(1)),
@@ -335,6 +351,53 @@ def _quantity(
         base_unit=unit.base_unit,
         periodic=periodic,
     )
+
+
+def _without_parallel_units(text, rules):
+    if "(" not in text:
+        return text
+    # Match the printed resolution of the original and the parenthetical
+    # conversion. Keep both values if the printed intervals cannot overlap.
+    view = list(text)
+    previous = None
+    for current in rules.quantities.finditer(text):
+        left = previous
+        previous = current
+        if not left or current["second"]:
+            continue
+        opening = text[left.end() : current.start()]
+        closing = re.match(r"\s*\)", text[current.end() :])
+        if not re.fullmatch(r"\s*\(\s*", opening) or not closing:
+            continue
+        a, b = _unit(left["unit"], rules), _unit(current["unit"], rules)
+        if a.base_unit != b.base_unit or a.symbol == b.symbol:
+            continue
+        readings = []
+        for raw, unit in (
+            (left["second"] or left["first"], a),
+            (current["first"], b),
+        ):
+            if not re.fullmatch(r"[+−-]?\d{1,18}(?:[.,]\d{1,18})?", raw):
+                break
+            number = raw.replace(",", ".").replace("−", "-")
+            decimals = len(number.partition(".")[2])
+            readings.append(
+                (
+                    Fraction(number) * unit.scale,
+                    unit.scale / (2 * 10**decimals),
+                )
+            )
+        if len(readings) != 2:
+            continue
+        (first, error_a), (second, error_b) = readings
+        if (
+            bool(first) == bool(second)
+            and abs(first - second) <= error_a + error_b
+        ):
+            start = left.end() + opening.index("(")
+            stop = current.end() + closing.end()
+            view[start:stop] = " " * (stop - start)
+    return "".join(view)
 
 
 def find_quantities(
@@ -351,7 +414,9 @@ def find_quantities(
     ]
     protected.extend(excluded)
     quantities = []
-    for match in rules.quantities.finditer(text):
+    for match in rules.quantities.finditer(
+        _without_parallel_units(text, rules)
+    ):
         if any(
             start < match.end() and match.start() < end
             for start, end in protected

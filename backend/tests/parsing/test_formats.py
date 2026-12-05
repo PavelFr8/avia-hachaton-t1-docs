@@ -221,3 +221,20 @@ def test_unit_column_before_readings_with_stale_xlsx_dimensions(tmp_path):
     assert [(c.value.base_low, c.value.base_unit) for c in claims] == [
         (30, "mm")
     ]
+
+
+def test_mixed_case_pressure_units_in_excel_columns(tmp_path):
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.append(["Параметр", "Значение", "Ед. изм."])
+    for unit in ("МПа", "мПа", "MPa", "mPa"):
+        sheet.append(["Перепад давления", 2, unit])
+    path = tmp_path / "pressure.xlsx"
+    workbook.save(path)
+    _, claims = extract(path)
+    assert [(c.value.base_low, c.value.base_unit) for c in claims] == [
+        (2_000_000, "Pa"),
+        (0.002, "Pa"),
+        (2_000_000, "Pa"),
+        (0.002, "Pa"),
+    ]

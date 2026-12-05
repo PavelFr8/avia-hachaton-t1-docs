@@ -3,6 +3,8 @@
 from datetime import date
 import re
 
+from sbornik.domain.extraction.directives import canonical_directive_id
+
 MONTHS = (
     "января февраля марта апреля мая июня июля августа сентября октября "
     "ноября декабря"
@@ -11,7 +13,7 @@ MONTH = "(?:" + "|".join(MONTHS) + ")"
 DATE = rf"(?:\d{{1,2}}\.\d{{1,2}}\.\d{{4}}|\d{{1,2}}\s+{MONTH}\s+\d{{4}})"
 DIRECTIVE = re.compile(r"директива\s+л[её]тной\s+годности", re.I)
 DIRECTIVE_NUMBER = re.compile(
-    rf"(?P<version_date>{DATE})(?:\s+г(?:ода|\.)?)?\s*№\s*"
+    rf"(?P<version_date>{DATE})(?:\s+г(?:ода|\.)?)?\s*(?:№|N[eo°])\s*"
     r"(?P<designation>\d{4}\s*[-‑–]\s*[\w.]+(?:\s*[-‑–,]\s*[\w.]+)+)",
     re.I,
 )
@@ -23,6 +25,12 @@ PROVENANCE = re.compile(
 ORDER = re.compile(
     rf"(?P<title>приказ)\s+№\s*(?P<designation>[\w/-]+)\s+от\s+"
     rf"(?P<version_date>{DATE})(?:\s+г(?:ода|\.)?)?",
+    re.I,
+)
+OFFICIAL_TITLE = re.compile(
+    r"(?P<title>Распоряжение[^.\n]{0,80}?)\s+"
+    rf"(?P<designation>[А-ЯЁA-Z]{{1,8}}[-‑–]\d+[А-ЯЁA-Z0-9-]*)\s+от\s+"
+    rf"(?P<version_date>{DATE})(?:\s+г(?:ода|\.)?)?$",
     re.I,
 )
 TITLE_CODE = re.compile(
@@ -53,14 +61,26 @@ def printed_fields(row, metadata):
     if DIRECTIVE.fullmatch(metadata.get("title", "")):
         issued = DIRECTIVE_NUMBER.fullmatch(text)
         if issued:
-            return issued.groupdict()
+            fields = issued.groupdict()
+            fields["designation"] = canonical_directive_id(
+                fields["designation"]
+            )
+            return fields
     if re.match(r"^(?:применимость|applicability)\s*[-—–]\s*\S", text, re.I):
         return {"applicability": text}
-    order = ORDER.fullmatch(text)
+    if (
+        len(text) <= 150
+        and text.isupper()
+        and re.match(r"^(ПАСПОРТ|МАРШРУТ)\s", text)
+    ):
+        return {"title": text}
+    order = ORDER.fullmatch(text) or OFFICIAL_TITLE.fullmatch(text)
     if order:
         return order.groupdict()
     header = CODE_TITLE.fullmatch(text)
     fields = header.groupdict() if header else {}
+    if header and SOURCE_DATE.match(fields["title"]):
+        fields.pop("title")
     code = TITLE_CODE.search(text)
     if code:
         fields["designation"] = code[1]

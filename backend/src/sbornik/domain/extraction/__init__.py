@@ -13,10 +13,21 @@ from typing import Any, TYPE_CHECKING
 from razdel import sentenize
 import yaml
 
+from sbornik.domain.extraction.aircraft_serials import serial_scope_records
+from sbornik.domain.extraction.authority import authority_statements
 from sbornik.domain.extraction.context import (
     ContextLexicon,
     load_context_lexicon,
     recognize_context,
+)
+from sbornik.domain.extraction.directives import (
+    directive_identity,
+    revoked_directive,
+    scheduled_date,
+)
+from sbornik.domain.extraction.flight_schedules import (
+    merge_schedules,
+    schedule_records,
 )
 from sbornik.domain.extraction.measurements import (
     accepted_rows,
@@ -32,13 +43,20 @@ from sbornik.domain.extraction.numeric import (
     find_quantities,
     NumericRules,
 )
+from sbornik.domain.extraction.observations import observed_property
 from sbornik.domain.extraction.procedures import (
     identify_check,
     term_definition,
 )
-from sbornik.domain.extraction.storage_directions import storage_directions
+from sbornik.domain.extraction.storage_directions import (
+    equal_authority_statements,
+    storage_directions,
+)
 from sbornik.domain.extraction.surnames import surname_errors, SURNAME_METHOD
-from sbornik.domain.extraction.worksheets import worksheet_quantities
+from sbornik.domain.extraction.worksheets import (
+    worksheet_quantities,
+    worksheet_surnames,
+)
 
 if TYPE_CHECKING:
     from sbornik.domain.models import Claim, ParsedDocument
@@ -61,7 +79,7 @@ def load_lexicons(path: Path) -> Lexicons:
 
     patterns = read("claims.yaml")
     reader = read("txt_reader.yaml")["patterns"]
-    for key in ("body_supersedes", "revoke_directive"):
+    for key in ("body_supersedes", "revoke_directive", "directive_revoked"):
         patterns[key] = reader[key]
     return Lexicons(
         context=load_context_lexicon(path / "context.yaml"),
@@ -157,7 +175,11 @@ def _edition_order(text, patterns):
 
 
 def _requirement_fields(
-    text: str, parents: tuple[str, ...], lexicons: Lexicons, cell_values=()
+    text: str,
+    parents: tuple[str, ...],
+    lexicons: Lexicons,
+    cell_values=(),
+    previous="",
 ) -> list[dict[str, Any]]:
     patterns = lexicons.patterns
     designation = patterns["assigned_designation"].fullmatch(text)
@@ -180,20 +202,29 @@ def _requirement_fields(
     order = _edition_order(text, patterns)
     if order:
         return order
-    revoked = patterns["revoke_directive"].search(text)
+    revoked = revoked_directive(text, patterns)
     if revoked:
         ref = dict(revoked.groupdict(), raw=revoked[0])
         if ref["date"]:
             ref["date"] = _source_date(ref["date"])
+            if ref["date"] is None:
+                return []
+        value = {"kind": "text", "raw": text, "text": ref["designation"]}
+        start_date = scheduled_date(text)
+        if start_date:
+            activation = _source_date(start_date)
+            if activation is None:
+                return []
+            value = {
+                "kind": "date",
+                "date_value": activation,
+                "raw": start_date,
+            }
         return [
             {
                 "kind": "metadata",
                 "references": [ref],
-                "value": {
-                    "kind": "text",
-                    "raw": text,
-                    "text": ref["designation"],
-                },
+                "value": value,
                 "extraction_method": "rule:revoke_directive",
             }
         ]
@@ -267,6 +298,11 @@ def _requirement_fields(
                 value=item.constraint_fields(),
                 extraction_method=f"rule:{item.rule_id}",
             )
+            | (
+                observed_property(text, previous, item)
+                if len(quantities) == 1
+                else {}
+            )
             for item in quantities
         ]
 
@@ -339,18 +375,36 @@ _UNIT_SENTENCE_END = re.compile(
 )
 
 
+# Handbooks often put another tool's specification in square brackets. Keep
+# bibliographic brackets in the surrounding quotation.
+_NESTED_LIMIT = re.compile(
+    r"\[(?=[^\[\]]{1,140}?\b(?:не (?:более|менее|выше|ниже)|"
+    r"at (?:most|least))\s+\d)([^\[\]]+)(?:\]|$)",
+    re.I,
+)
+
+
+def _property_parts(text):
+    start = 0
+    for match in _NESTED_LIMIT.finditer(text):
+        yield start, text[start : match.start()]
+        yield match.start(1), match[1]
+        start = match.end()
+    yield start, text[start:]
+
+
 def _pieces(text: str, offset: int) -> Iterator[tuple[int, int, str]]:
     view = _UNIT_SENTENCE_END.sub(r"\1!", text)
     for sentence in sentenize(view):
         # Semicolons commonly separate independently measured properties.
         original = text[sentence.start : sentence.stop]
         for part in re.finditer(r"[^;]+", original):
-            raw = part[0]
-            value = raw.strip()
-            if value:
-                left = offset + sentence.start + part.start()
-                left += len(raw) - len(raw.lstrip())
-                yield left, left + len(value), value
+            for pos, raw in _property_parts(part[0]):
+                value = raw.strip()
+                if value:
+                    left = offset + sentence.start + part.start() + pos
+                    left += len(raw) - len(raw.lstrip())
+                    yield left, left + len(value), value
 
 
 def extract_claim_payloads(
@@ -384,11 +438,11 @@ def extract_claim_payloads(
         )
     ]
     claims: list[dict[str, Any]] = []
-    worksheet_values = (
-        worksheet_quantities(parsed, lexicons.numeric)
-        if parsed["document"]["format"] == "xlsx"
-        else {}
-    )
+    worksheet_values = {}
+    name_columns = {}
+    if parsed["document"]["format"] == "xlsx":
+        worksheet_values = worksheet_quantities(parsed, lexicons.numeric)
+        name_columns = worksheet_surnames(parsed)
 
     for block in parsed["blocks"]:
         start, end = block["start"], block["end"]
@@ -403,9 +457,9 @@ def extract_claim_payloads(
             parents.insert(0, clause["title"])
         context = tuple(parents + document_context)
         if is_header:
-            pieces = [
-                (start, end, _replacement_fields(text, lexicons, header=True))
-            ]
+            fields = _replacement_fields(text, lexicons, header=True)
+            fields.extend(directive_identity(text, parsed["document"]))
+            pieces = [(start, end, fields)]
         else:
             cell_values = worksheet_values.get(block["line"], ())
             if cell_values:
@@ -414,21 +468,31 @@ def extract_claim_payloads(
                 )
                 pieces = [(start, end, fields)]
             else:
-                pieces = [
-                    (
-                        left,
-                        right,
-                        _requirement_fields(fragment, context, lexicons),
+                pieces = []
+                previous = ""
+                for left, right, fragment in _pieces(text, start):
+                    fields = _requirement_fields(
+                        fragment, context, lexicons, previous=previous
                     )
-                    for left, right, fragment in _pieces(text, start)
-                ]
+                    pieces.append((left, right, fields))
+                    previous = fragment
+            pieces = merge_schedules(
+                source,
+                pieces,
+                schedule_records(source, start, end, context, lexicons),
+            )
             pieces.extend(accepted_rows(source, start, end, lexicons.numeric))
+            pieces.extend(equal_authority_statements(source, start, end))
+            pieces.extend(serial_scope_records(source, start, end))
             pieces.extend(
                 storage_directions(
                     source, start, end, clause["start"] if clause else start
                 )
             )
-        for (left, right), correction in surname_errors(text):
+        pieces.extend(authority_statements(text, start))
+        errors = dict(surname_errors(text))
+        errors.update(name_columns.get(block["line"], ()))
+        for (left, right), correction in sorted(errors.items()):
             pieces.append(
                 (
                     start + left,

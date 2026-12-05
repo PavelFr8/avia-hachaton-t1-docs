@@ -86,6 +86,7 @@ def test_accepted_measurements(
         assert "0,7" in finding.decisive_condition
         assert "0,6" in finding.decisive_condition
         assert finding.proposal is not None
+        assert "повторить" in finding.proposal.text.lower()
         assert finding.proposal.replace_from is None
         assert finding.proposal.target_doc_id == "DOC-002"
         assert finding.claim_b.span.quote == journal.splitlines()[-1]

@@ -5,6 +5,7 @@ from sbornik.adapters.parsers import parse_document
 from sbornik.domain.extraction import extract_claims
 from sbornik.settings import REPO_DIR
 from tests.conftest import analyze, upload
+from tests.parsing.test_formats import pdf_bytes
 
 GOLD = REPO_DIR / "corpus" / "synthetic" / "parser_golden"
 EXPECTED = json.loads((GOLD / "expected.json").read_text(encoding="utf-8"))
@@ -84,11 +85,7 @@ def test_golden_export_keeps_all_claims_and_judge_evidence(client):
     conflict, compatible, typo = records
     assert conflict["type"] == "числовое значение"
     assert conflict["section_a"] == "4.1" and conflict["section_b"] == "2.3"
-    assert "иерархия" in conflict["rule_applied"]
-    assert (
-        "норматив" in conflict["rule_applied"]
-        and "стандарт" in conflict["rule_applied"]
-    )
+    assert conflict["rule_applied"] == "иерархия: ФАП выше СТО"
     assert (
         "5 мм" in conflict["unification"] and "7 мм" in conflict["unification"]
     )
@@ -133,3 +130,13 @@ def test_judge_doc_names_do_not_collide_with_another_stem(container):
         claims.append(typo.model_copy(update={"doc_id": doc.doc_id}))
     labels = [r["doc_a"] for r in export_judge(docs, claims, [])["findings"]]
     assert len(set(labels)) == len(docs)
+
+
+def test_page_evidence_without_printed_clause_uses_the_page(client, tmp_path):
+    path = tmp_path / "dimensions.pdf"
+    path.write_bytes(pdf_bytes([["Length exactly 15 mm."]]))
+    upload(client, [path])
+    run = analyze(client)
+    url = f"/api/analyses/{run['run_id']}/export?format=full"
+    (claim,) = client.get(url).json()["claims"]
+    assert claim["location"] == "стр. 1"

@@ -105,7 +105,7 @@ aircraft_reference_prefix: >-
 
 applicability_header: '^\s*(?:применимость|applicability)\s*[:—–-]'
 model_codes:
-  aircraft: '(?:[А-ЯЁA-Z]{1,8}[-‐‑–]\d[А-ЯЁA-Z0-9‐‑–-]*|АНСАТ(?:[-‐‑–][А-ЯЁ]+)?)'
+  aircraft: '(?:[А-ЯЁA-Z]{1,8}[-‐‑–]\d[А-ЯЁA-Z0-9‐‑–-]*|[АA][НH][СC][АA][ТT](?:[-‐‑–][А-ЯЁA-Z]+)?)'
   engine: '(?:ПС|PS)[-‐‑–]90(?:[ \t]*[AА](?![А-ЯЁA-Z]))?[0-9‐‑–-]*'
 conditions:
   aircraft: >-

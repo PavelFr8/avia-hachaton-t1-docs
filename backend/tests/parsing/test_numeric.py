@@ -156,3 +156,14 @@ def test_date_in_words_and_table_position_are_not_measurements(numeric_rules):
     assert [v.raw for v in values] == ["2 года", "175 мкм"]
     assert values[1].base_high == 0.175
     assert values[1].base_unit == "mm"
+
+
+def test_parenthetical_conversion_requires_consistency(numeric_rules):
+    for text, expected in [
+        ("Ширина 25.4 mm (1.00 in).", [25.4]),
+        ("Ширина 25.4 mm (3.00 in).", [25.4, 76.2]),
+        ("Ширина 7 мм (толщина 3 мм).", [7, 3]),
+    ]:
+        values = find_quantities(text, rules=numeric_rules)
+        assert [q.base_high for q in values] == expected
+        assert all(q.raw == text[q.start : q.end] for q in values)

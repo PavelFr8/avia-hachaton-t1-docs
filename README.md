@@ -68,7 +68,9 @@ make eval
 docker compose cp backend:/data/drafts ./drafts
 ```
 
-В сборке `integration/txt-mvp` настоящие парсер (TXT, DOCX, PDF с текстовым слоем, XLSX) и анализ. Состояние и результаты прогонов — в [журнале сборок](docs/integration-log.md) и [кратком отчёте](docs/report.md).
+Образ бэкенда включает Tesseract с русской и английской моделями. При запуске вне Docker нужен исполняемый файл `tesseract` в `PATH` или путь в переменной `TESSERACT_CMD`. Список доступных языков проверяется командой `tesseract --list-langs`. На распознанных страницах цифры и обозначения нужно сверять с изображением оригинала.
+
+В сборке `integration/txt-mvp` настоящие парсер (TXT, DOCX, PDF с текстовым слоем или локальным OCR, XLSX) и анализ. Состояние и результаты прогонов — в [журнале сборок](docs/integration-log.md) и [кратком отчёте](docs/report.md).
 
 ## Материалы
 

@@ -31,6 +31,23 @@ def _tagged(word, tag):
     return any(tag in entry.tag for entry in _morphology().parse(word))
 
 
+def _correct_spelling(value):
+    return re.sub(r"(^|[-‑])([а-яё])", lambda m: m[0].upper(), value)
+
+
+def surname_cell_error(raw):
+    name = raw.strip()
+    if not re.fullmatch(_WORD, name) or _PLACEHOLDER.match(name):
+        return None
+    corrected = _correct_spelling(name)
+    if corrected == name or not any(
+        _tagged(part, "Surn") for part in re.split("[-‑]", name)
+    ):
+        return None
+    start = raw.index(name)
+    return (start, start + len(name)), corrected
+
+
 def surname_errors(text):
     errors = {}
     for pattern in [_FIELD, *_PERSON]:
@@ -40,9 +57,7 @@ def surname_errors(text):
             ):
                 continue
             original = match["surname"]
-            corrected = re.sub(
-                r"(^|[-‑])([а-яё])", lambda m: m[0].upper(), original
-            )
+            corrected = _correct_spelling(original)
             if corrected == original:
                 continue
             if pattern is not _FIELD:

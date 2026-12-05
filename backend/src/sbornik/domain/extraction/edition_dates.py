@@ -1,16 +1,17 @@
 """Bind an explicit commencement order to the edition named in its text."""
 
 from collections import defaultdict
+from collections.abc import Iterable
 from datetime import date
 
 from sbornik.domain.enums import DocStatus
 from sbornik.domain.models import Claim, Document
 
 
-def apply_edition_dates(
-    documents: list[Document], claims: list[Claim], analysis_date: date
-) -> list[Document]:
-    orders = {
+def effective_order_ids(
+    documents: Iterable[Document], analysis_date: date
+) -> set[str]:
+    return {
         doc.doc_id
         for doc in documents
         if doc.title
@@ -20,6 +21,12 @@ def apply_edition_dates(
         and doc.version_date <= analysis_date
         and (doc.effective_date is None or doc.effective_date <= analysis_date)
     }
+
+
+def apply_edition_dates(
+    documents: list[Document], claims: list[Claim], analysis_date: date
+) -> list[Document]:
+    orders = effective_order_ids(documents, analysis_date)
     dates = defaultdict(set)
     for claim in claims:
         if (

@@ -235,3 +235,20 @@ def test_scale_word_keeps_the_leading_coefficient(rules, text, expected):
     [quantity] = find_quantities(text, rules=rules)
     assert quantity.raw == text
     assert quantity.low == quantity.high == expected
+
+
+def test_scanned_tolerance_signs_are_not_the_tolerance_alone(rules):
+    assert not find_quantities("каждые 25+5 летных часов", rules=rules)
+    assert not find_quantities("каждые 25:5 л.ч.", rules=rules)
+    [q] = find_quantities("каждые 25±5 л.ч.", rules=rules)
+    assert (q.base_low, q.base_high, q.base_unit) == (20, 30, "FH")
+
+
+def test_stated_flight_hours_do_not_turn_into_calendar_days(rules):
+    text = "Налет 896,5 часов, срок хранения 24 часа, наработка 25 часов."
+    values = find_quantities(text, rules=rules)
+    assert [(q.base_high, q.base_unit) for q in values] == [
+        (896.5, "FH"),
+        (1, "day"),
+        (25, "operating_hour"),
+    ]

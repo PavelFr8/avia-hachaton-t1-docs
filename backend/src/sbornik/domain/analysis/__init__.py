@@ -10,6 +10,15 @@ from typing import Iterable
 
 from pydantic import BaseModel
 
+from sbornik.domain.analysis import filing
+from sbornik.domain.analysis.dated_references import (
+    dated_reference_evaluations,
+)
+from sbornik.domain.analysis.directives import directive_evaluations
+from sbornik.domain.analysis.flight_schedules import schedule_reviews
+from sbornik.domain.analysis.observations import observation_evaluation
+from sbornik.domain.analysis.proposals import proposal_for
+from sbornik.domain.analysis.source_authority import apply_source_instructions
 from sbornik.domain.enums import (
     ClaimKind,
     ContradictionType,
@@ -26,6 +35,7 @@ from sbornik.domain.enums import (
     Verdict,
 )
 from sbornik.domain.extraction import measurements
+from sbornik.domain.extraction.observations import OBSERVED
 from sbornik.domain.models import (
     AnalysisSettings,
     Claim,
@@ -82,8 +92,11 @@ _UNIT_FACTORS = {
     "pound": ("mass", 0.45359237),
     "фунт": ("mass", 0.45359237),
     "pa": ("pressure", 1.0),
-    "mpa": ("pressure", 1_000_000.0),
-    "мпа": ("pressure", 1_000_000.0),
+    "па": ("pressure", 1.0),
+    "kpa": ("pressure", 1_000.0),
+    "кпа": ("pressure", 1_000.0),
+    "MPa": ("pressure", 1_000_000.0),
+    "mPa": ("pressure", 0.001),
     "n*m": ("torque", 1.0),
     "nm": ("torque", 1.0),
     "н·м": ("torque", 1.0),
@@ -122,8 +135,17 @@ def analyze(
     """Сравнивает пары утверждений без чтения sample-файлов и без LLM."""
     del llm
     documents_by_id = _enrich_documents_from_claims(documents, claims)
-    pairs = _candidate_pairs(claims)
-    evaluations: list[tuple[Claim, Claim, _Evaluation]] = []
+    filing_authorities = filing.authority_evidence(
+        claims, documents_by_id, settings.analysis_date
+    )
+    evaluations, covered_refs = dated_reference_evaluations(
+        documents_by_id, claims, settings.analysis_date
+    )
+    evaluations.extend(
+        directive_evaluations(documents_by_id, claims, settings.analysis_date)
+    )
+    evaluations.extend(schedule_reviews(claims))
+    pairs = _candidate_pairs(claims, covered_refs)
 
     for claim_a, claim_b in pairs:
         evaluation = _evaluate_pair(
@@ -131,10 +153,18 @@ def analyze(
             claim_b,
             documents_by_id,
             settings,
+            filing_authorities,
         )
         if evaluation is not None:
             evaluations.append((claim_a, claim_b, evaluation))
 
+    evaluations = apply_source_instructions(
+        evaluations,
+        documents_by_id,
+        claims,
+        settings.analysis_date,
+        proposal_for,
+    )
     evaluations.sort(
         key=lambda item: (
             item[2].proposal is None,
@@ -213,7 +243,9 @@ def explain(
     return explained
 
 
-def _candidate_pairs(claims: list[Claim]) -> list[tuple[Claim, Claim]]:
+def _candidate_pairs(
+    claims: list[Claim], covered_refs
+) -> list[tuple[Claim, Claim]]:
     """Build deterministic pairs using canonical claim fields."""
     ordered = sorted(
         claims,
@@ -246,7 +278,7 @@ def _candidate_pairs(claims: list[Claim]) -> list[tuple[Claim, Claim]]:
         for meta in metadata:
             if reference.doc_id == meta.doc_id:
                 continue
-            if _references_overlap(reference, meta):
+            if _references_overlap(reference, meta, covered_refs):
                 pair = _ordered_pair(reference, meta)
                 pairs[frozenset((reference.claim_id, meta.claim_id))] = pair
 
@@ -263,6 +295,8 @@ def _candidate_pairs(claims: list[Claim]) -> list[tuple[Claim, Claim]]:
 
 
 def _claim_key(claim: Claim) -> tuple[str, ...] | None:
+    if claim.extraction_method == "rule:operating_time_schedule":
+        return None
     if claim.kind == ClaimKind.DEFINITION:
         term = _normalise(claim.term or "")
         return ("definition", term) if term else None
@@ -289,6 +323,7 @@ def _evaluate_pair(
     claim_b: Claim,
     documents: dict[str, Document],
     settings: AnalysisSettings,
+    filing_authorities: dict,
 ) -> _Evaluation | None:
     if claim_a.kind == ClaimKind.REFERENCE:
         return _evaluate_reference(claim_a, claim_b, documents)
@@ -335,6 +370,9 @@ def _evaluate_pair(
             ["уточнить область применения"],
         )
 
+    if OBSERVED in (claim_a.extraction_method, claim_b.extraction_method):
+        return observation_evaluation(claim_a, claim_b)
+
     document_a = documents[claim_a.doc_id]
     document_b = documents[claim_b.doc_id]
     if claim_a.kind == ClaimKind.DEFINITION:
@@ -344,6 +382,15 @@ def _evaluate_pair(
             document_a,
             document_b,
             settings,
+        )
+    if filing.mutually_exclusive(claim_a, claim_b):
+        return _evaluate_filing(
+            claim_a,
+            claim_b,
+            document_a,
+            document_b,
+            settings,
+            filing_authorities,
         )
     if claim_a.kind == ClaimKind.REQUIREMENT:
         return _evaluate_modality(
@@ -364,6 +411,46 @@ def _evaluate_pair(
         document_a,
         document_b,
         settings,
+    )
+
+
+def _evaluate_filing(
+    claim_a, claim_b, document_a, document_b, settings, filing_authorities
+):
+    reason = "Единственному подлиннику назначены два места хранения"
+    discrepancy = _base_evaluation(
+        claim_a,
+        claim_b,
+        Verdict.CONFLICT,
+        Subtype.INCOMPATIBLE,
+        ContradictionType.MODALITY,
+        reason,
+        f"{reason}: «{claim_a.value.text}» и «{claim_b.value.text}».",
+        TraceOutcome.FAIL,
+    )
+    discrepancy = replace(discrepancy, severity=Severity.MEDIUM)
+    parties = frozenset((document_a.designation, document_b.designation))
+    evidence = [
+        span
+        for span in filing_authorities.get(parties, ())
+        if span.doc_id not in {claim_a.doc_id, claim_b.doc_id}
+    ]
+    if evidence:
+        resolution = Resolution(
+            rule=RuleId.EXPERT,
+            requires_expert=True,
+            reason="Документ-основание устанавливает равную силу "
+            "предписаний. Нужно решение ответственного о месте хранения.",
+        )
+        return replace(
+            discrepancy,
+            resolution=resolution,
+            explanation=discrepancy.explanation + " " + resolution.reason,
+            supporting_spans=evidence,
+            rule_trace=discrepancy.rule_trace + _resolution_trace(resolution),
+        )
+    return _with_resolution(
+        discrepancy, claim_a, claim_b, document_a, document_b, settings
     )
 
 
@@ -563,8 +650,8 @@ def _evaluate_accepted_measurement(
         rule_trace=evaluation.rule_trace + _resolution_trace(resolution),
         proposal=Proposal(
             text=(
-                "Перепроверить решение о допуске по исходным показаниям и "
-                "документировать результат контроля, сохранив оба измерения."
+                "Сохранить оба исходных показания. Пересмотреть решение о "
+                "допуске, повторить измерение и записать результат контроля."
             ),
             target_doc_id=observation.doc_id,
             target_clause=observation.span.clause,
@@ -614,13 +701,11 @@ def _compare_values(
     interval_b = _interval(value_b)
     if interval_a is None or interval_b is None:
         return None
-    low_a, high_a = interval_a
-    low_b, high_b = interval_b
     units_differ = _units_differ(value_a, value_b)
     finding_type = (
         ContradictionType.UNITS if units_differ else _value_type(claim_a)
     )
-    if _interval_equal(interval_a, interval_b):
+    if _interval_equal(interval_a, interval_b, value_a, value_b):
         if units_differ:
             return _compatible_evaluation(
                 claim_a,
@@ -632,7 +717,7 @@ def _compare_values(
             )
         return None
 
-    if _disjoint_intervals(low_a, high_a, low_b, high_b):
+    if _disjoint_intervals(interval_a, interval_b, value_a, value_b):
         subtype = Subtype.INCOMPATIBLE
         detail = "Интервалы требований не пересекаются"
     else:
@@ -830,7 +915,7 @@ def _with_resolution(
         claim_b,
         settings,
     )
-    proposal = _proposal_for(claim_a, claim_b, resolution)
+    proposal = proposal_for(claim_a, claim_b, resolution)
     explanation = _explanation_for(evaluation, resolution)
     return _Evaluation(
         verdict=evaluation.verdict,
@@ -1053,9 +1138,17 @@ def _convert(
 
 
 def _interval_equal(
-    left: tuple[float, float], right: tuple[float, float]
+    left: tuple[float, float],
+    right: tuple[float, float],
+    a: Constraint,
+    b: Constraint,
 ) -> bool:
-    return _close(left[0], right[0]) and _close(left[1], right[1])
+    return (
+        _close(left[0], right[0])
+        and _close(left[1], right[1])
+        and a.low_inclusive == b.low_inclusive
+        and a.high_inclusive == b.high_inclusive
+    )
 
 
 def _close(left: float, right: float) -> bool:
@@ -1064,15 +1157,18 @@ def _close(left: float, right: float) -> bool:
     return math.isclose(left, right, rel_tol=0.005, abs_tol=1e-9)
 
 
-def _disjoint_intervals(
-    low_a: float,
-    high_a: float,
-    low_b: float,
-    high_b: float,
-) -> bool:
-    return (high_a < low_b and not _close(high_a, low_b)) or (
-        high_b < low_a and not _close(high_b, low_a)
-    )
+def _disjoint_intervals(left, right, a, b):
+    for upper, lower, closed in (
+        (left[1], right[0], a.high_inclusive and b.low_inclusive),
+        (right[1], left[0], b.high_inclusive and a.low_inclusive),
+    ):
+        if upper < lower and not _close(upper, lower):
+            return True
+        if not closed and math.isclose(
+            upper, lower, rel_tol=1e-12, abs_tol=0.0
+        ):
+            return True
+    return False
 
 
 def _units_differ(left: Constraint, right: Constraint) -> bool:
@@ -1087,21 +1183,16 @@ def _limits_detail(
     interval_left: tuple[float, float],
     interval_right: tuple[float, float],
 ) -> str:
-    strict = (
-        left.raw if _strictness(interval_left, interval_right) else right.raw
-    )
-    return (
-        f"Пределы различаются: «{left.raw}» и «{right.raw}». "
-        f"Более строгое требование — «{strict}»"
-    )
-
-
-def _strictness(left: tuple[float, float], right: tuple[float, float]) -> bool:
-    if left[1] != right[1]:
-        return left[1] < right[1]
-    if left[0] != right[0]:
-        return left[0] > right[0]
-    return True
+    detail = f"Пределы различаются: «{left.raw}» и «{right.raw}»."
+    lower_a = (interval_left[0], not left.low_inclusive)
+    lower_b = (interval_right[0], not right.low_inclusive)
+    upper_a = (interval_left[1], left.high_inclusive)
+    upper_b = (interval_right[1], right.high_inclusive)
+    if lower_b <= lower_a and upper_a <= upper_b:
+        return f"{detail} Более строгое требование — «{left.raw}»"
+    if lower_a <= lower_b and upper_b <= upper_a:
+        return f"{detail} Более строгое требование — «{right.raw}»"
+    return f"{detail} Интервалы частично пересекаются."
 
 
 def _value_type(claim: Claim) -> ContradictionType:
@@ -1195,29 +1286,6 @@ def _resolve_priority(
         requires_expert=True,
         reason="Документы одного уровня не имеют однозначного приоритета",
         hints=["сравнить дату", "проверить строгость требований"],
-    )
-
-
-def _proposal_for(
-    claim_a: Claim,
-    claim_b: Claim,
-    resolution: Resolution,
-) -> Proposal | None:
-    if resolution.requires_expert or resolution.winner_doc_id is None:
-        return None
-    winner = claim_a if claim_a.doc_id == resolution.winner_doc_id else claim_b
-    loser = claim_b if winner is claim_a else claim_a
-    winner_raw = winner.value.raw if winner.value else winner.span.quote
-    loser_raw = loser.value.raw if loser.value else loser.span.quote
-    return Proposal(
-        text=(
-            f"В {loser.span.clause_label} заменить «{loser_raw}» "
-            f"на «{winner_raw}»."
-        ),
-        target_doc_id=loser.doc_id,
-        target_clause=loser.span.clause,
-        replace_from=loser_raw,
-        replace_to=winner_raw,
     )
 
 
@@ -1562,14 +1630,20 @@ def _claim_content_differs(left: Claim, right: Claim) -> bool:
         if (
             left_interval
             and right_interval
-            and not _interval_equal(left_interval, right_interval)
+            and not _interval_equal(
+                left_interval, right_interval, left.value, right.value
+            )
         ):
             return True
     return left.span.quote != right.span.quote
 
 
-def _references_overlap(left: Claim, right: Claim) -> bool:
-    left_refs = {(ref.designation, ref.edition) for ref in left.references}
+def _references_overlap(left: Claim, right: Claim, covered_refs) -> bool:
+    left_refs = {
+        (ref.designation, ref.edition)
+        for ref in left.references
+        if (left.claim_id, ref.designation, ref.edition) not in covered_refs
+    }
     right_refs = {(ref.designation, ref.edition) for ref in right.references}
     return bool(left_refs & right_refs)
 
@@ -1598,6 +1672,11 @@ def _edition_support_span(document: Document) -> Span | None:
         return header
     return header.model_copy(
         update={
+            "line": (
+                header.line + header.quote.count("\n", 0, match.start())
+                if header.line is not None
+                else None
+            ),
             "start": header.start + match.start(),
             "end": header.start + match.end(),
             "quote": match.group(0),
@@ -1614,6 +1693,12 @@ def _normalise(value: str) -> str:
 
 
 def _normalise_unit(value: str) -> str:
+    # The SI prefixes M and m differ by nine orders of magnitude.
+    spelling = value.strip()
+    if spelling in {"МПа", "MPa"}:
+        return "MPa"
+    if spelling in {"мПа", "mPa"}:
+        return "mPa"
     return _normalise(value).replace(".", "")
 
 

@@ -1,3 +1,4 @@
+from openpyxl import Workbook
 import pytest
 
 from sbornik.adapters.parsers import parse_document
@@ -37,3 +38,31 @@ def test_spelling_checks_only_identified_surnames(
             == parsed.source_text[claim.span.start : claim.span.end]
         )
         assert claim.span.clause == "4.1"
+
+
+def test_surname_column_with_blank_cells_and_second_sheet(tmp_path, container):
+    book = Workbook()
+    register = book.active
+    register.title = "Подписи"
+    register.append([None, "Фамилия", "Имя"])
+    register.append([None, "сидоров-петров", "Павел"])
+    register.append([1, "черных"])
+    register.append([None, "не указана"])
+    other = book.create_sheet("Детали")
+    other.append([None, "Материал"])
+    other.append([None, "черных"])
+    path = tmp_path / "register.xlsx"
+    book.save(path)
+    parsed = parse_document(path, "DOC-001")
+    claims = extract_claims(parsed, container.analysis.lexicons, None)
+    warnings = [
+        c for c in claims if c.extraction_method == "rule:surname_case"
+    ]
+    assert [(c.span.quote, c.value.text) for c in warnings] == [
+        ("сидоров-петров", "Сидоров-Петров"),
+        ("черных", "Черных"),
+    ]
+    assert [c.span.clause for c in warnings] == [
+        "Подписи!B2:C2",
+        "Подписи!A3:B3",
+    ]
