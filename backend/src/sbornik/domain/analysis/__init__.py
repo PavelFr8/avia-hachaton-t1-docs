@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import datetime as dt
 import math
 import re
@@ -25,6 +25,7 @@ from sbornik.domain.enums import (
     ValueKind,
     Verdict,
 )
+from sbornik.domain.extraction import measurements
 from sbornik.domain.models import (
     AnalysisSettings,
     Claim,
@@ -240,7 +241,7 @@ def _candidate_pairs(claims: list[Claim]) -> list[tuple[Claim, Claim]]:
     references = [
         claim for claim in ordered if claim.kind == ClaimKind.REFERENCE
     ]
-    metadata = [claim for claim in ordered if claim.kind == ClaimKind.METADATA]
+    metadata = [claim for claim in ordered if _declares_replacement(claim)]
     for reference in references:
         for meta in metadata:
             if reference.doc_id == meta.doc_id:
@@ -298,11 +299,20 @@ def _evaluate_pair(
     document_b = documents.get(claim_b.doc_id)
     if document_a is None or document_b is None:
         return None
-    if (
-        document_a.status == DocStatus.SUPERSEDED
-        or document_b.status == DocStatus.SUPERSEDED
-    ) and not _same_family(document_a, document_b):
+    if not _same_family(document_a, document_b) and any(
+        doc.status == DocStatus.SUPERSEDED
+        or (doc.effective_date and doc.effective_date > settings.analysis_date)
+        for doc in (document_a, document_b)
+    ):
         return None
+
+    if (
+        claim_a.extraction_method in measurements.METHODS
+        or claim_b.extraction_method in measurements.METHODS
+    ):
+        return _evaluate_accepted_measurement(
+            claim_a, claim_b, documents, settings
+        )
 
     scope_relation = _scope_relation(claim_a, claim_b)
     if _special_scope(claim_a, claim_b, document_a, document_b):
@@ -357,13 +367,20 @@ def _evaluate_pair(
     )
 
 
+def _declares_replacement(claim: Claim) -> bool:
+    return claim.kind == ClaimKind.METADATA and claim.extraction_method in {
+        "rule:header_supersedes",
+        "rule:body_supersedes",
+    }
+
+
 def _enrich_documents_from_claims(
     documents: list[Document], claims: list[Claim]
 ) -> dict[str, Document]:
     """Восстанавливает минимум метаданных из разобранной шапки документа."""
     result = {document.doc_id: document for document in documents}
     for metadata in claims:
-        if metadata.kind != ClaimKind.METADATA:
+        if not _declares_replacement(metadata):
             continue
         successor = result.get(metadata.doc_id)
         if successor is None:
@@ -394,7 +411,10 @@ def _enrich_documents_from_claims(
                     else DocStatus.ACTIVE
                 ),
             }
-            if successor.edition is None and reference.edition.isdigit():
+            if (
+                successor.edition is None
+                and (reference.edition or "").isdigit()
+            ):
                 successor_updates["edition"] = str(int(reference.edition) + 1)
             result[successor.doc_id] = successor.model_copy(
                 update=successor_updates
@@ -495,6 +515,63 @@ def _evaluate_modality(
     )
 
 
+def _evaluate_accepted_measurement(
+    claim_a: Claim,
+    claim_b: Claim,
+    documents: dict[str, Document],
+    settings: AnalysisSettings,
+) -> _Evaluation | None:
+    limit, observation = claim_a, claim_b
+    if claim_b.extraction_method == measurements.LIMIT:
+        limit, observation = claim_b, claim_a
+    if not measurements.accepted_difference_exceeds(limit, observation):
+        return None
+    document = documents[limit.doc_id]
+    if document.status in (DocStatus.SUPERSEDED, DocStatus.CANCELLED) or (
+        document.effective_date
+        and document.effective_date > settings.analysis_date
+    ):
+        return None
+    cap = limit.value.base_high
+    delta = observation.value.base_low
+    unit = limit.value.base_unit
+    operator = ">" if delta > cap else "="
+    comparison = f"{delta} {unit} {operator} {cap} {unit}".replace(".", ",")
+    detail = (
+        f"Показания «{observation.value.raw}». Модуль разности: {comparison}. "
+        "Предел нарушен, хотя в журнале записан допуск."
+    )
+    evaluation = _base_evaluation(
+        claim_a,
+        claim_b,
+        Verdict.CONFLICT,
+        Subtype.INCOMPATIBLE,
+        ContradictionType.NUMERIC,
+        detail,
+        detail,
+        TraceOutcome.FAIL,
+    )
+    resolution = Resolution(
+        rule=RuleId.EXPERT,
+        requires_expert=True,
+        reason="Решение о допуске требует проверки по журналу измерений.",
+    )
+    return replace(
+        evaluation,
+        severity=Severity.HIGH,
+        resolution=resolution,
+        rule_trace=evaluation.rule_trace + _resolution_trace(resolution),
+        proposal=Proposal(
+            text=(
+                "Перепроверить решение о допуске по исходным показаниям и "
+                "документировать результат контроля, сохранив оба измерения."
+            ),
+            target_doc_id=observation.doc_id,
+            target_clause=observation.span.clause,
+        ),
+    )
+
+
 def _compare_values(
     claim_a: Claim,
     claim_b: Claim,
@@ -518,6 +595,19 @@ def _compare_values(
             Subtype.INCOMPARABLE_BASIS,
             "Наработка и календарный срок не имеют заданного пересчёта",
             ["задать правило пересчёта или условие «что наступит раньше»"],
+        )
+
+    if (
+        value_a.base_unit
+        and value_b.base_unit
+        and value_a.base_unit != value_b.base_unit
+    ):
+        return _insufficient_evaluation(
+            claim_a,
+            claim_b,
+            Subtype.INCOMPARABLE_BASIS,
+            f"Для единиц {value_a.unit} и {value_b.unit} не задан общий базис",
+            ["уточнить единицы или основание для пересчёта"],
         )
 
     interval_a = _interval(value_a)

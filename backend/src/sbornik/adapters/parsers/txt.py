@@ -8,6 +8,14 @@ from typing import Any
 
 import yaml
 
+from sbornik.adapters.parsers.headers import (
+    DAY_HEADER,
+    printed_fields,
+    PROVENANCE,
+    written_date,
+)
+from sbornik.domain.extraction.surnames import surname_errors
+
 
 @cache
 def _lexicon() -> dict[str, Any]:
@@ -56,6 +64,12 @@ def parse_text(path, doc_id, data, source, warnings):
         "warnings": warnings,
     }
     blocks, clauses = _parse_lines(source, metadata, _lexicon())
+    for line, row in enumerate(source.splitlines(), 1):
+        for (start, end), correction in surname_errors(row):
+            warnings.append(
+                f"Строка {line}: регистр фамилии «{row[start:end]}», "
+                f"предлагается «{correction}»"
+            )
     return {
         "document": metadata,
         "source_text": source,
@@ -80,9 +94,13 @@ def _parse_lines(
             block = None
             continue
 
+        marker_flag = PROVENANCE.search(row)
+        if marker_flag:
+            metadata["created_for_testing"] = marker_flag[1].lower() == "true"
+        marker = _read_marker(row, parent_for_item, seen, lexicon["patterns"])
         fields = (
-            _header_fields(row, lexicon)
-            if line_no <= 30 and not clauses
+            _header_fields(row, lexicon, metadata)
+            if marker is None and line_no <= 30 and not clauses
             else {}
         )
         if fields:
@@ -96,11 +114,13 @@ def _parse_lines(
             block = None
             continue
 
-        marker = _read_marker(row, parent_for_item, seen, lexicon["patterns"])
         body = row[marker.body_offset :] if marker else row
         replacement = lexicon["patterns"]["body_supersedes"].fullmatch(body)
         if replacement and replacement["value"] not in metadata["supersedes"]:
             metadata["supersedes"].append(replacement["value"])
+        for revoked in lexicon["patterns"]["revoke_directive"].finditer(body):
+            if revoked["designation"] not in metadata["supersedes"]:
+                metadata["supersedes"].append(revoked["designation"])
         if marker is not None:
             start += marker.body_offset
             block = _add_block(
@@ -195,6 +215,8 @@ def _read_marker(
         return None
     body = row[marker.end() :]
     if key.isdigit() and marker["suffix"] is None:
+        if DAY_HEADER.match(body):
+            return None
         thousands = patterns["grouped_digits"].match(body)
         if thousands and patterns["leading_unit"].match(
             body[thousands.end() :]
@@ -252,16 +274,22 @@ def _mark_headings(
                 block["kind"] = "heading"
 
 
-def _header_fields(row: str, lexicon: dict[str, Any]) -> dict[str, str]:
+def _header_fields(row, lexicon, metadata) -> dict[str, str]:
     patterns = lexicon["patterns"]
     revision = patterns["revision"].fullmatch(row)
     if revision:
+        printed = printed_fields(row, metadata)
+        if "version_date" in printed or "effective_date" in printed:
+            return printed
         return {k: v for k, v in revision.groupdict().items() if v}
     match = patterns["header"].match(row)
     if match:
         key = lexicon["header_fields"].get(match["field"].strip().casefold())
         if key:
             return {key: match["value"].strip()}
+    printed = printed_fields(row, metadata)
+    if printed:
+        return printed
     match = patterns["supersedes"].match(row)
     if match:
         return {"supersedes": match["supersedes"].strip()}
@@ -315,7 +343,7 @@ def _parse_date(value: str) -> date | None:
             return datetime.strptime(value, pattern).date()
         except ValueError:
             continue
-    return None
+    return written_date(value)
 
 
 def _lookup(value: str, aliases: dict[str, list[str]]) -> str | None:

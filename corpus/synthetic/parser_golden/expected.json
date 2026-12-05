@@ -1,0 +1,78 @@
+{
+  "quantities": [
+    {
+      "document": "doc_01_ФАП",
+      "section": "4.1",
+      "quote": "Толщина кронштейна КК-7 — не более 5 мм.",
+      "base_low": null,
+      "base_high": 5,
+      "base_unit": "mm"
+    },
+    {
+      "document": "doc_02_СТО",
+      "section": "2.3",
+      "quote": "Толщина кронштейна КК-7 — не более 7 мм.",
+      "base_low": null,
+      "base_high": 7,
+      "base_unit": "mm"
+    },
+    {
+      "document": "doc_03_Карта",
+      "section": "5.2",
+      "quote": "Длина втулки ВТ-19 — ровно 2 см.",
+      "base_low": 20,
+      "base_high": 20,
+      "base_unit": "mm"
+    },
+    {
+      "document": "doc_04_Паспорт",
+      "section": "3.4",
+      "quote": "Длина втулки ВТ-19 — ровно 20 мм.",
+      "base_low": 20,
+      "base_high": 20,
+      "base_unit": "mm"
+    },
+    {
+      "document": "doc_06_Лист",
+      "section": "7.1",
+      "quote": "Масса пружины ПР-82 — 250 г.",
+      "base_low": 0.25,
+      "base_high": 0.25,
+      "base_unit": "kg"
+    }
+  ],
+  "pairs": [
+    {
+      "documents": [
+        "doc_01_ФАП",
+        "doc_02_СТО"
+      ],
+      "sections": [
+        "4.1",
+        "2.3"
+      ],
+      "verdict": "conflict",
+      "rule": "hierarchy"
+    },
+    {
+      "documents": [
+        "doc_03_Карта",
+        "doc_04_Паспорт"
+      ],
+      "sections": [
+        "5.2",
+        "3.4"
+      ],
+      "verdict": "compatible",
+      "rule": null
+    }
+  ],
+  "spelling": [
+    {
+      "document": "doc_05_Акт",
+      "section": "1.2",
+      "surname": "иванов",
+      "replacement": "Иванов"
+    }
+  ]
+}

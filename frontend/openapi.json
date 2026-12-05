@@ -724,11 +724,12 @@
             "schema": {
               "enum": [
                 "json",
+                "full",
                 "html",
                 "docx"
               ],
               "type": "string",
-              "default": "json",
+              "default": "full",
               "title": "Format"
             }
           }

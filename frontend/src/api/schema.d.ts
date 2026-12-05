@@ -1522,7 +1522,7 @@ export interface operations {
     export_analysis_api_analyses__run_id__export_get: {
         parameters: {
             query?: {
-                format?: "json" | "html" | "docx";
+                format?: "json" | "full" | "html" | "docx";
             };
             header?: never;
             path: {

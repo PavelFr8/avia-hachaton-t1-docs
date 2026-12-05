@@ -145,3 +145,14 @@ def test_find_modality(text, force, polarity, explicit, modality_rules):
 def test_ambiguous_modal_english_is_not_silently_classified(modality_rules):
     modal = find_modality("The part may not be used.", rules=modality_rules)
     assert modal.force == "unknown"
+
+
+def test_date_in_words_and_table_position_are_not_measurements(numeric_rules):
+    text = (
+        "Регистрация 14 марта 2028 года. Срок хранения 2 года.\n"
+        "7г | Плита | Просвет 175 мкм"
+    )
+    values = find_quantities(text, rules=numeric_rules)
+    assert [v.raw for v in values] == ["2 года", "175 мкм"]
+    assert values[1].base_high == 0.175
+    assert values[1].base_unit == "mm"

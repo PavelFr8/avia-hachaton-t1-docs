@@ -14,6 +14,8 @@ class NameRule:
     pattern: re.Pattern[str]
     action: str | None = None
     keep_surface: bool = False
+    qualifier: re.Pattern[str] | None = None
+    qualified_name: str | None = None
 
 
 @dataclass(frozen=True)
@@ -27,8 +29,13 @@ class ContextLexicon:
     non_entity_nouns: frozenset[str]
     object_code: re.Pattern[str]
     aircraft_reference_prefix: re.Pattern[str]
+    applicability_header: re.Pattern[str]
+    next_model: dict[str, re.Pattern[str]]
+    specific_model: dict[str, re.Pattern[str]]
     conditions: dict[str, re.Pattern[str]]
     delegated_types: dict[str, str]
+    timed_event: re.Pattern[str]
+    deadline_anchor: re.Pattern[str]
     generic_action: re.Pattern[str] | None = None
 
 
@@ -53,6 +60,12 @@ def load_context_lexicon(path: Path) -> ContextLexicon:
                 re.compile(rule["pattern"], re.IGNORECASE),
                 rule.get("action"),
                 rule.get("keep_surface", False),
+                (
+                    re.compile(rule["qualifier"], re.IGNORECASE)
+                    if "qualifier" in rule
+                    else None
+                ),
+                rule.get("qualified_name"),
             )
             for rule in config[key]
         )
@@ -69,17 +82,54 @@ def load_context_lexicon(path: Path) -> ContextLexicon:
         aircraft_reference_prefix=re.compile(
             config["aircraft_reference_prefix"]
         ),
+        applicability_header=re.compile(config["applicability_header"], re.I),
+        next_model={
+            field: re.compile(
+                rf"\s*(?:,|и\b|или\b|/)\s*(?P<value>{code})\b", re.I
+            )
+            for field, code in config["model_codes"].items()
+        },
+        specific_model={
+            field: re.compile(
+                rf"\s*\(\s*(?:модель|модификация)\s+(?P<value>{code})\s*\)",
+                re.I,
+            )
+            for field, code in config["model_codes"].items()
+        },
         conditions={
-            field: re.compile(pattern, re.IGNORECASE)
+            field: re.compile(
+                pattern.replace(
+                    "{code}", config["model_codes"].get(field, "")
+                ),
+                re.IGNORECASE,
+            )
             for field, pattern in config["conditions"].items()
         },
         delegated_types=config["delegated_types"],
+        timed_event=re.compile(config["timed_event"], re.IGNORECASE),
+        deadline_anchor=re.compile(config["deadline_anchor"], re.IGNORECASE),
         generic_action=(
             re.compile(config["generic_action"], re.IGNORECASE)
             if "generic_action" in config
             else None
         ),
     )
+
+
+def _listed_models(text, field, first, lexicon):
+    # Outside an applicability header only expand a bare continuation of
+    # the same family. A document code can have the shape of an aircraft ID.
+    header = lexicon.applicability_header.match(text)
+    family = _normalized_code(first["value"]).split("-", 1)[0]
+    item = first
+    while item:
+        qualifier = lexicon.specific_model[field].match(text, item.end())
+        model = qualifier or item
+        yield field, model
+        item = lexicon.next_model[field].match(text, model.end())
+        if item and not header:
+            if _normalized_code(item["value"]).split("-", 1)[0] != family:
+                break
 
 
 def _scope_in(
@@ -100,12 +150,17 @@ def _scope_in(
                 for _, known in results
             ):
                 continue
-            results.append((field, match))
+            if field in lexicon.next_model:
+                results.extend(_listed_models(text, field, match, lexicon))
+            else:
+                results.append((field, match))
     return results
 
 
 def _normalized_code(value: str) -> str:
-    return value.upper().replace("‑", "-").replace("–", "-")
+    return "".join(value.upper().split()).translate(
+        str.maketrans("‐‑–", "---")
+    )
 
 
 def _collect_scope(
@@ -278,6 +333,47 @@ def _entity_name(
     return rule.name
 
 
+def _event_name(word: str) -> str:
+    word = word.casefold().replace("ё", "е")
+    return "приема" if word == "приемки" else word
+
+
+def _genitive(word: str, part: str):
+    return next(
+        (
+            form
+            for form in _morphology().parse(word)
+            if form.tag.POS == part and form.tag.case == "gent"
+        ),
+        None,
+    )
+
+
+def _deadline_context(text: str, lexicon: ContextLexicon, scope):
+    event = lexicon.timed_event.search(text)
+    anchor = lexicon.deadline_anchor.search(text)
+    if not event or not anchor:
+        return None
+    subject = _genitive(event["first"], "NOUN")
+    if event["second"]:
+        modifier = _genitive(event["first"], "ADJF")
+        following = _genitive(event["second"], "NOUN")
+        if modifier and following:
+            subject = following
+            scope.setdefault("mode", []).append(modifier.normal_form)
+    if not subject:
+        return None
+    action = _morphology().parse(event["action"])[0].inflect({"gent"})
+    if not action:
+        return None
+    scope.setdefault("phase", []).append(
+        "после " + _event_name(anchor["event"])
+    )
+    scope["raw"].append(anchor[0])
+    attribute = f"срок {action.word} {_event_name(event['event'])}"
+    return subject.normal_form, attribute
+
+
 def recognize_context(
     text: str,
     parents: tuple[str, ...] = (),
@@ -295,6 +391,13 @@ def recognize_context(
                 break
     action_match = _first_rule(text, lexicon.actions, excluded)
     attribute = attribute_match[0] if attribute_match is not None else None
+    attribute_name = attribute.name if attribute else None
+    if attribute and attribute.qualifier and attribute.qualified_name:
+        qualifier = attribute.qualifier.search(attribute_match[1].string)
+        if qualifier:
+            attribute_name = attribute.qualified_name.format(
+                value=" ".join(qualifier["value"].casefold().split())
+            )
     if action_match is not None:
         action = action_match[0].name
     elif attribute is not None:
@@ -302,14 +405,17 @@ def recognize_context(
     else:
         action = _generic_action(text, excluded, lexicon)
     entity = _entity(text, parents, excluded, lexicon, action)
+    scope = _collect_scope(levels, lexicon)
+    if attribute_name is None:
+        deadline = _deadline_context(text, lexicon, scope)
+        if deadline:
+            entity, attribute_name = deadline
     return ContextMatch(
         entity=entity,
         entity_key=entity.casefold() if entity is not None else None,
-        attribute=attribute.name if attribute is not None else None,
-        attribute_key=(
-            attribute.name.casefold() if attribute is not None else None
-        ),
+        attribute=attribute_name,
+        attribute_key=attribute_name.casefold() if attribute_name else None,
         action=action,
-        scope=_collect_scope(levels, lexicon),
+        scope=scope,
         excluded_spans=excluded,
     )

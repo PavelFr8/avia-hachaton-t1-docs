@@ -2,7 +2,7 @@ rules:
   - id: modality_may_not
     force: may
     polarity: negative
-    pattern: '(?:допускается|разрешается|можно)\s+не\b(?:\s+выполнять\b)?|need\s+not\b'
+    pattern: '(?:допускается|разрешается|можно)\s+не\b(?:\s+выполнять\b)?|need\s+not\b|(?:may|can)\s+be\s+(?:omitted|skipped)\b'
   - id: modality_must_not
     force: must_not
     pattern: 'не\s+(?:допускается|должен|должна|должно|должны)\b|запрещ(?:ается|ено)\b|(?:must|shall)\s+not\b|is\s+prohibited\b'
@@ -11,7 +11,7 @@ rules:
     pattern: 'may\s+not\b'
   - id: modality_must
     force: must
-    pattern: 'долж(?:ен|на|но|ны)\b|обязательн(?:ый|ая|ое|ые|а|о|ы)?\b|обязан(?:а|о|ы)?\b|требуется\b|необходимо\b|подлежит\b|must\b|shall\b|is\s+required\s+to\b'
+    pattern: 'долж(?:ен|на|но|ны)\b|обязательн(?:ый|ая|ое|ые|а|о|ы)?\b|обязан(?:а|о|ы)?\b|требуется\b|необходимо\b|подлежит\b|must\b|shall\b|(?:is|are)\s+required\b'
   - id: modality_should
     force: should
     pattern: 'рекомендуется\b|should\b|is\s+recommended\b'

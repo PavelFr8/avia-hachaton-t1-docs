@@ -1,20 +1,122 @@
+# Russian cardinal words used before a unit; their source spelling is preserved.
+number_words:
+  ноль: 0
+  один: 1
+  одна: 1
+  одно: 1
+  одну: 1
+  одного: 1
+  одной: 1
+  двух: 2
+  трёх: 3
+  трех: 3
+  четырёх: 4
+  четырех: 4
+  пяти: 5
+  шести: 6
+  семи: 7
+  восьми: 8
+  девяти: 9
+  десяти: 10
+  полтора: '3/2'
+  полторы: '3/2'
+  два: 2
+  две: 2
+  три: 3
+  четыре: 4
+  пять: 5
+  шесть: 6
+  семь: 7
+  восемь: 8
+  девять: 9
+  десять: 10
+  одиннадцать: 11
+  двенадцать: 12
+  тринадцать: 13
+  четырнадцать: 14
+  пятнадцать: 15
+  шестнадцать: 16
+  семнадцать: 17
+  восемнадцать: 18
+  девятнадцать: 19
+  двадцать: 20
+  тридцать: 30
+  сорок: 40
+  пятьдесят: 50
+  шестьдесят: 60
+  семьдесят: 70
+  восемьдесят: 80
+  девяносто: 90
+  сто: 100
+  двести: 200
+  триста: 300
+  четыреста: 400
+  пятьсот: 500
+  шестьсот: 600
+  семьсот: 700
+  восемьсот: 800
+  девятьсот: 900
+  тыс: 1000
+  тысяча: 1000
+  тысячи: 1000
+  тысяч: 1000
+  млн: 1000000
+  миллион: 1000000
+  миллиона: 1000000
+  миллионов: 1000000
+  млрд: 1000000000
+  миллиард: 1000000000
+  миллиарда: 1000000000
+  миллиардов: 1000000000
+day_ordinals:
+  первого: 1
+  первый: 1
+  второго: 2
+  второй: 2
+  третий: 3
+  третьего: 3
+  четвертого: 4
+  четвертый: 4
+  четвёртого: 4
+  четвёртый: 4
+  пятого: 5
+  пятый: 5
+  шестого: 6
+  шестой: 6
+  седьмого: 7
+  седьмой: 7
+  восьмого: 8
+  восьмой: 8
+  девятого: 9
+  девятый: 9
+  десятого: 10
+  десятый: 10
 prefixes:
   period_upper: 'не\s+реже\s+(?:(?:одного|один|1)\s+)?раз(?:а)?\s+в|at\s+least\s+once\s+every'
-  period_exact: 'кажд(?:ые|ый|ое|ую)\b|с\s+периодичностью\b|(?:every|each)\b'
-  upper: 'не\s+(?:более|выше|больше|превышает)\b|не\s+долж(?:ен|на|но|ны)\s+превышать\b|at\s+most\b|(?:shall\s+)?not\s+(?:exceed|more\s+than)\b|<=|≤'
-  lower: 'не\s+(?:менее|ниже|меньше)\b|at\s+least\b|not\s+less\s+than\b|>=|≥|от\b'
+  period_each: '(?:в\s+(?:конце|начале)\s+)?кажд(?:ые|ый|ое|ую|ого)\b|(?:every|each)\b'
+  period_exact: 'с\s+периодичностью\b'
+  upper: 'не\s+позднее\b|не\s+(?:более|выше|больше|превышает)\b|не\s+долж(?:ен|на|но|ны)\s+превышать\b|at\s+most\b|(?:shall\s+)?not\s+(?:exceed|more\s+than)\b|<=|≤'
+  lower: 'не\s+ранее\b|не\s+(?:менее|ниже|меньше)\b|at\s+least\b|not\s+less\s+than\b|>=|≥|от\b'
   strict_upper: 'менее\b|ниже\b|less\s+than\b|<|до\b'
   strict_lower: 'более\b|выше\b|greater\s+than\b|>'
-  exact: 'ровно\b|exactly\b'
+  exact: 'на\b(?=\s+{ordinal_day})|ровно\b|exactly\b'
 attribute_limits:
   qty_min_allowed: 'минимально\s+допустим(?:ая|ый|ое|ые)\b[^.!?;\n]{0,80}(?:[—–:]|\bсоставляет)\s*$'
-  qty_max_allowed: 'максимально\s+допустим(?:ая|ый|ое|ые)\b[^.!?;\n]{0,80}(?:[—–:]|\bсоставляет)\s*$'
+  qty_max_allowed: '\bограничени[ея]\s+ресурса\s*[—–:-]?\s*$|\bпредельный\s+срок\b[^.!?;\n]{0,80}[—–:]\s*$|\bотводится\s*$|максимально\s+допустим(?:ая|ый|ое|ые)\b[^.!?;\n]{0,80}(?:[—–:]|\bсоставляет)\s*$'
 protected:
+  - '\b(?:\d{1,2}\s+)?(?:январ[ьяе]|феврал[ьяе]|март[ае]?|апрел[ьяе]|ма[йея]|июн[ьяе]|июл[ьяе]|август[ае]?|сентябр[ьяе]|октябр[ьяе]|ноябр[ьяе]|декабр[ьяе])\s+\d{4}\s*(?:год[ау]?|г)\b'
+  - '\b(?:в|с|от|до)\s+(?:19|20)\d{2}\s+(?:год[уа]?|г\.)'
+  - '(?m)^[ \t]*\d+[а-яa-z](?=[ \t]*\|)'
   - '(?<!\d)(?:\d{1,2}[./]\d{1,2}[./]\d{4}|\d{4}-\d{2}-\d{2})(?!\d)'
   - '\b(?:п\.|ч\.|раздел|clause\b)\s*\d+(?:\.\d+)*'
   - '\bГОСТ\s*(?:Р\s+)?\d+(?:[.-]\d+)*'
   - '\b[A-ZА-ЯЁ]{2,}[-‐‑−]\d+[A-ZА-ЯЁ0-9-]*\b'
 units:
+  - symbol: мкм
+    dimension: length
+    base_unit: mm
+    scale: '1/1000'
+    aliases: [мкм, микрометр, микрометра, микрометров, µm, μm, um]
   - symbol: мм
     dimension: length
     base_unit: mm
@@ -61,7 +163,14 @@ units:
     dimension: pressure
     base_unit: Pa
     scale: 1000000
+    case_sensitive: true
     aliases: [МПа, MPa]
+  - symbol: мПа
+    dimension: pressure
+    base_unit: Pa
+    scale: '1/1000'
+    case_sensitive: true
+    aliases: [мПа, mPa]
   - symbol: бар
     dimension: pressure
     base_unit: Pa
@@ -87,16 +196,56 @@ units:
   - symbol: день
     dimension: calendar_time
     base_unit: day
-    aliases: [дн., дн, день, дня, дней, сутки, суток, сут., сут, day, days]
+    aliases: [календарного дня, календарный день, календарных дня, календарных дней, календарные дни, дн., дн, день, дня, дней, сутки, суток, сут., сут, day, days]
   - symbol: час
     dimension: calendar_time
     base_unit: day
     scale: '1/24'
     aliases: [ч., ч, час, часа, часов, h, hr, hrs, hour, hours]
+  - symbol: мин
+    dimension: calendar_time
+    base_unit: day
+    scale: '1/1440'
+    aliases: [мин, минута, минуту, минуты, минут, min, minute, minutes]
+  - symbol: с
+    dimension: calendar_time
+    base_unit: day
+    scale: '1/86400'
+    aliases: [с, сек, секунда, секунду, секунды, секунд, s, sec, second, seconds]
+  - symbol: рабочий день
+    dimension: calendar_time
+    base_unit: business_day
+    aliases: [рабочего дня, рабочий день, рабочих дня, рабочих дней, рабочие дни, business day, business days]
+  - symbol: час наработки
+    dimension: count
+    base_unit: operating_hour
+    aliases: [час фактической работы, часа фактической работы, часов фактической работы, час наработки, часа наработки, часов наработки, моточас, моточаса, моточасов, operating hour, operating hours]
+  - symbol: пиксель
+    dimension: count
+    base_unit: px
+    aliases: [пиксель, пикселя, пикселей, px, pixel, pixels]
+  - symbol: м/с
+    dimension: speed
+    base_unit: m/s
+    aliases: [м/с, m/s]
+  - symbol: км/ч
+    dimension: speed
+    base_unit: m/s
+    scale: '5/18'
+    aliases: [км/ч, km/h, kmh, kph]
+  - symbol: узел
+    dimension: speed
+    base_unit: m/s
+    scale: '463/900'
+    aliases: [узел, узла, узлов, kt, kts, knot, knots]
+  - symbol: лётный день
+    dimension: count
+    base_unit: flight_day
+    aliases: [лётный день, летный день, лётного дня, летного дня, лётных дня, летных дня, лётных дней, летных дней, flight day, flight days]
   - symbol: лётный час
     dimension: flight_hours
     base_unit: FH
-    aliases: [лётный час, лётных часа, лётных часов, летный час, летных часа, летных часов, flight hour, flight hours, FH]
+    aliases: [л.ч., л.ч, л. ч., л. ч, лётный час, лётных часа, лётных часов, летный час, летных часа, летных часов, flight hour, flight hours, FH]
   - symbol: цикл
     dimension: flight_cycles
     base_unit: FC

@@ -6,12 +6,17 @@ from fractions import Fraction
 import re
 from typing import Any
 
-_NUMBER = (
-    r"(?:[+−-]\s*|минус\s+|плюс\s+)?"
-    r"(?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)(?:[.,]\d+)?"
+_DIGITS = r"(?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)(?:[.,]\d+)?"
+# Unpunctuated Cyrillic «с» can also introduce a noun or a start date.
+_SECONDS_FOLLOW = re.compile(
+    r"\s*(?:$|[^\w\s]|(?:перед|после|до|при|между|для|"
+    r"на|без|или|и|затем)\b)",
+    re.I,
 )
+_SIGN = r"(?:[+−-]\s*|минус\s+|плюс\s+)?"
 _PREFIX_RULES = {
     "period_exact": "qty_periodic",
+    "period_each": "qty_periodic",
     "period_upper": "qty_not_less_often",
     "upper": "qty_upper_bound",
     "lower": "qty_lower_bound",
@@ -33,6 +38,9 @@ class Unit:
 class NumericRules:
     quantities: re.Pattern[str]
     units: Mapping[str, Unit]
+    exact_units: Mapping[str, Unit]
+    number_words: Mapping[str, Fraction]
+    day_ordinals: Mapping[str, int]
     prefixes: tuple[str, ...]
     attribute_limits: Mapping[str, re.Pattern[str]]
     protected: tuple[re.Pattern[str], ...]
@@ -79,6 +87,8 @@ def _unit_key(value: str) -> str:
 def compile_numeric_rules(data: Mapping[str, Any]) -> NumericRules:
     """Compile an already loaded numeric and unit lexicon."""
     units: dict[str, Unit] = {}
+    exact_units: dict[str, Unit] = {}
+    aliases: dict[str, str] = {}
     for entry in data["units"]:
         unit = Unit(
             symbol=entry["symbol"],
@@ -87,28 +97,76 @@ def compile_numeric_rules(data: Mapping[str, Any]) -> NumericRules:
             scale=Fraction(str(entry.get("scale", 1))),
         )
         for alias in entry["aliases"]:
-            units[_unit_key(alias)] = unit
+            spelling = " ".join(alias.split())
+            pattern = r"\s+".join(map(re.escape, spelling.split()))
+            if entry.get("case_sensitive"):
+                exact_units[spelling] = unit
+                pattern = f"(?-i:{pattern})"
+            else:
+                units[_unit_key(spelling)] = unit
+            aliases[spelling] = pattern
 
-    aliases = "|".join(
-        r"\s+".join(map(re.escape, alias.split()))
-        for alias in sorted(units, key=len, reverse=True)
+    unit_pattern = "|".join(
+        aliases[alias] for alias in sorted(aliases, key=len, reverse=True)
     )
-    prefixes = {
-        name: f"(?P<{name}>{pattern})"
-        for name, pattern in data["prefixes"].items()
+    number_words = {
+        word: Fraction(str(value))
+        for word, value in data.get("number_words", {}).items()
     }
+    number_pattern = _DIGITS
+    if number_words:
+        aliases = {
+            word: re.escape(word)
+            + (r"\.?" if word in {"тыс", "млн", "млрд"} else "")
+            for word in sorted(number_words, key=len, reverse=True)
+        }
+        words = "|".join(aliases.values())
+        scales = "|".join(
+            pattern
+            for key, pattern in aliases.items()
+            if number_words[key] >= 1000
+        )
+        word = rf"(?:{words})(?!\w)"
+        number_pattern = rf"{_DIGITS}|{word}(?:\s+{word})*"
+        if scales:
+            scaled = rf"{_DIGITS}\s+(?:{scales})(?!\w)"
+            tail = rf"(?:\s+(?>{_DIGITS}|{word}))*"
+            number_pattern = rf"{scaled}{tail}|{number_pattern}"
+        number_pattern = rf"(?:{number_pattern})"
+    day_ordinals = data.get("day_ordinals", {})
+    ordinal_words = "|".join(map(re.escape, day_ordinals))
+    day_unit = r"(?:(?:рабоч|календарн)[а-яё]+\s+)?(?:день|дня)\b"
+    ordinal_day = rf"(?:{ordinal_words})\s+{day_unit}"
+    number_pattern = _SIGN + number_pattern
+    if day_ordinals:
+        ordinal_number = rf"(?:{ordinal_words})(?=\s+{day_unit})"
+        number_pattern = rf"(?:{number_pattern}|{ordinal_number})"
+    prefixes = {}
+    for name, pattern in data["prefixes"].items():
+        pattern = pattern.replace("{ordinal_day}", ordinal_day)
+        prefixes[name] = f"(?P<{name}>{pattern})"
     prefix_pattern = "|".join(prefixes.values())
+    # Do not silently drop an unknown denominator (e.g. «мм/об»).
+    unit_end = r"(?!\w|\s*[/·*]\s*[^\W\d_])"
+    first = number_pattern
+    if "period_each" in prefixes:
+        # «каждый летный день» has no explicit multiplier.
+        first = rf"(?:{number_pattern}|(?(period_each)(?=\S)|(?!)))"
     quantities = re.compile(
         rf"(?<![\w.,‐‑-])(?:(?:{prefix_pattern})\s*)?"
-        rf"(?P<first>{_NUMBER})"
-        rf"(?:\s*(?:(?P<first_unit>{aliases})(?!\w)\s*)?"
+        rf"(?P<first>{first})"
+        rf"(?:\s*(?:(?P<first_unit>{unit_pattern}){unit_end}\s*)?"
         rf"(?P<separator>±|[-–—…]|\.\.\.|\bдо\b|\bto\b)\s*"
-        rf"(?P<second>{_NUMBER}))?\s*(?P<unit>{aliases})(?!\w)",
+        rf"(?P<second>{number_pattern}))?\s*"
+        rf"(?P<unit>{unit_pattern}){unit_end}",
         flags=re.IGNORECASE,
     )
     return NumericRules(
         quantities=quantities,
         units=units,
+        exact_units=exact_units,
+        number_words=number_words,
+        day_ordinals=day_ordinals,
         prefixes=tuple(prefixes),
         attribute_limits={
             rule: re.compile(pattern, re.IGNORECASE)
@@ -120,10 +178,50 @@ def compile_numeric_rules(data: Mapping[str, Any]) -> NumericRules:
     )
 
 
-def _number(text: str) -> Fraction:
-    compact = "".join(text.casefold().split())
-    compact = compact.replace("минус", "-").replace("плюс", "+")
-    return Fraction(compact.replace("−", "-").replace(",", "."))
+def _number(text: str, words: Mapping[str, Fraction]) -> Fraction | None:
+    raw = text.strip().casefold()
+    sign = -1 if raw.startswith(("−", "-", "минус")) else 1
+    unsigned = re.sub(r"^(?:минус|плюс|[+−-])\s*", "", raw)
+    if re.fullmatch(_DIGITS, unsigned):
+        return sign * Fraction("".join(unsigned.split()).replace(",", "."))
+
+    # Each group has up to three places (hundreds, tens, units).
+    # Larger multipliers separate groups: «две тысячи тридцать пять».
+    total = group = Fraction(0)
+    previous_scale = float("inf")
+    next_place = 1000
+    tokens = re.findall(rf"{_DIGITS}|[^\W\d_]+", unsigned)
+    for token in tokens:
+        if token[0].isdigit():
+            if next_place != 1000:
+                return None
+            group = Fraction("".join(token.split()).replace(",", "."))
+            next_place = 0
+            continue
+        value = words[token]
+        if value >= 1000:
+            if value >= previous_scale:
+                return None
+            total += (1 if next_place == 1000 else group) * value
+            group, next_place, previous_scale = Fraction(0), 1000, value
+        else:
+            if value >= next_place or (
+                len(tokens) > 1 and (value == 0 or value.denominator != 1)
+            ):
+                return None
+            group += value
+            if value >= 100:
+                next_place = 100
+            elif value >= 20:
+                next_place = 10
+            else:
+                next_place = 0
+    return sign * (total + group)
+
+
+def _unit(text: str, rules: NumericRules) -> Unit:
+    spelling = " ".join(text.split())
+    return rules.exact_units.get(spelling) or rules.units[_unit_key(spelling)]
 
 
 def _bound_rule(text: str, match: re.Match[str], rules: NumericRules) -> str:
@@ -165,10 +263,32 @@ def _quantity(
     match: re.Match[str],
     rules: NumericRules,
 ) -> Quantity | None:
-    first = _number(match["first"])
-    unit = rules.units[_unit_key(match["unit"])]
+    if match["unit"] == "с" and not _SECONDS_FOLLOW.match(text, match.end()):
+        return None
+    unit = _unit(match["unit"], rules)
+    ordinal = rules.day_ordinals.get(match["first"].casefold())
+    if not match["first"]:
+        if match["second"] is not None:
+            return None
+        if unit.dimension != "calendar_time" and unit.base_unit not in {
+            "flight_day",
+            "FH",
+            "FC",
+            "landing",
+            "operating_hour",
+        }:
+            return None
+        first = Fraction(1)
+    elif ordinal is not None:
+        if not (match["exact"] or match["upper"] or match["lower"]):
+            return None
+        first = Fraction(ordinal)
+    else:
+        first = _number(match["first"], rules.number_words)
+    if first is None:
+        return None
     if match["first_unit"]:
-        first_unit = rules.units[_unit_key(match["first_unit"])]
+        first_unit = _unit(match["first_unit"], rules)
         if (
             first_unit.dimension != unit.dimension
             or first_unit.base_unit != unit.base_unit
@@ -176,12 +296,19 @@ def _quantity(
             return None
         first = first * first_unit.scale / unit.scale
 
-    periodic = bool(match["period_upper"] or match["period_exact"])
+    periodic = any(
+        match.groupdict().get(name)
+        for name in ("period_each", "period_upper", "period_exact")
+    )
     rule_id = _bound_rule(text, match, rules)
     if match["second"] is None:
         low, high = _bounds(first, rule_id)
     else:
-        second = _number(match["second"])
+        if match["second"].casefold() in rules.day_ordinals:
+            return None
+        second = _number(match["second"], rules.number_words)
+        if second is None:
+            return None
         if match["separator"] == "±":
             low, high = first - second, first + second
             rule_id = "qty_tolerance"
@@ -230,7 +357,12 @@ def find_quantities(
             for start, end in protected
         ):
             continue
-        quantity = _quantity(text, match, rules)
+        try:
+            quantity = _quantity(text, match, rules)
+        except (OverflowError, ValueError):
+            # The JSON contract holds finite floats. Skip a corrupt number
+            # while continuing to extract the rest of the document.
+            continue
         if quantity is not None:
             quantities.append(quantity)
     return quantities

@@ -8,6 +8,7 @@ patterns:
   header: '^\s*(?P<field>[^:]+):\s*(?P<value>.*)$'
   revision: '^\s*(?:ред(?:акция|\.)|rev(?:ision|\.))\s*:?\s+(?P<edition>[\w.-]+)(?:\s+(?:от\s+)?(?P<version_date>\S.*))?\s*$'
   body_supersedes: '^\s*(?:(?:настоящ(?:ий|ая)\s+)?(?:документ|стандарт|регламент|редакция)\s+)?(?:введ[её]н[ао]?\s+взамен|выпущен[ао]?\s+взамен|взамен|supersedes)\s*:?\s+(?P<value>[^\n]+?)[.]?\s*$'
+  revoke_directive: '(?<!не )\bсчитать\s+утративш[а-яё]+\s+силу\s+директив[а-яё]*\s+л[её]тной\s+годности\s+№\s*(?P<designation>\d{4}[-‑–][\w-]+)(?:\s+от\s+(?P<date>\d{2}\.\d{2}\.\d{4}))?'
   supersedes: '^\s*(?:взамен|заменяет|supersedes)\s+(?P<supersedes>\S.*)$'
 
 header_fields:
