@@ -56,23 +56,6 @@ export function HistoryPage() {
   </PageFrame>
 }
 
-const creators = [
-  'Киселев Егор Александрович',
-  'Копылов Александр Андреевич',
-  'Кудинов Павел Дмитриевич',
-  'Столповский Максим Сергеевич',
-]
-
-/** Подвал главной: «О программе» и авторы — одной строкой, без анимации. */
-export function AboutFooter() {
-  return <footer className="erp-about" id="team" aria-labelledby="about-title">
-    <h2 id="about-title">О программе</h2>
-    <p>Т1 · Сборщик правок. Команда CLODEX:</p>
-    <ul role="list">{creators.map(name => <li key={name}>{name}</li>)}</ul>
-    <Link to="/help">Помощь</Link>
-  </footer>
-}
-
 export function HomePage() {
   const runs = useQuery({ queryKey: ['analyses'], queryFn: api.listAnalyses })
   const last = [...(runs.data ?? [])].sort(byNewest).find(r => r.status === 'done')

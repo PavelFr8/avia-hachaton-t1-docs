@@ -181,7 +181,7 @@ body { background: #f3f6f8; }
 .studio-dialog .erp-grid-wrap { margin-top: 12px; border: 1px solid var(--line-strong); max-height: 50dvh; }
 .studio-dialog .studio-input { border-radius: 3px; min-height: 36px; }
 
-/* Главная: картинка, действия, последние проверки, «О программе». */
+/* Главная: картинка, действия, последние проверки. */
 .erp-home { padding: 20px 20px 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .erp-home-hero { display: flex; align-items: center; gap: 32px; padding: 20px 28px; background: white; border: 1px solid var(--line-strong);
   background-image: linear-gradient(90deg, var(--ice), white 55%); }
@@ -189,14 +189,6 @@ body { background: #f3f6f8; }
 .erp-home-hero h1 { font-size: 28px; font-weight: 500; }
 .erp-home-hero p { margin-top: 8px; max-width: 56ch; color: var(--muted); font-size: 15px; }
 .erp-home-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-.erp-about { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-top: 28px; padding: 12px 96px 12px 20px;
-  border-top: 1px solid var(--line-strong); background: white; color: var(--muted); font-size: 13px; }
-.erp-about h2 { font-size: 13px; font-weight: 500; color: var(--ink); }
-.erp-about ul { display: contents; list-style: none; }
-.erp-about li + li::before { content: '· '; }
-.erp-about a { margin-left: auto; color: var(--cyan-dark); }
-.studio-main-home { padding-bottom: 0; display: flex; flex-direction: column; }
-.studio-main-home > .erp-home { flex: 1 0 auto; align-content: start; }
 
 @media (max-width: 720px) {
   .erp-body { padding: 12px 0 0; }
@@ -209,8 +201,6 @@ body { background: #f3f6f8; }
   .erp-section-head { padding: 0 12px; }
   .erp-home-runs .erp-list { border-inline: 0; }
   .erp-run-date { display: none; }
-  .erp-about { padding: 12px 80px 16px 12px; }
-  .erp-about a { margin-left: 0; }
 }
 
 /* Новая проверка: зона загрузки и таблица документов. */

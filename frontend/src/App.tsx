@@ -7,7 +7,7 @@ import { DocumentsPage } from './pages/DocumentsPage'
 import { FindingsPage } from './pages/FindingsPage'
 import { JournalPage } from './pages/JournalPage'
 import { HelpPage } from './pages/HelpPage'
-import { AboutFooter, HistoryPage, HomePage, RunList } from './pages/StudioPages'
+import { HistoryPage, HomePage, RunList } from './pages/StudioPages'
 import logo from './assets/studio/t1-logo.png'
 
 function SearchDialog({ close }: { close: () => void }) {
@@ -87,11 +87,10 @@ function Header() {
 export function App() {
   const { pathname } = useLocation()
   const [assistantOpen, setAssistantOpen] = useState(false)
-  const home = pathname === '/'
   return <div className="erp-app">
     <Header key={pathname} />
     <nav className="erp-sidebar" aria-label="Основная навигация"><SectionLinks /></nav>
-    <main id="main-content" tabIndex={-1} className={home ? 'studio-main studio-main-home' : 'studio-main'}>
+    <main id="main-content" tabIndex={-1} className="studio-main">
       {useMocks && <p className="studio-demo-label">Деморежим</p>}
       <Routes>
         <Route path="/" element={<HomePage />} />
@@ -103,7 +102,6 @@ export function App() {
         <Route path="/help" element={<HelpPage onAskAssistant={() => setAssistantOpen(true)} />} />
         <Route path="*" element={<section className="erp-form"><div className="erp-titlebar"><h1>Страница не найдена</h1></div><div className="erp-body"><Link to="/">На главную</Link></div></section>} />
       </Routes>
-      {home && <AboutFooter />}
     </main>
     <HelpChat open={assistantOpen} onOpenChange={setAssistantOpen} />
   </div>
