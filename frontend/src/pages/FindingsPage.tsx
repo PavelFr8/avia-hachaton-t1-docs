@@ -63,26 +63,32 @@ export function FindingsPage() {
   if (runs.isLoading) return <section className="studio-review"><p role="status">Загружаем результаты…</p></section>
   if (!runId) return <section className="studio-review"><div className="rv-empty"><h1>Проверка документов</h1><p>Загрузите документы и запустите первый анализ.</p><Link className="rv-btn rv-primary" to="/documents">Загрузить документы</Link> <Link className="rv-btn" to="/documents">Попробовать на примере</Link></div></section>
 
-  const index = list.findIndex(f => f.finding_id === detail)
-  const selected = list[index]
-  const done = list.filter(f => f.decision).length
-  const progress = <progress className="rv-progress" value={done} max={Math.max(1, list.length)} aria-label={`Решено ${done} из ${list.length}`} />
+  // Охват: фильтры из адреса без статуса — по нему очередь студии, вкладки и «Разобрать».
+  const scopeParams = new URLSearchParams(params)
+  scopeParams.delete('status')
+  const scope = scopeFindings(list, scopeParams, byId)
+  const picked = list.find(f => f.finding_id === detail)
+  const queueList = picked && !scope.includes(picked) ? list : scope
+  const index = queueList.findIndex(f => f.finding_id === detail)
+  const selected = queueList[index]
+  const done = queueList.filter(f => f.decision).length
+  const progress = <progress className="rv-progress" value={done} max={Math.max(1, queueList.length)} aria-label={`Решено ${done} из ${queueList.length}`} />
   if (detail && selected) return <section className="studio-review">
     <nav className="rv-crumb" aria-label="Навигация по проверке"><Link to={locationFor()}>‹ &nbsp; К результатам</Link><span>Проверка {runId}</span></nav>
     <h1>{findingSubject(selected)}</h1>
-    <div className="rv-meta"><FindingStatus finding={selected}/><span>Находка {index + 1} из {list.length}</span><span>{VERDICT_LABELS[selected.verdict]}</span>{selected.claim_a.entity && <span>{selected.claim_a.entity}</span>}</div>
+    <div className="rv-meta"><FindingStatus finding={selected}/><span>Находка {index + 1} из {queueList.length}</span><span>{VERDICT_LABELS[selected.verdict]}</span>{selected.claim_a.entity && <span>{selected.claim_a.entity}</span>}</div>
     <div className="rv-workspace">
       <aside className="rv-queue" aria-label="Находки проверки">
-        <div className="rv-queue-heading"><h2>Находки</h2><p>Решено {done} из {list.length}</p>{progress}</div>
-        <nav ref={queue} aria-label="Переход к находке">{list.map((f, i) => <Link key={f.finding_id} to={locationFor(f.finding_id)} aria-current={f === selected ? 'page' : undefined}>
+        <div className="rv-queue-heading"><h2>Находки</h2><p>Решено {done} из {queueList.length}</p>{progress}</div>
+        <nav ref={queue} aria-label="Переход к находке">{queueList.map((f, i) => <Link key={f.finding_id} to={locationFor(f.finding_id)} aria-current={f === selected ? 'page' : undefined}>
           <span>{i + 1}</span><strong>{findingSubject(f)}</strong>{f.decision && <b aria-label="Решено">✓</b>}
         </Link>)}</nav>
       </aside>
       <div className="rv-inspect">
         <FindingCard key={runId + selected.finding_id} finding={selected} documents={byId} />
         <nav className="rv-pagination" aria-label="Порядок разбора">
-          {index > 0 ? <Link to={locationFor(list[index - 1].finding_id)}>‹ &nbsp; Предыдущее</Link> : <span/>}
-          {index < list.length - 1 ? <Link to={locationFor(list[index + 1].finding_id)}>Следующее &nbsp; ›</Link> : <Link to={locationFor()}>К результатам &nbsp; ›</Link>}
+          {index > 0 ? <Link to={locationFor(queueList[index - 1].finding_id)}>‹ &nbsp; Предыдущее</Link> : <span/>}
+          {index < queueList.length - 1 ? <Link to={locationFor(queueList[index + 1].finding_id)}>Следующее &nbsp; ›</Link> : <Link to={locationFor()}>К результатам &nbsp; ›</Link>}
         </nav>
       </div>
     </div>
@@ -90,7 +96,7 @@ export function FindingsPage() {
 
   const tab = params.get('status') ?? 'all'
   const facets = [['verdict', 'Вердикт', VERDICT_LABELS], ['type', 'Тип', TYPE_LABELS], ['severity', 'Критичность', SEVERITY_LABELS]] as const
-  const next = list.find(f => !f.decision) ?? list[0]
+  const next = scope.find(f => !f.decision) ?? scope[0]
   const runUrl = (extra: Record<string, string> = {}) => '/findings?' + new URLSearchParams({ run: runId, ...extra })
   const typeUrl = (type: string) => runUrl({ type })
   const reviewUrl = (type?: string) => {
@@ -114,9 +120,9 @@ export function FindingsPage() {
     {status === 'done' && (findings.isLoading ? <p role="status">Загружаем находки…</p> : <>
       {detail && !selected && <p role="alert">Запрошенная находка отсутствует в этой проверке.</p>}
       {showList ? <>
-      <div className="rv-overview"><span>Решено {done} из {list.length}</span>{progress}</div>
+      <div className="rv-overview"><span>Решено {done} из {scope.length}</span>{progress}</div>
       <div className="rv-filterbar">
-        <div className="rv-tabs" role="group" aria-label="Статус решения">{([['all','Все',list.length],['open','Открытые',list.length-done],['done','Решённые',done]] as const).map(([v,l,n]) =>
+        <div className="rv-tabs" role="group" aria-label="Статус решения">{([['all','Все',scope.length],['open','Открытые',scope.length-done],['done','Решённые',done]] as const).map(([v,l,n]) =>
           <button type="button" key={v} aria-pressed={tab === v} onClick={() => change('status',v)}>{l} <span>{n}</span></button>)}</div>
         <input type="search" aria-label="Найти находку" placeholder="Найти находку" value={params.get('q') ?? ''} onChange={e => change('q',e.target.value)}/>
       </div>

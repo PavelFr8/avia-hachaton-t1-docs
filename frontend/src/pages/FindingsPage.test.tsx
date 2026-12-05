@@ -157,3 +157,31 @@ it('собирает черновик редакции в копиях и пок
   expect(await screen.findByText('/data/drafts/RUN-0001/doc2_reglament.согласовано.txt')).toBeTruthy()
   expect(createDraft).toHaveBeenCalledWith(done.run_id)
 })
+
+it('студия на type=units ходит только по находкам этого типа и сохраняет фильтр в ссылках', async () => {
+  mockFinishedRun()
+  showPage('/findings?run=RUN-0001&type=units&finding=FND-0002')
+  expect(await screen.findByText('Находка 1 из 2')).toBeTruthy()
+  expect(within(screen.getByRole('navigation', { name: 'Переход к находке' })).getAllByRole('link')).toHaveLength(2)
+  const nextLink = screen.getByRole('link', { name: /Следующее/ })
+  expect(nextLink.getAttribute('href')).toContain('type=units')
+  fireEvent.click(nextLink)
+  expect(await screen.findByText('Находка 2 из 2')).toBeTruthy()
+})
+
+it('type без находок: «По выбранным условиям находок нет» и ссылка «К сводке»', async () => {
+  mockFinishedRun(mockFindings.filter(f => f.type !== 'terminology'))
+  showPage('/findings?run=RUN-0001&type=terminology')
+  expect(await screen.findByText('По выбранным условиям находок нет.')).toBeTruthy()
+  expect(screen.getAllByRole('link', { name: /К сводке/ })).toHaveLength(1)
+})
+
+it('список: вкладки статуса считают в рамках типа, бейдж «Требует решения» на месте, «Разобрать» идёт в рамках типа', async () => {
+  mockFinishedRun()
+  showPage('/findings?run=RUN-0001&type=units')
+  expect((await screen.findByRole('button', { name: /^Все/ })).textContent).toContain('2')
+  expect(screen.getByRole('button', { name: /^Открытые/ }).textContent).toContain('2')
+  expect(screen.getByRole('button', { name: /^Решённые/ }).textContent).toContain('0')
+  expect(screen.getAllByText(/Требует решения/)).toHaveLength(2)
+  expect(screen.getAllByRole('link', { name: /Разобрать\s*›/ })[0].getAttribute('href')).toBe('/findings?run=RUN-0001&type=units&finding=FND-0002')
+})
