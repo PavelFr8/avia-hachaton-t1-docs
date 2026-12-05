@@ -1,0 +1,1311 @@
+{
+  "gold_sha256": "599cee9743915326105e5f914807d539aedaed3b9b9c65a1c8dc2052cc493a28",
+  "blind_commitment": "c0d1ba66fa46bbfd29a022839e5943d40835233a9248a774518a3cd74ea67e65",
+  "label_to_version": {
+    "U": "before",
+    "V": "after"
+  },
+  "source_reviews": {
+    "review-a.json:A": "b52f8232b0b07e0748c690e20a2932cd613383d1a51cb745b8f27dd6736a4e3a",
+    "review-b.json:B": "0702155176aafa31627dd6a5f64ad07a6d4383ef5026d514898e65d12085890c"
+  },
+  "source_novelty": [
+    "47779506c0562ac94bad31abe50ca1fa8551340daf710909888211a1eade6d20",
+    "b076de3f66c0fd1bd81301a6747154afd7078755d7a2789b007a953507c33070"
+  ],
+  "total": {
+    "reading": {
+      "denominator": 16,
+      "before": {
+        "match": 15,
+        "missing": 1
+      },
+      "after": {
+        "match": 15,
+        "missing": 1
+      },
+      "paired": {
+        "both": 15,
+        "neither": 1
+      }
+    },
+    "positive_facts": {
+      "denominator": 16,
+      "before": {
+        "missing": 8,
+        "partial": 8
+      },
+      "after": {
+        "partial": 9,
+        "missing": 7
+      },
+      "paired": {
+        "neither": 16
+      }
+    },
+    "printed_locations": {
+      "denominator": 16,
+      "before": {
+        "match": 8,
+        "mismatch": 2,
+        "no_claim": 6
+      },
+      "after": {
+        "match": 8,
+        "mismatch": 2,
+        "no_claim": 6
+      },
+      "paired": {
+        "both": 8,
+        "neither": 8
+      }
+    },
+    "negative_extraction": {
+      "denominator": 0,
+      "before": {},
+      "after": {},
+      "paired": {}
+    },
+    "positive_pairs": {
+      "denominator": 1,
+      "before": {
+        "missing_upstream": 1
+      },
+      "after": {
+        "missing_upstream": 1
+      },
+      "paired": {
+        "neither": 1
+      }
+    },
+    "negative_pairs": {
+      "denominator": 1,
+      "before": {
+        "no_alert_missing_upstream": 1
+      },
+      "after": {
+        "no_alert_missing_upstream": 1
+      },
+      "paired": {
+        "unresolved": 1
+      }
+    }
+  },
+  "by_group": {
+    "A": {
+      "reading": {
+        "denominator": 9,
+        "before": {
+          "match": 9
+        },
+        "after": {
+          "match": 9
+        },
+        "paired": {
+          "both": 9
+        }
+      },
+      "positive_facts": {
+        "denominator": 9,
+        "before": {
+          "missing": 3,
+          "partial": 6
+        },
+        "after": {
+          "partial": 7,
+          "missing": 2
+        },
+        "paired": {
+          "neither": 9
+        }
+      },
+      "printed_locations": {
+        "denominator": 9,
+        "before": {
+          "match": 6,
+          "mismatch": 2,
+          "no_claim": 1
+        },
+        "after": {
+          "match": 6,
+          "mismatch": 2,
+          "no_claim": 1
+        },
+        "paired": {
+          "both": 6,
+          "neither": 3
+        }
+      },
+      "negative_extraction": {
+        "denominator": 0,
+        "before": {},
+        "after": {},
+        "paired": {}
+      },
+      "positive_pairs": {
+        "denominator": 0,
+        "before": {},
+        "after": {},
+        "paired": {}
+      },
+      "negative_pairs": {
+        "denominator": 0,
+        "before": {},
+        "after": {},
+        "paired": {}
+      }
+    },
+    "B": {
+      "reading": {
+        "denominator": 7,
+        "before": {
+          "match": 6,
+          "missing": 1
+        },
+        "after": {
+          "match": 6,
+          "missing": 1
+        },
+        "paired": {
+          "both": 6,
+          "neither": 1
+        }
+      },
+      "positive_facts": {
+        "denominator": 7,
+        "before": {
+          "missing": 5,
+          "partial": 2
+        },
+        "after": {
+          "missing": 5,
+          "partial": 2
+        },
+        "paired": {
+          "neither": 7
+        }
+      },
+      "printed_locations": {
+        "denominator": 7,
+        "before": {
+          "no_claim": 5,
+          "match": 2
+        },
+        "after": {
+          "no_claim": 5,
+          "match": 2
+        },
+        "paired": {
+          "neither": 5,
+          "both": 2
+        }
+      },
+      "negative_extraction": {
+        "denominator": 0,
+        "before": {},
+        "after": {},
+        "paired": {}
+      },
+      "positive_pairs": {
+        "denominator": 1,
+        "before": {
+          "missing_upstream": 1
+        },
+        "after": {
+          "missing_upstream": 1
+        },
+        "paired": {
+          "neither": 1
+        }
+      },
+      "negative_pairs": {
+        "denominator": 1,
+        "before": {
+          "no_alert_missing_upstream": 1
+        },
+        "after": {
+          "no_alert_missing_upstream": 1
+        },
+        "paired": {
+          "unresolved": 1
+        }
+      }
+    }
+  },
+  "by_novelty": {
+    "near_repeat": {
+      "reading": {
+        "denominator": 3,
+        "before": {
+          "match": 3
+        },
+        "after": {
+          "match": 3
+        },
+        "paired": {
+          "both": 3
+        }
+      },
+      "positive_facts": {
+        "denominator": 3,
+        "before": {
+          "partial": 2,
+          "missing": 1
+        },
+        "after": {
+          "partial": 2,
+          "missing": 1
+        },
+        "paired": {
+          "neither": 3
+        }
+      },
+      "printed_locations": {
+        "denominator": 3,
+        "before": {
+          "match": 3
+        },
+        "after": {
+          "match": 3
+        },
+        "paired": {
+          "both": 3
+        }
+      },
+      "negative_extraction": {
+        "denominator": 0,
+        "before": {},
+        "after": {},
+        "paired": {}
+      },
+      "positive_pairs": {
+        "denominator": 0,
+        "before": {},
+        "after": {},
+        "paired": {}
+      },
+      "negative_pairs": {
+        "denominator": 0,
+        "before": {},
+        "after": {},
+        "paired": {}
+      }
+    },
+    "new_task": {
+      "reading": {
+        "denominator": 9,
+        "before": {
+          "match": 9
+        },
+        "after": {
+          "match": 9
+        },
+        "paired": {
+          "both": 9
+        }
+      },
+      "positive_facts": {
+        "denominator": 9,
+        "before": {
+          "partial": 4,
+          "missing": 5
+        },
+        "after": {
+          "partial": 4,
+          "missing": 5
+        },
+        "paired": {
+          "neither": 9
+        }
+      },
+      "printed_locations": {
+        "denominator": 9,
+        "before": {
+          "match": 2,
+          "mismatch": 2,
+          "no_claim": 5
+        },
+        "after": {
+          "match": 2,
+          "mismatch": 2,
+          "no_claim": 5
+        },
+        "paired": {
+          "both": 2,
+          "neither": 7
+        }
+      },
+      "negative_extraction": {
+        "denominator": 0,
+        "before": {},
+        "after": {},
+        "paired": {}
+      },
+      "positive_pairs": {
+        "denominator": 1,
+        "before": {
+          "missing_upstream": 1
+        },
+        "after": {
+          "missing_upstream": 1
+        },
+        "paired": {
+          "neither": 1
+        }
+      },
+      "negative_pairs": {
+        "denominator": 1,
+        "before": {
+          "no_alert_missing_upstream": 1
+        },
+        "after": {
+          "no_alert_missing_upstream": 1
+        },
+        "paired": {
+          "unresolved": 1
+        }
+      }
+    },
+    "new_wording_known_task": {
+      "reading": {
+        "denominator": 4,
+        "before": {
+          "match": 3,
+          "missing": 1
+        },
+        "after": {
+          "match": 3,
+          "missing": 1
+        },
+        "paired": {
+          "both": 3,
+          "neither": 1
+        }
+      },
+      "positive_facts": {
+        "denominator": 4,
+        "before": {
+          "missing": 2,
+          "partial": 2
+        },
+        "after": {
+          "partial": 3,
+          "missing": 1
+        },
+        "paired": {
+          "neither": 4
+        }
+      },
+      "printed_locations": {
+        "denominator": 4,
+        "before": {
+          "match": 3,
+          "no_claim": 1
+        },
+        "after": {
+          "match": 3,
+          "no_claim": 1
+        },
+        "paired": {
+          "both": 3,
+          "neither": 1
+        }
+      },
+      "negative_extraction": {
+        "denominator": 0,
+        "before": {},
+        "after": {},
+        "paired": {}
+      },
+      "positive_pairs": {
+        "denominator": 0,
+        "before": {},
+        "after": {},
+        "paired": {}
+      },
+      "negative_pairs": {
+        "denominator": 0,
+        "before": {},
+        "after": {},
+        "paired": {}
+      }
+    }
+  },
+  "by_stratum": {
+    "english_diagnostic": {
+      "reading": {
+        "denominator": 2,
+        "before": {
+          "match": 2
+        },
+        "after": {
+          "match": 2
+        },
+        "paired": {
+          "both": 2
+        }
+      },
+      "positive_facts": {
+        "denominator": 2,
+        "before": {
+          "missing": 2
+        },
+        "after": {
+          "missing": 2
+        },
+        "paired": {
+          "neither": 2
+        }
+      },
+      "printed_locations": {
+        "denominator": 2,
+        "before": {
+          "no_claim": 2
+        },
+        "after": {
+          "no_claim": 2
+        },
+        "paired": {
+          "neither": 2
+        }
+      },
+      "negative_extraction": {
+        "denominator": 0,
+        "before": {},
+        "after": {},
+        "paired": {}
+      },
+      "positive_pairs": {
+        "denominator": 0,
+        "before": {},
+        "after": {},
+        "paired": {}
+      },
+      "negative_pairs": {
+        "denominator": 1,
+        "before": {
+          "no_alert_missing_upstream": 1
+        },
+        "after": {
+          "no_alert_missing_upstream": 1
+        },
+        "paired": {
+          "unresolved": 1
+        }
+      }
+    },
+    "main": {
+      "reading": {
+        "denominator": 14,
+        "before": {
+          "match": 13,
+          "missing": 1
+        },
+        "after": {
+          "match": 13,
+          "missing": 1
+        },
+        "paired": {
+          "both": 13,
+          "neither": 1
+        }
+      },
+      "positive_facts": {
+        "denominator": 14,
+        "before": {
+          "missing": 6,
+          "partial": 8
+        },
+        "after": {
+          "partial": 9,
+          "missing": 5
+        },
+        "paired": {
+          "neither": 14
+        }
+      },
+      "printed_locations": {
+        "denominator": 14,
+        "before": {
+          "match": 8,
+          "mismatch": 2,
+          "no_claim": 4
+        },
+        "after": {
+          "match": 8,
+          "mismatch": 2,
+          "no_claim": 4
+        },
+        "paired": {
+          "both": 8,
+          "neither": 6
+        }
+      },
+      "negative_extraction": {
+        "denominator": 0,
+        "before": {},
+        "after": {},
+        "paired": {}
+      },
+      "positive_pairs": {
+        "denominator": 1,
+        "before": {
+          "missing_upstream": 1
+        },
+        "after": {
+          "missing_upstream": 1
+        },
+        "paired": {
+          "neither": 1
+        }
+      },
+      "negative_pairs": {
+        "denominator": 0,
+        "before": {},
+        "after": {},
+        "paired": {}
+      }
+    }
+  },
+  "entries": {
+    "AF01": {
+      "id": "AF01",
+      "group": "A",
+      "kind": "fact",
+      "doc": "A01",
+      "page": 57,
+      "clause": "8.5.5",
+      "novelty": {
+        "category": "new_wording_known_task",
+        "reason": "Порог гостиницы ночью и дневная альтернатива известны. В A01 сначала условие с наречиями и отметкой начала по расписанию, затем название услуги; в SL интервалы пояснены временем на часах и отдельными группами слов.",
+        "prior": [
+          {
+            "doc": "SL",
+            "page": 24,
+            "clause": "9.18",
+            "quote": "более 6 часов в ночное время"
+          }
+        ]
+      },
+      "stratum": "main",
+      "before": {
+        "reading": "match",
+        "extraction": "missing",
+        "locator": "match",
+        "claim_ids": [],
+        "support_ids": [
+          "CLM-19504"
+        ],
+        "reason": "Ночной порог 6 ч присутствует в неразрешённом фрагменте scope. Структурирован только другой порог >8 ч, предмет и момент отсчёта отсутствуют."
+      },
+      "after": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "match",
+        "claim_ids": [
+          "CLM-19504"
+        ],
+        "support_ids": [
+          "CLM-19702"
+        ],
+        "reason": "Знак > и 6 ч извлечены. Ночному порогу гостиницы ошибочно присвоен предмет «питание»; отсутствуют ночной режим и отсчёт по расписанию."
+      }
+    },
+    "AF02": {
+      "id": "AF02",
+      "group": "A",
+      "kind": "fact",
+      "doc": "A01",
+      "page": 57,
+      "clause": "8.5.8",
+      "novelty": {
+        "category": "new_wording_known_task",
+        "reason": "Прежние документы содержат тот же суточный ритм питания. В новом предложении вместе перечислены начальный порог и обе повторные ветви; ночная ветвь выражена числом и наречием без второго указателя периодичности.",
+        "prior": [
+          {
+            "doc": "SL",
+            "page": 24,
+            "clause": "9.18",
+            "quote": "через 8 часов в ночное время"
+          },
+          {
+            "doc": "S1",
+            "page": 23,
+            "clause": "11.8",
+            "quote": "каждые восемь часов - в ночное время"
+          }
+        ]
+      },
+      "stratum": "main",
+      "before": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "match",
+        "claim_ids": [
+          "CLM-20302",
+          "CLM-19901"
+        ],
+        "support_ids": [
+          "CLM-20101"
+        ],
+        "reason": "8 ч представлены как точное непериодическое значение. Порог >4 ч присутствует отдельно; отсутствуют предмет, ночная ветвь и привязка к расписанию. Периодическое значение 6 ч относится к дневной выдаче."
+      },
+      "after": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "match",
+        "claim_ids": [
+          "CLM-20302",
+          "CLM-20101"
+        ],
+        "support_ids": [
+          "CLM-20707"
+        ],
+        "reason": "8 ч представлены как непериодическое число без предмета и ночного условия. Название услуги и периодичность структурированы только для 6 ч; отдельный >4 ч не связан с ночной ветвью."
+      }
+    },
+    "AF03": {
+      "id": "AF03",
+      "group": "A",
+      "kind": "fact",
+      "doc": "A01",
+      "page": 58,
+      "clause": "8.5.9",
+      "novelty": {
+        "category": "new_task",
+        "reason": "Ранее описывался срок выдачи пищи пассажиру. Для стерильной зоны в A01 выделено другое действие: наступление времени принятия внутреннего решения спустя составной интервал при подтверждении задержки. Соответствующего предписания в семёрке не найдено.",
+        "prior": [
+          {
+            "doc": "SL",
+            "page": 24,
+            "clause": "9.18",
+            "quote": "Пассажиру предоставляется питание"
+          }
+        ]
+      },
+      "stratum": "main",
+      "before": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "match",
+        "claim_ids": [
+          "CLM-20911",
+          "CLM-21116"
+        ],
+        "support_ids": [],
+        "reason": "2 ч и 30 мин сохранены двумя самостоятельными величинами. Единого отрезка 150 минут, действия принятия решения в стерильной зоне и опорного момента по расписанию нет."
+      },
+      "after": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "match",
+        "claim_ids": [
+          "CLM-21116",
+          "CLM-21322"
+        ],
+        "support_ids": [],
+        "reason": "2 ч и 30 мин сохранены двумя самостоятельными величинами. Единого отрезка 150 минут, действия принятия решения в стерильной зоне и опорного момента по расписанию нет."
+      }
+    },
+    "AF04": {
+      "id": "AF04",
+      "group": "A",
+      "kind": "fact",
+      "doc": "A02",
+      "page": 29,
+      "clause": "3.9.5",
+      "novelty": {
+        "category": "near_repeat",
+        "reason": "Сохраняются конструкция возраста ребёнка с сопровождающим, соседние места и уточнение про один ряд. Возраст записан цифрами; глагол перенесён, добавлены регистрация и отсутствие доплаты. В обоих предложениях прослеживается один нормативный шаблон. Короткая цитата сама по себе не подтверждает дословного повтора.",
+        "prior": [
+          {
+            "doc": "SL",
+            "page": 32,
+            "clause": "12.1.10",
+            "quote": "и сопровождающему его пассажиру соседние пассажирские места"
+          }
+        ]
+      },
+      "stratum": "main",
+      "before": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "match",
+        "claim_ids": [
+          "CLM-6107"
+        ],
+        "support_ids": [],
+        "reason": "Верхняя граница 12 лет распознана как календарный интервал в месяцах. Предмет и сопровождение отсутствуют."
+      },
+      "after": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "match",
+        "claim_ids": [
+          "CLM-6218"
+        ],
+        "support_ids": [],
+        "reason": "Распознано ядро нормы: соседние места, возраст ребёнка <12 полных лет, сопровождение. Явно размеченный этап регистрации отсутствует в структурированных условиях. Отсутствие доплаты, ряд без прохода и класс обслуживания также присутствуют лишь в цитате."
+      }
+    },
+    "AF05": {
+      "id": "AF05",
+      "group": "A",
+      "kind": "fact",
+      "doc": "A02",
+      "page": 29,
+      "clause": "3.9.3",
+      "novelty": {
+        "category": "near_repeat",
+        "reason": "В SL уже выражены тот же предел по числу детей на взрослого, возраст и отсутствие отдельного места. A02 меняет грамматического субъекта. Следующее предложение про остальных детей в A02 и SL 12.1.2 совпадает дословно и подтверждает общий шаблон всего правила.",
+        "prior": [
+          {
+            "doc": "SL",
+            "page": 31,
+            "clause": "12.1.1",
+            "quote": "Перевозка одного ребенка в возрасте до двух лет"
+          },
+          {
+            "doc": "SL",
+            "page": 31,
+            "clause": "12.1.2",
+            "quote": "Перевозка других следующих с одним сопровождающим пассажиром детей"
+          }
+        ]
+      },
+      "stratum": "main",
+      "before": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "match",
+        "claim_ids": [
+          "CLM-5567"
+        ],
+        "support_ids": [],
+        "reason": "В цитате есть возрастная граница; модель переводит её в календарные месяцы. Нет предела один ребёнок на каждого взрослого, привязки к бесплатному провозу и отсутствию отдельного места."
+      },
+      "after": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "match",
+        "claim_ids": [
+          "CLM-5567"
+        ],
+        "support_ids": [],
+        "reason": "В цитате есть возрастная граница; модель переводит её в календарные месяцы. Нет предела один ребёнок на каждого взрослого, привязки к бесплатному провозу и отсутствию отдельного места."
+      }
+    },
+    "AF06": {
+      "id": "AF06",
+      "group": "A",
+      "kind": "fact",
+      "doc": "A02",
+      "page": 29,
+      "clause": "3.9.8",
+      "novelty": {
+        "category": "near_repeat",
+        "reason": "Ранее уже соседствовали требования предъявить документ при оформлении и регистрации и вычислять возраст на дату начала перевозки. Предложение о дате отсчёта совпадает. Дополнения A02: явная граница 12-ти лет и досмотр. Сходство относится к контексту обязанности, а не только к возрасту.",
+        "prior": [
+          {
+            "doc": "KA",
+            "page": 37,
+            "clause": "10.2",
+            "quote": "Возраст ребенка учитывается на дату начала перевозки от начального пункта отправления"
+          }
+        ]
+      },
+      "stratum": "main",
+      "before": {
+        "reading": "match",
+        "extraction": "missing",
+        "locator": "match",
+        "claim_ids": [],
+        "support_ids": [
+          "CLM-6218"
+        ],
+        "reason": "У предложения выделена только модальность must. Возраст 12-ти лет, обязанность предъявить подтверждающий документ и дата для расчёта возраста не структурированы."
+      },
+      "after": {
+        "reading": "match",
+        "extraction": "missing",
+        "locator": "match",
+        "claim_ids": [],
+        "support_ids": [
+          "CLM-6330"
+        ],
+        "reason": "У предложения выделена только модальность must. Возраст 12-ти лет, обязанность предъявить подтверждающий документ и дата для расчёта возраста не структурированы."
+      }
+    },
+    "AF07": {
+      "id": "AF07",
+      "group": "A",
+      "kind": "fact",
+      "doc": "A03",
+      "page": 21,
+      "clause": "Комната матери и ребенка, пункт о трансферной стыковке",
+      "novelty": {
+        "category": "new_task",
+        "reason": "В старых документах указана возможность пользоваться комнатой либо её местонахождение. Предписания о пределе пребывания как меньшем из продолжительности трансфера и 24 часов не найдено.",
+        "prior": [
+          {
+            "doc": "KA",
+            "page": 20,
+            "clause": "5.3",
+            "quote": "предоставление комнаты матери и ребёнка"
+          }
+        ]
+      },
+      "stratum": "main",
+      "before": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "mismatch",
+        "claim_ids": [
+          "CLM-3489"
+        ],
+        "support_ids": [],
+        "reason": "Верхняя включительная граница 24 ч верна. Нет предмета, области «трансфер» и предела по фактической длительности пересадки. Страница верна, в API ошибочно указан п. 3 вместо названия раздела и пункта о трансфере."
+      },
+      "after": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "mismatch",
+        "claim_ids": [
+          "CLM-3489"
+        ],
+        "support_ids": [],
+        "reason": "Верхняя включительная граница 24 ч верна. Нет предмета, области «трансфер» и предела по фактической длительности пересадки. Страница верна, в API ошибочно указан п. 3 вместо названия раздела и пункта о трансфере."
+      }
+    },
+    "AF08": {
+      "id": "AF08",
+      "group": "A",
+      "kind": "fact",
+      "doc": "A03",
+      "page": 21,
+      "clause": "Комната матери и ребенка, первый пункт",
+      "novelty": {
+        "category": "new_task",
+        "reason": "В исходной семёрке отсутствует пара местных ограничений на допуск в комнату до вылета и на длительность пребывания. Похожая фраза о начале регистрации относится к иной услуге.",
+        "prior": [
+          {
+            "doc": "KA",
+            "page": 20,
+            "clause": "5.3",
+            "quote": "предоставление комнаты матери и ребёнка"
+          }
+        ]
+      },
+      "stratum": "main",
+      "before": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "mismatch",
+        "claim_ids": [
+          "CLM-3163",
+          "CLM-3243"
+        ],
+        "support_ids": [],
+        "reason": "Извлечены 6 и 8 ч без идентификации услуги. 8 ч представлены как точное значение без смысла «не ранее» и отсчёта до вылета по расписанию. 6 ч — строгая верхняя граница вместо размеченного максимума пребывания. Страница верна; п. 3 не соответствует заголовку и первому пункту."
+      },
+      "after": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "mismatch",
+        "claim_ids": [
+          "CLM-3163",
+          "CLM-3243"
+        ],
+        "support_ids": [],
+        "reason": "Извлечены 6 и 8 ч без идентификации услуги. 8 ч представлены как точное значение без смысла «не ранее» и отсчёта до вылета по расписанию. 6 ч — строгая верхняя граница вместо размеченного максимума пребывания. Страница верна; п. 3 не соответствует заголовку и первому пункту."
+      }
+    },
+    "AF09": {
+      "id": "AF09",
+      "group": "A",
+      "kind": "fact",
+      "doc": "A03",
+      "page": 21,
+      "clause": "Комната матери и ребенка, пункт о времени прилёта",
+      "novelty": {
+        "category": "new_task",
+        "reason": "Семёрка задаёт день/ночь для гостиницы и питания. Услуга аэропорта предоставляется по отдельному часовому интервалу прилёта пассажира и распространяется на этот период. Такой связи с комнатой не найдено.",
+        "prior": [
+          {
+            "doc": "K4",
+            "page": 17,
+            "clause": "5.3",
+            "quote": "далее – ночное время"
+          }
+        ]
+      },
+      "stratum": "main",
+      "before": {
+        "reading": "match",
+        "extraction": "missing",
+        "locator": "no_claim",
+        "claim_ids": [],
+        "support_ids": [
+          "CLM-3489"
+        ],
+        "reason": "Утверждения об интервале времени суток 00:00–06:00 для прибывающих нет. В целом абзаце есть посторонняя цитата о 24 ч из соседнего пункта, с неверной меткой п. 3; это не утверждение о часах прилёта."
+      },
+      "after": {
+        "reading": "match",
+        "extraction": "missing",
+        "locator": "no_claim",
+        "claim_ids": [],
+        "support_ids": [
+          "CLM-3489"
+        ],
+        "reason": "Утверждения об интервале времени суток 00:00–06:00 для прибывающих нет. В целом абзаце есть посторонняя цитата о 24 ч из соседнего пункта, с неверной меткой п. 3; это не утверждение о часах прилёта."
+      }
+    },
+    "BF01": {
+      "id": "BF01",
+      "group": "B",
+      "kind": "fact",
+      "doc": "B1",
+      "page": 8,
+      "clause": "строка 119",
+      "novelty": {
+        "id": "BF01",
+        "category": "new_task",
+        "reason": "Привязка держателя и модели к номеру сертификата в государственном реестре. У MAK-1 и MAK-2 номер директивы связывался с нормативным действием в тексте."
+      },
+      "stratum": "main",
+      "before": {
+        "reading": "match",
+        "extraction": "missing",
+        "locator": "no_claim",
+        "claim_ids": [],
+        "support_ids": [],
+        "reason": "В строке 119 физической страницы 8 читаются модель и номер сертификата. На странице выдано только нерелевантное утверждение по Bell 505 из строки 111; структурной связи PC-12 и EASA.A.089 нет."
+      },
+      "after": {
+        "reading": "match",
+        "extraction": "missing",
+        "locator": "no_claim",
+        "claim_ids": [],
+        "support_ids": [],
+        "reason": "В строке 119 физической страницы 8 читаются модель и номер сертификата. На странице выдано только нерелевантное утверждение по Bell 505 из строки 111; структурной связи PC-12 и EASA.A.089 нет."
+      }
+    },
+    "BF02": {
+      "id": "BF02",
+      "group": "B",
+      "kind": "fact",
+      "doc": "B1",
+      "page": 6,
+      "clause": "строка 91",
+      "novelty": {
+        "id": "BF02",
+        "category": "new_task",
+        "reason": "Строка другой модели и признанный сертификат типа. Ранее не было табличной связки модели, держателя и номера сертификата."
+      },
+      "stratum": "main",
+      "before": {
+        "reading": "match",
+        "extraction": "missing",
+        "locator": "no_claim",
+        "claim_ids": [],
+        "support_ids": [],
+        "reason": "Строка 91 с моделью PС-24, держателем и номером EASA.A.594 читается на физической странице 6. Утверждений с этой страницы нет."
+      },
+      "after": {
+        "reading": "match",
+        "extraction": "missing",
+        "locator": "no_claim",
+        "claim_ids": [],
+        "support_ids": [],
+        "reason": "Строка 91 с моделью PС-24, держателем и номером EASA.A.594 читается на физической странице 6. Утверждений с этой страницы нет."
+      }
+    },
+    "BF03": {
+      "id": "BF03",
+      "group": "B",
+      "kind": "fact",
+      "doc": "B2",
+      "page": 61,
+      "clause": "3.1, таблица, строка 1",
+      "novelty": {
+        "id": "BF03",
+        "category": "new_wording_known_task",
+        "reason": "В F03, F04 и PAX05 числовая граница была привязана к событию отсчёта. Здесь срок задан ≥ за рабочие дни ДО первого полёта; оператор, предмет и формулировка отличаются."
+      },
+      "stratum": "main",
+      "before": {
+        "reading": "missing",
+        "extraction": "missing",
+        "locator": "no_claim",
+        "claim_ids": [],
+        "support_ids": [
+          "CLM-0600"
+        ],
+        "reason": "В текстовом слое API между «≥ 64 РД до планируемого» и «первого полета» попали текст соседних ячеек и номер строки. CLM-0600 берет точное значение из заголовка «64 рабочих дня» (raw), а не минимальный срок подачи из правой ячейки «≥ 64 РД». Извлечённого факта строки 1 с направлением отсчёта до первого полёта нет."
+      },
+      "after": {
+        "reading": "missing",
+        "extraction": "missing",
+        "locator": "no_claim",
+        "claim_ids": [],
+        "support_ids": [
+          "CLM-0600"
+        ],
+        "reason": "В текстовом слое API между «≥ 64 РД до планируемого» и «первого полета» попали текст соседних ячеек и номер строки. CLM-0600 берет точное значение из заголовка «64 рабочих дня» (raw), а не минимальный срок подачи из правой ячейки «≥ 64 РД». Извлечённого факта строки 1 с направлением отсчёта до первого полёта нет."
+      }
+    },
+    "BF04": {
+      "id": "BF04",
+      "group": "B",
+      "kind": "fact",
+      "doc": "B2",
+      "page": 86,
+      "clause": "11.2, заголовок",
+      "novelty": {
+        "id": "BF04",
+        "category": "new_task",
+        "reason": "Срок пятиэтапной сертификационной процедуры задан заголовком. В ключе семи документов этой семантики и роли заголовка нет."
+      },
+      "stratum": "main",
+      "before": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "match",
+        "claim_ids": [
+          "CLM-10883"
+        ],
+        "support_ids": [],
+        "reason": "CLM-10883 даёт 30 рабочих дней, физическую страницу 86 и пункт 11.2. Цитата включает и заголовок, и следующий абзац с другим сроком. Структурные entity, attribute и scope пусты: не определены ни процедура добавления нового типа, ни роль пятиэтапного срока из заголовка."
+      },
+      "after": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "match",
+        "claim_ids": [
+          "CLM-10883"
+        ],
+        "support_ids": [],
+        "reason": "CLM-10883 даёт 30 рабочих дней, физическую страницу 86 и пункт 11.2. Цитата включает и заголовок, и следующий абзац с другим сроком. Структурные entity, attribute и scope пусты: не определены ни процедура добавления нового типа, ни роль пятиэтапного срока из заголовка."
+      }
+    },
+    "BF05": {
+      "id": "BF05",
+      "group": "B",
+      "kind": "fact",
+      "doc": "B2",
+      "page": 86,
+      "clause": "11.2, абзац 1",
+      "novelty": {
+        "id": "BF05",
+        "category": "new_wording_known_task",
+        "reason": "У F03, F04 и PAX05 есть ограниченный срок для конкретного действия и условия. Здесь общий срок рассмотрения изменения задан в рабочих днях отдельным оборотом."
+      },
+      "stratum": "main",
+      "before": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "match",
+        "claim_ids": [
+          "CLM-11031"
+        ],
+        "support_ids": [],
+        "reason": "CLM-11031 даёт 60 рабочих дней, физическую страницу 86 и пункт 11.2. В объединённой цитате есть обе величины. Структурные entity, attribute и scope пусты, нет привязки именно к общему сроку рассмотрения ААК для ранее не эксплуатировавшегося типа."
+      },
+      "after": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "match",
+        "claim_ids": [
+          "CLM-11031"
+        ],
+        "support_ids": [],
+        "reason": "CLM-11031 даёт 60 рабочих дней, физическую страницу 86 и пункт 11.2. В объединённой цитате есть обе величины. Структурные entity, attribute и scope пусты, нет привязки именно к общему сроку рассмотрения ААК для ранее не эксплуатировавшегося типа."
+      }
+    },
+    "BF06": {
+      "id": "BF06",
+      "group": "B",
+      "kind": "fact",
+      "doc": "B3",
+      "page": 3,
+      "clause": "EASA Record No. C3469, Take-Off / Level",
+      "novelty": {
+        "id": "BF06",
+        "category": "new_task",
+        "reason": "Сертифицированный уровень шума в таблице с параметрами конфигурации и децибелами. Ранее были нормативные пороги, сроки, основания отказа и ссылки на акты, но не измеренный сертификационный параметр."
+      },
+      "stratum": "english_diagnostic",
+      "before": {
+        "reading": "match",
+        "extraction": "missing",
+        "locator": "no_claim",
+        "claim_ids": [],
+        "support_ids": [],
+        "reason": "Строка C3469 включает 77.4 на странице 3; соответствующих утверждений на этой странице нет. Уровень в дБ(A) и конфигурация не извлечены."
+      },
+      "after": {
+        "reading": "match",
+        "extraction": "missing",
+        "locator": "no_claim",
+        "claim_ids": [],
+        "support_ids": [],
+        "reason": "Строка C3469 включает 77.4 на странице 3; соответствующих утверждений на этой странице нет. Уровень в дБ(A) и конфигурация не извлечены."
+      }
+    },
+    "BF07": {
+      "id": "BF07",
+      "group": "B",
+      "kind": "fact",
+      "doc": "B3",
+      "page": 3,
+      "clause": "EASA Record No. C3469, Take-Off / Limit",
+      "novelty": {
+        "id": "BF07",
+        "category": "new_task",
+        "reason": "Предел сертификации по шуму в конфигурационной таблице, дБ(A), отличаемый от установленного уровня. Другой вид технического факта относительно прежнего ключа."
+      },
+      "stratum": "english_diagnostic",
+      "before": {
+        "reading": "match",
+        "extraction": "missing",
+        "locator": "no_claim",
+        "claim_ids": [],
+        "support_ids": [],
+        "reason": "Строка C3469 включает 88.0 на странице 3; соответствующих утверждений на этой странице нет. Предел по шуму для данной конфигурации не извлечён."
+      },
+      "after": {
+        "reading": "match",
+        "extraction": "missing",
+        "locator": "no_claim",
+        "claim_ids": [],
+        "support_ids": [],
+        "reason": "Строка C3469 включает 88.0 на странице 3; соответствующих утверждений на этой странице нет. Предел по шуму для данной конфигурации не извлечён."
+      }
+    },
+    "BP01": {
+      "id": "BP01",
+      "group": "B",
+      "kind": "pair",
+      "negative_control": false,
+      "facts": [
+        "BF04",
+        "BF05"
+      ],
+      "expected": "expert_review",
+      "novelty": {
+        "id": "BP01",
+        "category": "new_task",
+        "reason": "Разница сроков между заголовком и абзацем одной процедуры с возможным различием охватов."
+      },
+      "stratum": "main",
+      "before": {
+        "relation": "missing_upstream",
+        "card_ids": [],
+        "claim_ids": [
+          "CLM-10883",
+          "CLM-11031"
+        ],
+        "sides": [
+          {
+            "fact": "BF04",
+            "claim_ids": [
+              "CLM-10883"
+            ],
+            "extraction": "partial"
+          },
+          {
+            "fact": "BF05",
+            "claim_ids": [
+              "CLM-11031"
+            ],
+            "extraction": "partial"
+          }
+        ],
+        "reason": "Карточки экспертной проверки нет. Оба числовых утверждения найдены в п. 11.2, но ни одно не связано структурно с ролью срока и областью действия. Пропуск относится прежде всего к извлечению; отсутствие карточки само по себе не доказывает ошибку их сравнения."
+      },
+      "after": {
+        "relation": "missing_upstream",
+        "card_ids": [],
+        "claim_ids": [
+          "CLM-10883",
+          "CLM-11031"
+        ],
+        "sides": [
+          {
+            "fact": "BF04",
+            "claim_ids": [
+              "CLM-10883"
+            ],
+            "extraction": "partial"
+          },
+          {
+            "fact": "BF05",
+            "claim_ids": [
+              "CLM-11031"
+            ],
+            "extraction": "partial"
+          }
+        ],
+        "reason": "Карточки экспертной проверки нет. Оба числовых утверждения найдены в п. 11.2, но ни одно не связано структурно с ролью срока и областью действия. Пропуск относится прежде всего к извлечению; отсутствие карточки само по себе не доказывает ошибку их сравнения."
+      }
+    },
+    "BP02": {
+      "id": "BP02",
+      "group": "B",
+      "kind": "pair",
+      "negative_control": true,
+      "facts": [
+        "BF06",
+        "BF07"
+      ],
+      "expected": "no_conflict",
+      "novelty": {
+        "id": "BP02",
+        "category": "new_task",
+        "reason": "Сопоставление сертифицированного измеренного уровня и предела в двух столбцах одной конфигурационной таблицы."
+      },
+      "stratum": "english_diagnostic",
+      "before": {
+        "relation": "clean",
+        "card_ids": [],
+        "claim_ids": [],
+        "sides": [
+          {
+            "fact": "BF06",
+            "claim_ids": [],
+            "extraction": "missing"
+          },
+          {
+            "fact": "BF07",
+            "claim_ids": [],
+            "extraction": "missing"
+          }
+        ],
+        "both_sides_extracted": false,
+        "reason": "Ложной тревоги об отличии уровня от предела нет, вся строка C3469 прочитана. Оба размеченных утверждения отсутствуют, поэтому содержательное сравнение уровня и предела не проверено.",
+        "control_evidence": "no_alert_missing_upstream"
+      },
+      "after": {
+        "relation": "clean",
+        "card_ids": [],
+        "claim_ids": [],
+        "sides": [
+          {
+            "fact": "BF06",
+            "claim_ids": [],
+            "extraction": "missing"
+          },
+          {
+            "fact": "BF07",
+            "claim_ids": [],
+            "extraction": "missing"
+          }
+        ],
+        "both_sides_extracted": false,
+        "reason": "Ложной тревоги об отличии уровня от предела нет, вся строка C3469 прочитана. Оба размеченных утверждения отсутствуют, поэтому содержательное сравнение уровня и предела не проверено.",
+        "control_evidence": "no_alert_missing_upstream"
+      }
+    }
+  }
+}
