@@ -2,12 +2,14 @@
 import adminMetricsSample from '@contracts/admin-metrics.sample.json'
 import documentsSample from '@contracts/documents.sample.json'
 import findingsSample from '@contracts/findings.sample.json'
+import helpTopicsSample from '@contracts/help_topics.sample.json'
 import { reviewPair } from './reviewPair'
 import { reviewFinding, reviewRun } from './reviewDemo'
-import type { AdminMetrics, AnalysisRun, Decision, DecisionIn, Document, DocumentText, Finding } from './types'
+import type { AdminMetrics, AnalysisRun, Decision, DecisionIn, Document, DocumentText, Finding, HelpTopic } from './types'
 
 export const mockDocuments = documentsSample as unknown as Document[]
 export const mockFindings = findingsSample as unknown as Finding[]
+export const mockHelpTopics = helpTopicsSample as HelpTopic[]
 export const mockAdminMetrics = adminMetricsSample as unknown as AdminMetrics
 
 export const mockRun: AnalysisRun = {

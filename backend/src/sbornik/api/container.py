@@ -11,6 +11,11 @@ from sbornik.application.clock import Clock, SystemClock
 from sbornik.application.config import load_rules
 from sbornik.application.documents import DocumentService
 from sbornik.application.drafts import DraftService
+from sbornik.application.help import (
+    HelpService,
+    load_help_topics,
+    TOPICS_PATH,
+)
 from sbornik.domain.extraction import load_lexicons
 from sbornik.settings import AppSettings
 
@@ -24,6 +29,7 @@ class Container:
     documents: DocumentService
     analysis: AnalysisService
     drafts: DraftService
+    help: HelpService
 
 
 def build_container(
@@ -49,4 +55,10 @@ def build_container(
             clock=clock,
         ),
         drafts=DraftService(repository, settings.data_dir / "drafts"),
+        help=HelpService(
+            load_help_topics(TOPICS_PATH),
+            build_gateway(
+                settings.help_llm_mode or settings.llm_mode, telemetry
+            ),
+        ),
     )

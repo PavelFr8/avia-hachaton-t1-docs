@@ -6,7 +6,7 @@
 import datetime as dt
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from sbornik.domain.enums import (
     ClaimKind,
@@ -17,6 +17,7 @@ from sbornik.domain.enums import (
     DocType,
     FileFormat,
     Force,
+    HelpSource,
     LlmMode,
     LlmTask,
     Polarity,
@@ -460,3 +461,32 @@ class AdminMetrics(BaseModel):
     pipeline: PipelineMetrics
     llm: LlmMetrics
     decisions: DecisionMetrics
+
+
+class HelpTopic(BaseModel):
+    topic_id: str
+    question: str
+    answer: str
+
+
+class HelpTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    text: str = Field(max_length=1200)
+
+
+class HelpQuestion(BaseModel):
+    question: str = Field(min_length=1, max_length=500)
+    history: list[HelpTurn] = Field(default_factory=list, max_length=6)
+
+    @field_validator("question")
+    @classmethod
+    def _question_not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("question must not be blank")
+        return value
+
+
+class HelpAnswer(BaseModel):
+    answer: str
+    source: HelpSource
+    topic_ids: list[str]

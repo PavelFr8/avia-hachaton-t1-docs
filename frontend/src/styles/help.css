@@ -1,0 +1,11 @@
+/* Помощь: вопросы и ответы. Только токены из tokens.css. */
+.help { max-width: 980px; display: grid; gap: calc(var(--space) * 3); }
+.help-intro { display: grid; justify-items: start; gap: 12px; }
+.help-intro p { color: var(--muted); }
+.help-status { color: var(--muted); font-size: 14px; }
+.help-error { padding: 10px 14px; border-radius: var(--radius-sm); background: var(--amber-bg); color: var(--ink); font-size: 14px; }
+.help-topics { display: grid; gap: 12px; }
+.help-topics details { padding: 16px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.help-topics summary { font-weight: 500; cursor: pointer; }
+.help-topics p { margin-top: 12px; max-width: 70ch; line-height: 1.5; white-space: pre-line; }
+.help-link { justify-self: start; color: var(--cyan-dark); }

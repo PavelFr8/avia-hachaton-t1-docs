@@ -119,4 +119,15 @@ eval set_A: P=1,00, R=1,00, F1=1,00; set_B: P=1,00, R=1,00, F1=1,00.
 - студия проверки: очередь, счётчик и вкладки ограничены типом и фильтрами; бейдж решения в одну строку.
 Проверка: бэк, демо-набор 3/3; фронт vitest 55/55, lint, typecheck, build зелёные.
 Известно красным, не трогали: 3 теста `test_counted_operations` (Пашок) и Black на `backend/tests/parsing/test_plain_requirements.py`.
-Docker и браузер, `make check` целиком — проверяет интегратор перед пушем.
+Проверка интегратором: бэк pytest 163 passed / 3 известных failed, vitest 55/55; образ фронта в Docker собирается и содержит демо-тексты; в браузере сценарий демо → сводка → тип → разбор → принять → сводка обновилась, проверено на 1440 и 375.
+
+### 05.12.2026 — чат «Помощь» (`api/help-chat`)
+Ветка: `api/help-chat`, в `main` не влита.
+Добавлено:
+- пятая задача LLM `help_answer` (`LlmTask`), модели `HelpTopic`, `HelpTurn`, `HelpQuestion`, `HelpAnswer`, `HelpSource` в `contract.md`; в ветку `gateway.py` (зона Пашка) добавлена только ветка `HELP_ANSWER`;
+- `HelpService`: ответ модели по справке, а без ключа или при сбое — запасной поиск по темам (`help_topics.yaml`, 17 тем; основа, стоп-слова, отсечка 65);
+- `GET /api/help/topics`, `POST /api/help/ask` (вопрос до 500 символов, не пустой; история до 6 реплик по 1200 символов);
+- страница `/help`: чат, подсказки, список тем; образцы `contracts/help_*.sample.json`.
+Проверка (`LLM_MODE=off`): бэк 211 passed, 3 failed; vitest 66/66; lint, typecheck зелёные; `make check-api` без расхождений.
+Известно красным, не трогали: 3 теста `test_counted_operations` (Пашок) и Black на `backend/tests/parsing/test_plain_requirements.py`.
+Нужно согласие Сани и Пашка: правка `gateway.py` в их зоне, а `AGENTS.md` и `requirements.md` теперь говорят «пять задач» LLM.
