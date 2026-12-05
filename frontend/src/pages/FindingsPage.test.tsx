@@ -28,6 +28,7 @@ it('ведёт на загрузку документов, если запуск
   vi.spyOn(api, 'listDocuments').mockResolvedValue([])
   showPage()
   expect((await screen.findByRole('link', { name: 'Загрузить документы' })).getAttribute('href')).toBe('/documents')
+  expect(screen.getByRole('link', { name: 'Попробовать на примере' }).getAttribute('href')).toBe('/documents')
 })
 
 it.each([

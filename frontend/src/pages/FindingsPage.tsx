@@ -56,7 +56,7 @@ export function FindingsPage() {
   const error = runs.error ?? run.error ?? documents.error ?? findings.error
   if (error) return <section className="studio-review"><p role="alert">Не удалось загрузить данные. {error.message}</p><Link to="/history">Мои проверки</Link></section>
   if (runs.isLoading) return <section className="studio-review"><p role="status">Загружаем результаты…</p></section>
-  if (!runId) return <section className="studio-review"><div className="rv-empty"><h1>Проверка документов</h1><p>Загрузите документы и запустите первый анализ.</p><Link className="rv-btn rv-primary" to="/documents">Загрузить документы</Link></div></section>
+  if (!runId) return <section className="studio-review"><div className="rv-empty"><h1>Проверка документов</h1><p>Загрузите документы и запустите первый анализ.</p><Link className="rv-btn rv-primary" to="/documents">Загрузить документы</Link> <Link className="rv-btn" to="/documents">Попробовать на примере</Link></div></section>
 
   const index = list.findIndex(f => f.finding_id === detail)
   const selected = list[index]

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, useMocks } from '../api/client'
 import { analysisFailureText, RUN_STATUS_LABELS } from '../api/labels'
+import { runDemo } from '../demo/demoSet'
 import './WorkspacePages.css'
 
 const supportedSuffixes = ['.txt', '.docx', '.pdf', '.xlsx']
@@ -85,6 +86,14 @@ export function DocumentsPage() {
       queryClient.invalidateQueries({ queryKey: ['analyses'] })
     },
   })
+  const demo = useMutation({
+    mutationFn: () => runDemo(health.data?.llm_mode ?? 'off'),
+    onSuccess: (run) => {
+      setRunId(run.run_id)
+      queryClient.invalidateQueries({ queryKey: ['analyses'] })
+    },
+    onSettled: refreshDocuments,
+  })
   const run = useQuery({
     queryKey: ['analysis', runId],
     queryFn: () => api.getAnalysis(runId!),
@@ -95,7 +104,7 @@ export function DocumentsPage() {
     },
   })
   const status = run.data?.status
-  const working = analyze.isPending || (Boolean(runId) && status !== 'done' && status !== 'failed')
+  const working = analyze.isPending || demo.isPending || (Boolean(runId) && status !== 'done' && status !== 'failed')
   const locked = working || upload.isPending || remove.isPending
 
   useEffect(() => {
@@ -200,10 +209,16 @@ export function DocumentsPage() {
           <button type="button" className="corpus-ui-btn corpus-ui-primary" disabled={selectedIds.length === 0 || locked} onClick={() => analyze.mutate()}>
             {working ? 'Анализ…' : useMocks ? 'Открыть пример анализа' : `Запустить анализ (${selectedIds.length})`}
           </button>
+          {!useMocks && (
+            <button type="button" className="corpus-ui-btn corpus-ui-secondary" disabled={locked} onClick={() => demo.mutate()}>
+              Попробовать на примере
+            </button>
+          )}
           {!useMocks && health.data && <span className="corpus-ui-meta">LLM · {health.data.llm_mode}</span>}
         </div>
         {status && <p className="corpus-ui-feedback" role="status">{runId} · {RUN_STATUS_LABELS[status]}{status === 'running' && run.data?.stage && ` · ${stageLabels[run.data.stage]}`}</p>}
         {analyze.error && <p className="corpus-ui-feedback" role="alert">Не удалось запустить анализ. {analyze.error.message}</p>}
+        {demo.error && <p className="corpus-ui-feedback" role="alert">Не удалось запустить пример. {demo.error.message}</p>}
         {run.error && (
           <div className="corpus-ui-feedback" role="alert">
             <p>Не удалось получить статус {runId}. {run.error.message}</p>
