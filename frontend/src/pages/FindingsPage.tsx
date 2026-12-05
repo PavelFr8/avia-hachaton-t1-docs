@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, type ExportFormat, useMocks } from '../api/client'
 import { analysisFailureText, RUN_STATUS_LABELS, SEVERITY_LABELS, TYPE_LABELS, VERDICT_LABELS } from '../api/labels'
@@ -7,9 +7,10 @@ import type { Document } from '../api/types'
 import { FindingCard } from '../components/FindingCard'
 import { FindingList, FindingStatus } from '../components/FindingList'
 import { findingSubject } from '../components/reviewPresentation'
-import { RunDashboard } from '../components/RunDashboard'
 import { scopeFindings, summarize } from '../findings/summary'
 import '../styles/review-studio.css'
+
+const RunDashboard = lazy(() => import('../components/RunDashboard').then(m => ({ default: m.RunDashboard })))
 
 const exportFormats: ExportFormat[] = ['json', 'html', 'docx']
 
@@ -130,7 +131,9 @@ export function FindingsPage() {
         <div>{facets.map(([key,label,options]) => <label key={key}>{label}<select value={params.get(key) ?? ''} onChange={e => change(key,e.target.value)}><option value="">Все</option>{Object.entries(options).map(([v,l]) => <option key={v} value={v}>{l}</option>)}</select></label>)}</div>
       </details>
       <FindingList findings={scopeFindings(list, params, byId)} documents={byId} detailUrl={locationFor}/>
-      </> : <RunDashboard summary={summarize(list, byId)} typeUrl={typeUrl} reviewUrl={reviewUrl}/>}
+      </> : <Suspense fallback={<p role="status">Загружаем сводку…</p>}>
+        <RunDashboard summary={summarize(list, byId)} typeUrl={typeUrl} reviewUrl={reviewUrl}/>
+      </Suspense>}
       {!useMocks && <DraftPanel key={runId} runId={runId} />}
     </>)}
   </section>
