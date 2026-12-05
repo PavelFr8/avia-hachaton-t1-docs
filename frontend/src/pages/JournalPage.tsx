@@ -41,9 +41,9 @@ export function JournalPage() {
           <tbody>
             {rows.map((decision) => (
               <tr key={decision.decision_id} data-action={decision.action}>
-                <td>{formatTime(decision.at)}</td>
-                <td className="mono">{decision.run_id}</td>
-                <td>
+                <td data-label="Когда">{formatTime(decision.at)}</td>
+                <td data-label="Запуск" className="mono">{decision.run_id}</td>
+                <td data-label="Находка">
                   <Link
                     className="mono"
                     to={`/findings?run=${encodeURIComponent(decision.run_id)}&finding=${encodeURIComponent(decision.finding_id)}`}
@@ -51,13 +51,13 @@ export function JournalPage() {
                     {decision.finding_id}
                   </Link>
                 </td>
-                <td className="journal__action">{DECISION_LABELS[decision.action]}</td>
-                <td>{decision.user}</td>
-                <td className="journal__text">{decision.original_text ?? '—'}</td>
-                <td className="journal__text">
+                <td data-label="Решение" className="journal__action">{DECISION_LABELS[decision.action]}</td>
+                <td data-label="Кто">{decision.user}</td>
+                <td data-label="Было" className="journal__text">{decision.original_text ?? '—'}</td>
+                <td data-label="Стало" className="journal__text">
                   {decision.action === 'edit' ? decision.final_text : decision.action === 'accept' ? decision.original_text ?? '—' : '—'}
                 </td>
-                <td>{decision.comment ?? '—'}</td>
+                <td data-label="Комментарий">{decision.comment ?? '—'}</td>
               </tr>
             ))}
           </tbody>

@@ -975,3 +975,42 @@ main {
   padding: 4px 0;
   overflow-wrap: anywhere;
 }
+
+@media (max-width: 768px) {
+  .journal__table thead {
+    display: none;
+  }
+
+  .journal__table,
+  .journal__table tbody,
+  .journal__table tr,
+  .journal__table td {
+    display: block;
+  }
+
+  .journal__table tr {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: var(--space);
+    margin-bottom: var(--space);
+  }
+
+  .journal__table td,
+  .journal__table td.journal__text {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: var(--space);
+    white-space: normal;
+    min-width: 0;
+    max-width: none;
+    border-bottom: none;
+    padding: 4px 0;
+  }
+
+  .journal__table td::before {
+    content: attr(data-label);
+    color: var(--color-text-muted);
+    font-family: var(--font-body);
+    font-size: 13px;
+  }
+}
