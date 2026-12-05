@@ -146,8 +146,9 @@ def _page_text(page, warnings):
         return text
     if all(CAPTION.fullmatch(s) for s in recognized.splitlines()):
         warnings.append(
-            f"Страница {page.page_number}: OCR распознал только подписи "
-            "к рисункам, чертёж требует просмотра человеком"
+            f"Страница {page.page_number}: {reason}, "
+            "OCR распознал только подписи к рисункам, "
+            "чертёж требует просмотра человеком"
         )
         if text.strip() and not _looks_damaged(text):
             missing = [

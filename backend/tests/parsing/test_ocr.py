@@ -156,5 +156,7 @@ def test_sparse_caption_marks_incomplete_page(tmp_path, monkeypatch):
     monkeypatch.setattr(office, "recognize_page", lambda page: "Fig. 1")
     parsed = parse_document(path, "DOC-001")
     assert parsed.source_text == "Fig. 1"
-    assert "только подписи" in parsed.document.warnings[0]
+    assert "нет текстового слоя, OCR распознал только подписи" in (
+        parsed.document.warnings[0]
+    )
     assert not extract_claims(parsed, LEXICONS, None)
