@@ -2253,6 +2253,16 @@
             ],
             "title": "Stale Edition Of"
           },
+          "recommendation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Recommendation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "decision": {
             "anyOf": [
               {
@@ -2906,6 +2916,56 @@
           "verdict_invariance"
         ],
         "title": "QualityReport"
+      },
+      "Recommendation": {
+        "properties": {
+          "basis": {
+            "type": "string",
+            "enum": [
+              "stricter",
+              "earliest_of_both"
+            ],
+            "title": "Basis"
+          },
+          "claim_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Claim Ids"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "text_source": {
+            "type": "string",
+            "enum": [
+              "template",
+              "llm"
+            ],
+            "title": "Text Source",
+            "default": "template"
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Proposal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "basis",
+          "claim_ids",
+          "text"
+        ],
+        "title": "Recommendation",
+        "description": "Подсказка эксперту при requires_expert: вариант выбирает код."
       },
       "Reference": {
         "properties": {
