@@ -86,7 +86,8 @@ export function DocumentsPage() {
           <input
             type="file"
             multiple
-            accept=".txt"
+            accept=".txt,.docx,.pdf,.xlsx"
+            aria-describedby="upload-formats"
             disabled={locked}
             onChange={(event) => {
               const files = Array.from(event.target.files ?? [])
@@ -95,6 +96,9 @@ export function DocumentsPage() {
             }}
           />
         </label>
+      )}
+      {!useMocks && (
+        <p id="upload-formats" className="muted">Форматы: TXT, DOCX, PDF с текстовым слоем, XLSX.</p>
       )}
       {upload.isPending && <p role="status">Загружаем файлы…</p>}
       {upload.error && <p role="alert">Ошибка загрузки. {upload.error.message}</p>}
