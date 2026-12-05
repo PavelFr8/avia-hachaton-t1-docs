@@ -8,6 +8,7 @@ import threading
 from sbornik.domain.enums import Severity, Verdict
 from sbornik.domain.models import (
     AnalysisRun,
+    Claim,
     Decision,
     Document,
     DocumentPatch,
@@ -41,6 +42,7 @@ class InMemoryRepository:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._parsed: dict[str, ParsedDocument] = {}
+        self._sources: dict[str, tuple[list[Document], list[Claim]]] = {}
         self._runs: dict[str, AnalysisRun] = {}
         self._findings: dict[str, dict[str, Finding]] = {}
         self._decisions: list[Decision] = []
@@ -110,8 +112,20 @@ class InMemoryRepository:
             self._runs.values(), key=lambda run: run.run_id, reverse=True
         )
 
-    def save_findings(self, run_id: str, findings: list[Finding]) -> None:
+    def get_run_sources(
+        self, run_id: str
+    ) -> tuple[list[Document], list[Claim]]:
+        return self._sources.get(run_id, ([], []))
+
+    def save_results(
+        self,
+        run_id: str,
+        documents: list[Document],
+        claims: list[Claim],
+        findings: list[Finding],
+    ) -> None:
         with self._lock:
+            self._sources[run_id] = (documents, claims)
             self._findings[run_id] = {f.finding_id: f for f in findings}
 
     def list_findings(

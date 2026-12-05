@@ -1,0 +1,322 @@
+{
+  "set_A": {
+    "documents": 5,
+    "claims": 34,
+    "verdicts": {
+      "conflict": 8,
+      "version": 2,
+      "insufficient_data": 2,
+      "compatible": 3
+    },
+    "line_errors": [],
+    "warnings": 0,
+    "verified_spans": 66,
+    "judge_rows": 15,
+    "quality": {
+      "type": null,
+      "tp": 15,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    }
+  },
+  "set_B": {
+    "documents": 5,
+    "claims": 16,
+    "verdicts": {
+      "conflict": 3,
+      "version": 1,
+      "insufficient_data": 1,
+      "compatible": 2
+    },
+    "line_errors": [],
+    "warnings": 0,
+    "verified_spans": 31,
+    "judge_rows": 7,
+    "quality": {
+      "type": null,
+      "tp": 7,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    }
+  },
+  "parser_golden": {
+    "documents": 6,
+    "claims": 6,
+    "verdicts": {
+      "conflict": 1,
+      "compatible": 1
+    },
+    "line_errors": [],
+    "warnings": 1,
+    "verified_spans": 10,
+    "judge_rows": 3,
+    "gold_quantities": 5,
+    "exact_judge_json": true
+  },
+  "first_run": {
+    "documents": 2,
+    "claims": 2,
+    "verdicts": {
+      "conflict": 1
+    },
+    "line_errors": [],
+    "warnings": 0,
+    "verified_spans": 4,
+    "judge_rows": 1
+  },
+  "manual-review/TXT для проверки 17 и 31 мм": {
+    "documents": 2,
+    "claims": 2,
+    "verdicts": {
+      "version": 1
+    },
+    "line_errors": [],
+    "warnings": 0,
+    "verified_spans": 5,
+    "judge_rows": 1
+  },
+  "manual-review/Паспорт и инструкция — проверка пересечений": {
+    "documents": 2,
+    "claims": 6,
+    "verdicts": {
+      "conflict": 1
+    },
+    "line_errors": [],
+    "warnings": 0,
+    "verified_spans": 8,
+    "judge_rows": 1
+  },
+  "manual-review/Регламент участка хранения — две редакции": {
+    "documents": 2,
+    "claims": 7,
+    "verdicts": {
+      "version": 1
+    },
+    "line_errors": [],
+    "warnings": 0,
+    "verified_spans": 10,
+    "judge_rows": 1
+  },
+  "blind": {
+    "input_hashes": 25,
+    "gold_spans": 147,
+    "mixed_case_matches": [
+      "M01",
+      "M02",
+      "M07",
+      "M10"
+    ],
+    "packages": {
+      "Входные документы/01 Метрология": {
+        "documents": 5,
+        "claims": 41,
+        "verdicts": {
+          "conflict": 3,
+          "compatible": 1
+        },
+        "line_errors": [],
+        "warnings": 0,
+        "verified_spans": 51,
+        "judge_rows": 4,
+        "replay_verified_spans": [
+          51,
+          51,
+          51
+        ]
+      },
+      "Входные документы/02 Архив и редакции": {
+        "documents": 5,
+        "claims": 49,
+        "verdicts": {
+          "conflict": 2,
+          "version": 1
+        },
+        "line_errors": [],
+        "warnings": 0,
+        "verified_spans": 61,
+        "judge_rows": 3,
+        "replay_verified_spans": [
+          61,
+          61,
+          61
+        ]
+      },
+      "Входные документы/03 Производственная переписка": {
+        "documents": 5,
+        "claims": 34,
+        "verdicts": {
+          "conflict": 2
+        },
+        "line_errors": [],
+        "warnings": 0,
+        "verified_spans": 40,
+        "judge_rows": 2,
+        "replay_verified_spans": [
+          40,
+          40,
+          40
+        ]
+      },
+      "Входные документы/04 Фотопост приёмки": {
+        "documents": 5,
+        "claims": 29,
+        "verdicts": {
+          "compatible": 1
+        },
+        "line_errors": [],
+        "warnings": 0,
+        "verified_spans": 31,
+        "judge_rows": 1,
+        "replay_verified_spans": [
+          31,
+          31,
+          31
+        ],
+        "measured_gold_sources": {
+          "P04": 2,
+          "P05": 2,
+          "P06": 3
+        }
+      },
+      "Разные форматы/01 Метрология": {
+        "documents": 5,
+        "claims": 41,
+        "verdicts": {
+          "conflict": 3,
+          "compatible": 1
+        },
+        "line_errors": [],
+        "warnings": 0,
+        "verified_spans": 51,
+        "judge_rows": 4,
+        "replay_verified_spans": [
+          51,
+          51,
+          51
+        ]
+      }
+    },
+    "conflict_evaluation": {
+      "expected": 8,
+      "semantic_matches": [
+        "M01",
+        "M07",
+        "M10",
+        "R03",
+        "R04",
+        "R13",
+        "W02",
+        "W03"
+      ],
+      "missing": [],
+      "literal_label_matches": [
+        "M01",
+        "M07",
+        "M10",
+        "R04",
+        "R13",
+        "W02",
+        "W03"
+      ],
+      "duplicates": {},
+      "unmatched_conflict_cards": 0,
+      "recall": 1.0,
+      "precision_against_key": 1.0
+    },
+    "repair_checks": {
+      "M07": {
+        "retain_measurements": true,
+        "repeat_reading": true
+      },
+      "M10": {
+        "winner": true,
+        "target": true,
+        "target_unit_pa": true
+      },
+      "M01": {
+        "winner": true,
+        "target": true,
+        "corrected_nominal": true
+      },
+      "R04": {
+        "winner": true,
+        "target": true,
+        "deadline": true,
+        "active_order_supported": true
+      },
+      "R03": {
+        "winner": true,
+        "target": true,
+        "active_reference_and_form": true
+      },
+      "R13": {
+        "expert_without_winner_or_edit": true,
+        "authority_cited": true
+      },
+      "W03": {
+        "winner": true,
+        "target": true,
+        "sealed_cassette_instruction": true,
+        "replacement_in_english": true
+      },
+      "W02": {
+        "winner": true,
+        "target": true,
+        "definition": true
+      }
+    },
+    "negative_controls": {
+      "total": 39,
+      "false_conflict": [],
+      "explicit_expected_verdict": [
+        "M02",
+        "P04"
+      ],
+      "no_conflict_without_expected_card": [
+        "M03",
+        "M04",
+        "M05",
+        "M06",
+        "M08",
+        "M09",
+        "M11",
+        "M12",
+        "P01",
+        "P02",
+        "P03",
+        "P05",
+        "P06",
+        "P07",
+        "P08",
+        "P09",
+        "P10",
+        "R01",
+        "R02",
+        "R05",
+        "R06",
+        "R07",
+        "R08",
+        "R09",
+        "R10",
+        "R11",
+        "R12",
+        "W01",
+        "W04",
+        "W05",
+        "W06",
+        "W07",
+        "W08",
+        "W09",
+        "W10",
+        "W11",
+        "W12"
+      ]
+    }
+  }
+}

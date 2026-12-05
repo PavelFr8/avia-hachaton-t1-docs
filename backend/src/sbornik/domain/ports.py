@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from sbornik.domain.enums import LlmTask
 from sbornik.domain.models import (
     AnalysisRun,
+    Claim,
     Decision,
     Document,
     DocumentPatch,
@@ -79,7 +80,17 @@ class Repository(Protocol):
 
     def list_runs(self) -> list[AnalysisRun]: ...
 
-    def save_findings(self, run_id: str, findings: list[Finding]) -> None: ...
+    def get_run_sources(
+        self, run_id: str
+    ) -> tuple[list[Document], list[Claim]]: ...
+
+    def save_results(
+        self,
+        run_id: str,
+        documents: list[Document],
+        claims: list[Claim],
+        findings: list[Finding],
+    ) -> None: ...
 
     def list_findings(
         self, run_id: str, filters: FindingFilters

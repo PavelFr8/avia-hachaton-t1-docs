@@ -1,0 +1,68 @@
+{
+  "starting_backend_sha256": "062b06b082c473d47028f75541a131b45afde6ddfe3f62695d66b2a70513a993",
+  "ending_backend_sha256": "062b06b082c473d47028f75541a131b45afde6ddfe3f62695d66b2a70513a993",
+  "backend_stable": true,
+  "judge_exact_bytes": true,
+  "got_sha256": "deafb506d17a22e044802569fde83db1916aeb19d84e50855967d7ed8b5f9b40",
+  "expected_sha256": "deafb506d17a22e044802569fde83db1916aeb19d84e50855967d7ed8b5f9b40",
+  "extra": [],
+  "missing": [],
+  "controls": {
+    "V01": {
+      "passed": true,
+      "findings": [
+        "FND-0001"
+      ]
+    },
+    "V02": {
+      "passed": true,
+      "findings": [
+        "FND-0002"
+      ]
+    },
+    "E01": {
+      "passed": true,
+      "findings": [
+        "FND-0004"
+      ]
+    },
+    "E02": {
+      "passed": true,
+      "findings": [
+        "FND-0003"
+      ]
+    },
+    "D01": {
+      "passed": true
+    },
+    "D02": {
+      "passed": true
+    },
+    "N01": {
+      "passed": true,
+      "false_alerts": [],
+      "interval_confirmed_on_both_pages": true
+    },
+    "N02": {
+      "passed": true,
+      "false_alerts": []
+    },
+    "N03": {
+      "passed": true,
+      "false_alerts": []
+    }
+  },
+  "summary": {
+    "documents": 7,
+    "claims": 114,
+    "verdicts": {
+      "version": 2,
+      "insufficient_data": 2
+    },
+    "line_errors": [],
+    "warnings": 40,
+    "verified_spans": 126,
+    "judge_rows": 4,
+    "zip_sha256": "a038c4f00646c8d44b899158214afb218ecb091b176320a804c0b8746ad84fd7"
+  }
+}

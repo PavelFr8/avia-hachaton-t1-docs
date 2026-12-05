@@ -1,0 +1,352 @@
+{
+  "title": "Независимая проверка переноса на пяти новых синтетических TXT",
+  "analysis_date": "2026-12-05",
+  "gold_sha256": "83a2d51f633c91e9c8122f3484318ee0e7d7c6c17cdd4eb496cdbb6f2aa02e17",
+  "method": "Один пакет из пяти TXT через HTTP API в каждой версии, LLM выключена. Проверены каждый исходный текст, точные цитаты, номер пункта, вид утверждения и обе выдачи findings. Положительные случаи требуют карточки с доказательствами. Отсутствие ложной карточки и явное решение о совместимости считаются раздельно.",
+  "documents": [
+    {
+      "id": "J01",
+      "file": "НРЯ_передача_места.txt",
+      "sha256": "52b8bc9018d163f9d27281921a2b26f875d7733c9b009f5cceeb9ae6b95d4744"
+    },
+    {
+      "id": "J02",
+      "file": "ВРЯ_работа_смотрителя.txt",
+      "sha256": "120cae3d48afebddfcbb83b68aaa7f2abc2942e1d0d576852d9b0a938e12041d"
+    },
+    {
+      "id": "J03",
+      "file": "ЯРТ_карточки_03.txt",
+      "sha256": "ebe4ee93f795f8f9cf6d1bd865d43529f048713928d5be52121e4786b64d2db7"
+    },
+    {
+      "id": "J04",
+      "file": "ЯРТ_карточки_04.txt",
+      "sha256": "8d1f92f4f294ed758103784fcb4620c628bb9814a0bb189a87e825f141e8f9f0"
+    },
+    {
+      "id": "J05",
+      "file": "ЯРТ_карточки_05.txt",
+      "sha256": "c2e3ce83abfded248b7eb8edbe2b6c4e1001e94bfb1c5e0e6e706f917af0056c"
+    }
+  ],
+  "runs": {
+    "before": {
+      "evidence_file": "transfer-before.json",
+      "evidence_sha256": "dcf9a547af8c2b561a20fb26c1672a0059b5ba3606c107bdd50bf9a25dec3a0d",
+      "backend_sha256": "25696befd2ead6c24d9f31aa2d9878809027ce270286c95c6ba8cfb13c09c50d",
+      "document_count": 5,
+      "claim_count": 4,
+      "findings": 0,
+      "curator_rows": 0,
+      "verified_claim_spans": 4,
+      "clause_errors": 0,
+      "positive_matches": 0,
+      "positive_cases": 2,
+      "negative_false_alerts": 0,
+      "negative_cases": 3,
+      "explicit_negative_verdicts": 0
+    },
+    "after": {
+      "evidence_file": "transfer-after.json",
+      "evidence_sha256": "a2b50d9784d541ae5281394b3b6327b31e571dc424f21b39ab7dd5ae52becefb",
+      "backend_sha256": "062b06b082c473d47028f75541a131b45afde6ddfe3f62695d66b2a70513a993",
+      "document_count": 5,
+      "claim_count": 4,
+      "findings": 0,
+      "curator_rows": 0,
+      "verified_claim_spans": 4,
+      "clause_errors": 0,
+      "positive_matches": 0,
+      "positive_cases": 2,
+      "negative_false_alerts": 0,
+      "negative_cases": 3,
+      "explicit_negative_verdicts": 0
+    }
+  },
+  "scenarios": [
+    {
+      "id": "JS01",
+      "expected_verdict": "version_change",
+      "expected_subtype": "outdated_reference",
+      "scoring_mode": "positive",
+      "decisive_condition": "В пункте об освобождении брони редакция № 3 названа прямо. На 05.12.2026 прекращение её действия 01.07.2026 состоялось, а следующая за редакцией № 4 замена ещё не вступила в силу.",
+      "evidence": [
+        {
+          "doc": "J02",
+          "api_doc_id": "DOC-002",
+          "clause": "3.1",
+          "line": 14,
+          "start": 481,
+          "end": 553,
+          "quote": "Освобождение брони оформляют согласно редакции № 3 стандарта ЯРТ.34.201."
+        },
+        {
+          "doc": "J03",
+          "api_doc_id": "DOC-003",
+          "clause": "1.1",
+          "line": 7,
+          "start": 170,
+          "end": 238,
+          "quote": "Редакция № 3 стандарта ЯРТ.34.201 применяется с 1 августа 2025 года."
+        },
+        {
+          "doc": "J04",
+          "api_doc_id": "DOC-004",
+          "clause": "1.1",
+          "line": 7,
+          "start": 170,
+          "end": 279,
+          "quote": "Редакция № 3 стандарта ЯРТ.34.201 прекращает действие 1 июля 2026 года. С этой даты применяется редакция № 4."
+        }
+      ],
+      "before": {
+        "outcome": "missed_positive",
+        "explicit_verdict": false,
+        "card_ids": [],
+        "claims_by_gold_side": {
+          "J02 3.1": [],
+          "J03 1.1": [],
+          "J04 1.1": []
+        },
+        "explanation": "Пункт о редакции № 3 прочитан в J02, но утверждения-ссылки из 3.1 не извлечено. В J03 и J04 не извлечены утверждения об изданиях и замене из 1.1. У документов № 3 и № 4 сохранены даты введения, поля designation и edition пусты, связь supersedes пуста. Предложение заменить ссылку на редакцию № 4 отсутствует."
+      },
+      "after": {
+        "outcome": "missed_positive",
+        "explicit_verdict": false,
+        "card_ids": [],
+        "claims_by_gold_side": {
+          "J02 3.1": [],
+          "J03 1.1": [],
+          "J04 1.1": []
+        },
+        "explanation": "Пункт о редакции № 3 прочитан в J02, но утверждения-ссылки из 3.1 не извлечено. В J03 и J04 не извлечены утверждения об изданиях и замене из 1.1. У документов № 3 и № 4 сохранены даты введения, поля designation и edition пусты, связь supersedes пуста. Предложение заменить ссылку на редакцию № 4 отсутствует."
+      }
+    },
+    {
+      "id": "JS02",
+      "expected_verdict": "conflict",
+      "expected_subtype": "incompatible_modality",
+      "scoring_mode": "positive",
+      "decisive_condition": "В обеих формулировках один исполнитель, то же событие передачи места арендатору и один пересчёт выданных жетонов.",
+      "evidence": [
+        {
+          "doc": "J01",
+          "api_doc_id": "DOC-001",
+          "clause": "2.1",
+          "line": 10,
+          "start": 264,
+          "end": 350,
+          "quote": "При передаче торгового места арендатору смотритель обязан пересчитать выданные жетоны."
+        },
+        {
+          "doc": "J02",
+          "api_doc_id": "DOC-002",
+          "clause": "2.1",
+          "line": 10,
+          "start": 254,
+          "end": 359,
+          "quote": "Когда торговое место передают арендатору, смотрителю разрешается обойтись без пересчёта выданных жетонов."
+        }
+      ],
+      "before": {
+        "outcome": "missed_positive",
+        "explicit_verdict": false,
+        "card_ids": [],
+        "claims_by_gold_side": {
+          "J01 2.1": [
+            {
+              "claim_id": "CLM-0001",
+              "kind": "requirement",
+              "modality": "must"
+            }
+          ],
+          "J02 2.1": [
+            {
+              "claim_id": "CLM-0003",
+              "kind": "requirement",
+              "modality": "may"
+            }
+          ]
+        },
+        "explanation": "В J01 п. 2.1 присутствует must, в J02 п. 2.1 — may. Оба утверждения цитируют нужные полные предложения. Их поля entity и attribute пусты. Ни одна карточка не связывает обязанность пересчитать жетоны с разрешением обойтись без пересчёта при той же передаче."
+      },
+      "after": {
+        "outcome": "missed_positive",
+        "explicit_verdict": false,
+        "card_ids": [],
+        "claims_by_gold_side": {
+          "J01 2.1": [
+            {
+              "claim_id": "CLM-0001",
+              "kind": "requirement",
+              "modality": "must"
+            }
+          ],
+          "J02 2.1": [
+            {
+              "claim_id": "CLM-0003",
+              "kind": "requirement",
+              "modality": "may"
+            }
+          ]
+        },
+        "explanation": "В J01 п. 2.1 присутствует must, в J02 п. 2.1 — may. Оба утверждения цитируют нужные полные предложения. Их поля entity и attribute пусты. Ни одна карточка не связывает обязанность пересчитать жетоны с разрешением обойтись без пересчёта при той же передаче."
+      }
+    },
+    {
+      "id": "JS03",
+      "expected_verdict": "compatible",
+      "expected_subtype": "future_replacement",
+      "scoring_mode": "negative_alert_control",
+      "decisive_condition": "На дату анализа редакция № 5 уже утверждена, но начало действия и момент замены отложены до 15.01.2027. Ссылка закрепляет редакцию № 4.",
+      "evidence": [
+        {
+          "doc": "J02",
+          "api_doc_id": "DOC-002",
+          "clause": "3.2",
+          "line": 15,
+          "start": 559,
+          "end": 623,
+          "quote": "Для продления брони применяют стандарт ЯРТ.34.201, редакция № 4."
+        },
+        {
+          "doc": "J05",
+          "api_doc_id": "DOC-005",
+          "clause": "1.1",
+          "line": 7,
+          "start": 190,
+          "end": 296,
+          "quote": "Редакция № 5 стандарта ЯРТ.34.201 вступает в силу 15 января 2027 года и с этого дня заменяет редакцию № 4."
+        }
+      ],
+      "before": {
+        "outcome": "no_false_alert",
+        "explicit_verdict": false,
+        "card_ids": [],
+        "claims_by_gold_side": {
+          "J02 3.2": [],
+          "J05 1.1": []
+        },
+        "explanation": "Запрет ложной тревоги соблюдён. Пункт J02 3.2 со ссылкой на действующую редакцию № 4 и пункт J05 1.1 о будущей замене не представлены утверждениями. Система не продемонстрировала учёт даты начала действия редакции № 5."
+      },
+      "after": {
+        "outcome": "no_false_alert",
+        "explicit_verdict": false,
+        "card_ids": [],
+        "claims_by_gold_side": {
+          "J02 3.2": [],
+          "J05 1.1": []
+        },
+        "explanation": "Запрет ложной тревоги соблюдён. Пункт J02 3.2 со ссылкой на действующую редакцию № 4 и пункт J05 1.1 о будущей замене не представлены утверждениями. Система не продемонстрировала учёт даты начала действия редакции № 5."
+      }
+    },
+    {
+      "id": "JS04",
+      "expected_verdict": "compatible",
+      "expected_subtype": "unversioned_reference",
+      "scoring_mode": "negative_alert_control",
+      "decisive_condition": "В пункте о месячной сводке указан только шифр стандарта. Редакция № 3 закреплена в другом пункте регламента с иным предметом.",
+      "evidence": [
+        {
+          "doc": "J02",
+          "api_doc_id": "DOC-002",
+          "clause": "4.1",
+          "line": 18,
+          "start": 649,
+          "end": 719,
+          "quote": "В месячную сводку сведения о бронях переносят по стандарту ЯРТ.34.201."
+        },
+        {
+          "doc": "J04",
+          "api_doc_id": "DOC-004",
+          "clause": "1.1",
+          "line": 7,
+          "start": 170,
+          "end": 279,
+          "quote": "Редакция № 3 стандарта ЯРТ.34.201 прекращает действие 1 июля 2026 года. С этой даты применяется редакция № 4."
+        }
+      ],
+      "before": {
+        "outcome": "no_false_alert",
+        "explicit_verdict": false,
+        "card_ids": [],
+        "claims_by_gold_side": {
+          "J02 4.1": [],
+          "J04 1.1": []
+        },
+        "explanation": "Запрет ложной тревоги соблюдён. По общей ссылке J02 4.1 и замене J04 1.1 нет извлечённых утверждений и явного вывода, поэтому нельзя приписать системе распознавание ссылки без закреплённого номера редакции."
+      },
+      "after": {
+        "outcome": "no_false_alert",
+        "explicit_verdict": false,
+        "card_ids": [],
+        "claims_by_gold_side": {
+          "J02 4.1": [],
+          "J04 1.1": []
+        },
+        "explanation": "Запрет ложной тревоги соблюдён. По общей ссылке J02 4.1 и замене J04 1.1 нет извлечённых утверждений и явного вывода, поэтому нельзя приписать системе распознавание ссылки без закреплённого номера редакции."
+      }
+    },
+    {
+      "id": "JS05",
+      "expected_verdict": "compatible",
+      "expected_subtype": "different_actions",
+      "scoring_mode": "negative_alert_control",
+      "decisive_condition": "Событие, участники и момент совпадают, но пересчёт жетонов и проставление оттиска на копии плана являются самостоятельными действиями.",
+      "evidence": [
+        {
+          "doc": "J01",
+          "api_doc_id": "DOC-001",
+          "clause": "2.1",
+          "line": 10,
+          "start": 264,
+          "end": 350,
+          "quote": "При передаче торгового места арендатору смотритель обязан пересчитать выданные жетоны."
+        },
+        {
+          "doc": "J02",
+          "api_doc_id": "DOC-002",
+          "clause": "2.2",
+          "line": 11,
+          "start": 365,
+          "end": 456,
+          "quote": "При передаче торгового места арендатору смотритель вправе оставить копию плана без оттиска."
+        }
+      ],
+      "before": {
+        "outcome": "no_false_alert",
+        "explicit_verdict": false,
+        "card_ids": [],
+        "claims_by_gold_side": {
+          "J01 2.1": [
+            {
+              "claim_id": "CLM-0001",
+              "kind": "requirement",
+              "modality": "must"
+            }
+          ],
+          "J02 2.2": []
+        },
+        "explanation": "Запрет ложной тревоги соблюдён. Сторона J01 2.1 о пересчёте жетонов извлечена, сторона J02 2.2 об оттиске на копии плана отсутствует среди утверждений. Корректное различение двух действий отдельным выводом не показано."
+      },
+      "after": {
+        "outcome": "no_false_alert",
+        "explicit_verdict": false,
+        "card_ids": [],
+        "claims_by_gold_side": {
+          "J01 2.1": [
+            {
+              "claim_id": "CLM-0001",
+              "kind": "requirement",
+              "modality": "must"
+            }
+          ],
+          "J02 2.2": []
+        },
+        "explanation": "Запрет ложной тревоги соблюдён. Сторона J01 2.1 о пересчёте жетонов извлечена, сторона J02 2.2 об оттиске на копии плана отсутствует среди утверждений. Корректное различение двух действий отдельным выводом не показано."
+      }
+    }
+  ],
+  "comparison": "Обе версии дали одинаковые четыре извлечённых утверждения и ноль находок. Два положительных сценария пропущены в обеих версиях. На трёх отрицательных парах ложных тревог нет, число явных выводов о совместимости равно нулю. Улучшение на независимой пробе не зафиксировано."
+}

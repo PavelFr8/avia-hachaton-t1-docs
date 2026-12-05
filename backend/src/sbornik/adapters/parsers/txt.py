@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from functools import cache
 from hashlib import sha256
@@ -6,7 +6,17 @@ from pathlib import Path
 import re
 from typing import Any
 
+from razdel import sentenize
 import yaml
+
+from sbornik.adapters.parsers.headers import (
+    DAY_HEADER,
+    printed_fields,
+    PROVENANCE,
+)
+from sbornik.domain.extraction.dates import written_date
+from sbornik.domain.extraction.directives import revoked_directive
+from sbornik.domain.extraction.surnames import surname_errors
 
 
 @cache
@@ -56,6 +66,12 @@ def parse_text(path, doc_id, data, source, warnings):
         "warnings": warnings,
     }
     blocks, clauses = _parse_lines(source, metadata, _lexicon())
+    for line, row in enumerate(source.splitlines(), 1):
+        for (start, end), correction in surname_errors(row):
+            warnings.append(
+                f"Строка {line}: регистр фамилии «{row[start:end]}», "
+                f"предлагается «{correction}»"
+            )
     return {
         "document": metadata,
         "source_text": source,
@@ -71,6 +87,8 @@ def _parse_lines(
     clauses: list[dict[str, Any]] = []
     seen: set[str] = set()
     offset = 0
+    next_note_number = None
+    hierarchy = _ClauseHierarchy()
     parent_for_item = None
     title_pending = True
     block = clause = first_header = last_header = None
@@ -81,9 +99,24 @@ def _parse_lines(
             block = None
             continue
 
+        note_heading = re.fullmatch(r"\s*примечани[ея]\s*:\s*", row, re.I)
+        if note_heading:
+            next_note_number = 1
+        marker_flag = PROVENANCE.search(row)
+        if marker_flag:
+            metadata["created_for_testing"] = marker_flag[1].lower() == "true"
+        marker = hierarchy.read(
+            row, parent_for_item, seen, lexicon["patterns"]
+        )
+        if (
+            not note_heading
+            and marker is None
+            and (next_note_number == 1 or row.rstrip().endswith(":"))
+        ):
+            next_note_number = None
         fields = (
-            _header_fields(row, lexicon)
-            if line_no <= 30 and not clauses
+            _header_fields(row, lexicon, metadata)
+            if marker is None and line_no <= 30 and not clauses
             else {}
         )
         # Only the title line can establish priority from an unlabelled type.
@@ -91,7 +124,7 @@ def _parse_lines(
             title_pending = not blocks and "created_for_testing" in fields
             title = lexicon["patterns"]["typed_title"].fullmatch(row)
             if title:
-                fields = title.groupdict()
+                fields.update(title.groupdict())
         if fields:
             for name, value in fields.items():
                 _set_metadata(metadata, name, value, lexicon)
@@ -103,7 +136,6 @@ def _parse_lines(
             block = None
             continue
 
-        marker = _read_marker(row, parent_for_item, seen, lexicon["patterns"])
         body = row[marker.body_offset :] if marker else row
         replacement = lexicon["patterns"]["body_supersedes"].fullmatch(body)
         if replacement and replacement["value"] not in metadata["supersedes"]:
@@ -113,10 +145,17 @@ def _parse_lines(
             block = _add_block(
                 blocks, metadata["doc_id"], marker.kind, start, end, line_no
             )
+            label = marker.label
+            if next_note_number is not None:
+                if marker.clause_id == str(next_note_number):
+                    label = f"примечание, {label}"
+                    next_note_number += 1
+                else:
+                    next_note_number = None
             clause = {
                 "clause_id": marker.clause_id,
                 "doc_id": metadata["doc_id"],
-                "label": marker.label,
+                "label": label,
                 "parent_id": marker.parent_id,
                 "title": None,
                 "start": start,
@@ -139,6 +178,18 @@ def _parse_lines(
         if clause is not None:
             clause["end"] = end
 
+    # Wrapped PDF lines may split the identifier, date and operative verb.
+    for item in blocks:
+        body = source[item["start"] : item["end"]]
+        if not re.search(r"директив|ДЛГ", body, re.I):
+            continue
+        for sentence in sentenize(body):
+            revoked = revoked_directive(sentence.text, lexicon["patterns"])
+            if (
+                revoked
+                and revoked["designation"] not in metadata["supersedes"]
+            ):
+                metadata["supersedes"].append(revoked["designation"])
     _mark_headings(source, clauses, blocks)
     if first_header is not None and last_header is not None:
         start, end = first_header["start"], last_header["end"]
@@ -174,6 +225,98 @@ def _add_block(
     return block
 
 
+# A running page heading can repeat the current chapter without opening a new
+# clause. Quoted paragraphs in an amendment keep their printed numbering.
+_CHAPTER = re.compile(r"^\s*глава\s+(\d+)\.(?:\s+(?=[А-ЯЁA-Z])|$)", re.I)
+_POINT = r"\d+(?:\.\d+)*(?:\s*\(\d+\))?"
+_AMENDMENT = re.compile(
+    r"(?:\bпункт(?:ы)?\s+|\bдополнить\s+пункт(?:ом|ами)\s+)"
+    rf"(?P<first>{_POINT})(?:\s*[–—-]\s*(?P<last>{_POINT}))?\s+"
+    r"(?:изложить\s+в\s+следующей\s+редакции|следующего\s+содержания)\s*:",
+    re.I,
+)
+
+
+def _point_parts(number):
+    return tuple(int(part) for part in re.findall(r"\d+", number))
+
+
+class _ClauseHierarchy:
+    def __init__(self):
+        self.chapter = None
+        self.outer = None
+        self.instruction = ""
+        self.range = None
+
+    def _inside_amendment(self, key):
+        if not self.range:
+            return False
+        first, last = self.range
+        parts = _point_parts(key)
+        return (
+            parts
+            and parts[:-1] == first[:-1] == last[:-1]
+            and first[-1] <= parts[-1] <= last[-1]
+            and ("(" in key) == self.inserted
+        )
+
+    def _check_instruction(self):
+        match = _AMENDMENT.search(self.instruction)
+        if match:
+            first = match["first"]
+            self.range = (
+                _point_parts(first),
+                _point_parts(match["last"] or first),
+            )
+            self.inserted = "(" in first
+
+    def read(self, row, base, seen, patterns):
+        chapter = _CHAPTER.match(row)
+        if chapter:
+            chapter_key = f"гл. {chapter[1]}"
+            if self.chapter == chapter_key:
+                return None
+            self.chapter = chapter_key
+            self.outer = self.range = None
+            self.instruction = ""
+            seen.clear()
+            return _Marker(chapter_key, 0, chapter_key, None, "heading")
+
+        quote = re.match(r'^\s*[«“"]', row) if self.range else None
+        offset = quote.end() if quote else 0
+        marker = _read_marker(row[offset:], base, seen, patterns)
+        if marker and self._inside_amendment(marker.clause_id):
+            return replace(
+                marker,
+                body_offset=offset + marker.body_offset,
+                label=f"п. {self.outer} изменений, {marker.label}",
+                parent_id=(
+                    self.outer if marker.clause_id != self.outer else None
+                ),
+            )
+        if quote:
+            return None
+        if marker is None:
+            if self.outer and self.range is None:
+                self.instruction = (self.instruction + " " + row)[-400:]
+                self._check_instruction()
+            return None
+
+        self.outer = marker.clause_id
+        self.instruction = row[marker.body_offset :]
+        self.range = None
+        self._check_instruction()
+        if patterns["appendix"].match(row):
+            self.chapter = None
+        if self.chapter:
+            marker = replace(
+                marker,
+                label=f"{self.chapter}, {marker.label}",
+                parent_id=marker.parent_id or self.chapter,
+            )
+        return marker
+
+
 def _read_marker(
     row: str,
     base: str | None,
@@ -198,12 +341,16 @@ def _read_marker(
     if not marker:
         return None
     key = marker["id"].upper()
+    if marker["insert"]:
+        key += marker["insert"]
     if patterns["date_number"].fullmatch(key) or patterns[
         "written_date"
     ].match(row):
         return None
     body = row[marker.end() :]
     if key.isdigit() and marker["suffix"] is None:
+        if DAY_HEADER.match(body):
+            return None
         thousands = patterns["grouped_digits"].match(body)
         if thousands and patterns["leading_unit"].match(
             body[thousands.end() :]
@@ -233,6 +380,10 @@ def _read_marker(
 
 
 def _nearest_parent(key: str, seen: set[str]) -> str | None:
+    if "(" in key:
+        root = key.split("(", 1)[0]
+        if root in seen:
+            return root
     parents = key.split(".")[:-1]
     while parents:
         candidate = ".".join(parents)
@@ -261,18 +412,25 @@ def _mark_headings(
                 block["kind"] = "heading"
 
 
-def _header_fields(row: str, lexicon: dict[str, Any]) -> dict[str, str]:
+def _header_fields(row, lexicon, metadata) -> dict[str, str]:
     patterns = lexicon["patterns"]
     revision = patterns["dated_revision"].fullmatch(row.strip())
-    if revision is None:
-        revision = patterns["revision"].fullmatch(row)
     if revision:
+        return {k: v for k, v in revision.groupdict().items() if v}
+    revision = patterns["revision"].fullmatch(row)
+    if revision:
+        printed = printed_fields(row, metadata)
+        if "version_date" in printed or "effective_date" in printed:
+            return printed
         return {k: v for k, v in revision.groupdict().items() if v}
     match = patterns["header"].match(row)
     if match:
         key = lexicon["header_fields"].get(match["field"].strip().casefold())
         if key:
             return {key: match["value"].strip()}
+    printed = printed_fields(row, metadata)
+    if printed:
+        return printed
     match = patterns["supersedes"].match(row)
     if match:
         return {"supersedes": match["supersedes"].strip()}
@@ -326,7 +484,7 @@ def _parse_date(value: str) -> date | None:
             return datetime.strptime(value, pattern).date()
         except ValueError:
             continue
-    return None
+    return written_date(value)
 
 
 def _lookup(value: str, aliases: dict[str, list[str]]) -> str | None:

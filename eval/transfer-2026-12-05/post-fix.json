@@ -1,0 +1,469 @@
+{
+  "evaluation": "Повтор по уже открытому ключу после исправления парсера. Отдельно от слепого сравнения и от ручного аудита изменённых мест.",
+  "gold_sha256": "599cee9743915326105e5f914807d539aedaed3b9b9c65a1c8dc2052cc493a28",
+  "baseline_sha256": "37c3a468450c959a3577633395c49a934008856b2b77cc7971b072cc5ac7236c",
+  "release_http_sha256": "2826be5d004b2de1a4f01c1cb2547cd3d9ca30fb90ccfad9b41831a9b87c21e9",
+  "backend_sha256": "26f5dfbfdcba18d7b6ceaaf9f99fdb712fe5285969ee4ef23e6a70b264fb1f06",
+  "inputs_sha256": {
+    "A01-smartavia.pdf": "b678e3dca2ef299e8c6779f5b432f2fba89f0810e04e7c60f782d931a967d666",
+    "A02-chukotavia.pdf": "d40d39eb9e71f4f7b253af5ace1bff5ea83f76476f345572103bd60a8d3882ea",
+    "A03-svo.pdf": "21db122a60d16c4b1b2e8fab72fb5370a254f9cbda84262c949c7c7d5155c271",
+    "B1-KZ-recognized-types.pdf": "599884a5375213fe5eaf1909ef0879569b331af9435aa48c7c8bfb0da9b391f0",
+    "B2-KZ-certification-guide.pdf": "03df59909206bcd891401f78d4d8f34a0acb99dcd5d031b413a5ce9845bd22ef",
+    "B3-EASA-PC12-noise.pdf": "4b3952bfeb1122538a97b382afeb621430dd27ad63fcac5394f0e00383597772"
+  },
+  "method": "Сравнение с прежней V по тем же критериям. Физические границы страниц подтверждены совпадением всех шести исходных текстов. Проверены все якоря, прямые доказательства, новые записи на отмеченных страницах и соответствие цитаты срезу. Изменившиеся поля размечены вручную.",
+  "totals": {
+    "blind_V": {
+      "reading": {
+        "n": 15,
+        "of": 16,
+        "statuses": {
+          "match": 15,
+          "missing": 1
+        }
+      },
+      "exact_facts": {
+        "n": 0,
+        "of": 16,
+        "statuses": {
+          "partial": 9,
+          "missing": 7
+        }
+      },
+      "partial_facts": {
+        "n": 9,
+        "of": 16,
+        "statuses": {
+          "partial": 9,
+          "missing": 7
+        }
+      },
+      "printed_locator": {
+        "n": 8,
+        "of": 16,
+        "statuses": {
+          "match": 8,
+          "mismatch": 2,
+          "no_claim": 6
+        }
+      }
+    },
+    "post_fix": {
+      "reading": {
+        "n": 15,
+        "of": 16,
+        "statuses": {
+          "match": 15,
+          "missing": 1
+        }
+      },
+      "exact_facts": {
+        "n": 0,
+        "of": 16,
+        "statuses": {
+          "partial": 9,
+          "missing": 7
+        }
+      },
+      "partial_facts": {
+        "n": 9,
+        "of": 16,
+        "statuses": {
+          "partial": 9,
+          "missing": 7
+        }
+      },
+      "printed_locator": {
+        "n": 8,
+        "of": 16,
+        "statuses": {
+          "match": 8,
+          "mismatch": 2,
+          "no_claim": 6
+        }
+      }
+    }
+  },
+  "records": [
+    {
+      "id": "AF01",
+      "doc": "A01",
+      "page": 57,
+      "clause": "8.5.5",
+      "blind_V": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "match"
+      },
+      "post_fix": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "match"
+      },
+      "claim_ids": [
+        "CLM-19504"
+      ],
+      "support_ids": [
+        "CLM-19702"
+      ],
+      "evidence_note": "Вместо питания структурно указано размещение в гостинице. Два строгих порога (>6 и >8 ч) по-прежнему имеют одинаковую область ожидания отправления без ночи/дня и без явного отсчёта по расписанию. Статус остаётся частичным."
+    },
+    {
+      "id": "AF02",
+      "doc": "A01",
+      "page": 57,
+      "clause": "8.5.8",
+      "blind_V": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "match"
+      },
+      "post_fix": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "match"
+      },
+      "claim_ids": [
+        "CLM-20302",
+        "CLM-20101"
+      ],
+      "support_ids": [
+        "CLM-20707"
+      ],
+      "evidence_note": "Те же структурные поля, цитаты и адреса доказательств."
+    },
+    {
+      "id": "AF03",
+      "doc": "A01",
+      "page": 58,
+      "clause": "8.5.9",
+      "blind_V": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "match"
+      },
+      "post_fix": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "match"
+      },
+      "claim_ids": [
+        "CLM-21116",
+        "CLM-21322"
+      ],
+      "support_ids": [],
+      "evidence_note": "Те же структурные поля, цитаты и адреса доказательств."
+    },
+    {
+      "id": "AF04",
+      "doc": "A02",
+      "page": 29,
+      "clause": "3.9.5",
+      "blind_V": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "match"
+      },
+      "post_fix": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "match"
+      },
+      "claim_ids": [
+        "CLM-6107"
+      ],
+      "support_ids": [],
+      "evidence_note": "Те же структурные поля, цитаты и адреса доказательств."
+    },
+    {
+      "id": "AF05",
+      "doc": "A02",
+      "page": 29,
+      "clause": "3.9.3",
+      "blind_V": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "match"
+      },
+      "post_fix": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "match"
+      },
+      "claim_ids": [
+        "CLM-5567"
+      ],
+      "support_ids": [],
+      "evidence_note": "Те же структурные поля, цитаты и адреса доказательств."
+    },
+    {
+      "id": "AF06",
+      "doc": "A02",
+      "page": 29,
+      "clause": "3.9.8",
+      "blind_V": {
+        "reading": "match",
+        "extraction": "missing",
+        "locator": "match"
+      },
+      "post_fix": {
+        "reading": "match",
+        "extraction": "missing",
+        "locator": "match"
+      },
+      "claim_ids": [],
+      "support_ids": [
+        "CLM-6218"
+      ],
+      "evidence_note": "Те же структурные поля, цитаты и адреса доказательств."
+    },
+    {
+      "id": "AF07",
+      "doc": "A03",
+      "page": 21,
+      "clause": "Комната матери и ребенка, пункт о трансферной стыковке",
+      "blind_V": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "mismatch"
+      },
+      "post_fix": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "mismatch"
+      },
+      "claim_ids": [
+        "CLM-3489"
+      ],
+      "support_ids": [],
+      "evidence_note": "Те же структурные поля, цитаты и адреса доказательств."
+    },
+    {
+      "id": "AF08",
+      "doc": "A03",
+      "page": 21,
+      "clause": "Комната матери и ребенка, первый пункт",
+      "blind_V": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "mismatch"
+      },
+      "post_fix": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "mismatch"
+      },
+      "claim_ids": [
+        "CLM-3163",
+        "CLM-3243"
+      ],
+      "support_ids": [],
+      "evidence_note": "Те же структурные поля, цитаты и адреса доказательств."
+    },
+    {
+      "id": "AF09",
+      "doc": "A03",
+      "page": 21,
+      "clause": "Комната матери и ребенка, пункт о времени прилёта",
+      "blind_V": {
+        "reading": "match",
+        "extraction": "missing",
+        "locator": "no_claim"
+      },
+      "post_fix": {
+        "reading": "match",
+        "extraction": "missing",
+        "locator": "no_claim"
+      },
+      "claim_ids": [],
+      "support_ids": [
+        "CLM-3489"
+      ],
+      "evidence_note": "Те же структурные поля, цитаты и адреса доказательств."
+    },
+    {
+      "id": "BF01",
+      "doc": "B1",
+      "page": 8,
+      "clause": "строка 119",
+      "blind_V": {
+        "reading": "match",
+        "extraction": "missing",
+        "locator": "no_claim"
+      },
+      "post_fix": {
+        "reading": "match",
+        "extraction": "missing",
+        "locator": "no_claim"
+      },
+      "claim_ids": [],
+      "support_ids": [],
+      "evidence_note": "Цитата на той же странице; релевантных утверждений по-прежнему нет."
+    },
+    {
+      "id": "BF02",
+      "doc": "B1",
+      "page": 6,
+      "clause": "строка 91",
+      "blind_V": {
+        "reading": "match",
+        "extraction": "missing",
+        "locator": "no_claim"
+      },
+      "post_fix": {
+        "reading": "match",
+        "extraction": "missing",
+        "locator": "no_claim"
+      },
+      "claim_ids": [],
+      "support_ids": [],
+      "evidence_note": "Цитата на той же странице; релевантных утверждений по-прежнему нет."
+    },
+    {
+      "id": "BF03",
+      "doc": "B2",
+      "page": 61,
+      "clause": "3.1, таблица, строка 1",
+      "blind_V": {
+        "reading": "missing",
+        "extraction": "missing",
+        "locator": "no_claim"
+      },
+      "post_fix": {
+        "reading": "missing",
+        "extraction": "missing",
+        "locator": "no_claim"
+      },
+      "claim_ids": [],
+      "support_ids": [
+        "CLM-0600"
+      ],
+      "evidence_note": "Те же структурные поля, цитаты и адреса доказательств."
+    },
+    {
+      "id": "BF04",
+      "doc": "B2",
+      "page": 86,
+      "clause": "11.2, заголовок",
+      "blind_V": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "match"
+      },
+      "post_fix": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "match"
+      },
+      "claim_ids": [
+        "CLM-10736"
+      ],
+      "support_ids": [],
+      "evidence_note": "Те же структурные поля, цитаты и адреса доказательств."
+    },
+    {
+      "id": "BF05",
+      "doc": "B2",
+      "page": 86,
+      "clause": "11.2, абзац 1",
+      "blind_V": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "match"
+      },
+      "post_fix": {
+        "reading": "match",
+        "extraction": "partial",
+        "locator": "match"
+      },
+      "claim_ids": [
+        "CLM-10883"
+      ],
+      "support_ids": [],
+      "evidence_note": "Те же структурные поля, цитаты и адреса доказательств."
+    },
+    {
+      "id": "BF06",
+      "doc": "B3",
+      "page": 3,
+      "clause": "EASA Record No. C3469, Take-Off / Level",
+      "blind_V": {
+        "reading": "match",
+        "extraction": "missing",
+        "locator": "no_claim"
+      },
+      "post_fix": {
+        "reading": "match",
+        "extraction": "missing",
+        "locator": "no_claim"
+      },
+      "claim_ids": [],
+      "support_ids": [],
+      "evidence_note": "Цитата на той же странице; релевантных утверждений по-прежнему нет."
+    },
+    {
+      "id": "BF07",
+      "doc": "B3",
+      "page": 3,
+      "clause": "EASA Record No. C3469, Take-Off / Limit",
+      "blind_V": {
+        "reading": "match",
+        "extraction": "missing",
+        "locator": "no_claim"
+      },
+      "post_fix": {
+        "reading": "match",
+        "extraction": "missing",
+        "locator": "no_claim"
+      },
+      "claim_ids": [],
+      "support_ids": [],
+      "evidence_note": "Цитата на той же странице; релевантных утверждений по-прежнему нет."
+    }
+  ],
+  "pairs": [
+    {
+      "id": "BP01",
+      "blind_V": "missing_upstream",
+      "post_fix": "missing_upstream",
+      "reason": "Обе стороны присутствуют как частичные числовые утверждения; предметы и роли по-прежнему не извлечены. Карточка отсутствует."
+    },
+    {
+      "id": "BP02",
+      "blind_V": "no_alert_missing_upstream",
+      "post_fix": "no_alert_missing_upstream",
+      "reason": "Утверждения об уровне и пределе шума отсутствуют; ложной тревоги нет, сравнение роли не проверено."
+    }
+  ],
+  "additional_open_regression_controls": [
+    {
+      "doc": "A02",
+      "page": 8,
+      "result": "passed",
+      "claim_ids": [
+        "CLM-0057"
+      ],
+      "check": "Придаточное о перевозимом лице не включается в исключение о члене экипажа."
+    },
+    {
+      "doc": "B2",
+      "page": 83,
+      "result": "passed",
+      "claim_ids": [
+        "CLM-9458"
+      ],
+      "check": "Номер приказа соседней колонки отсутствует в исключении. В выгрузке остаётся короткий фрагмент до переноса со словом «или»."
+    },
+    {
+      "doc": "A02",
+      "page": 29,
+      "result": "passed",
+      "claim_ids": [
+        "CLM-5888",
+        "CLM-5997"
+      ],
+      "check": "В п. 3.9.4 сохранены два однозначных числа, полный хвост исключения (451 символ) и нет искусственно закрытого диапазона возраста."
+    }
+  ]
+}

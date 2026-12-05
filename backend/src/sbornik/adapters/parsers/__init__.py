@@ -6,7 +6,12 @@ from lxml.etree import XMLSyntaxError
 from openpyxl.utils.exceptions import InvalidFileException
 from pdfplumber.utils.exceptions import PdfminerException
 
-from sbornik.adapters.parsers.office import read_docx, read_pdf, read_xlsx
+from sbornik.adapters.parsers.office import (
+    InvalidOfficeFile,
+    read_docx,
+    read_pdf,
+    read_xlsx,
+)
 from sbornik.adapters.parsers.txt import read_txt
 from sbornik.domain.enums import FileFormat
 from sbornik.domain.models import ParsedDocument
@@ -37,6 +42,7 @@ def parse_document(path: Path, doc_id: str) -> ParsedDocument:
     except (
         BadZipFile,
         InvalidFileException,
+        InvalidOfficeFile,
         PackageNotFoundError,
         PdfminerException,
         XMLSyntaxError,

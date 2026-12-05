@@ -1,5 +1,7 @@
 from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
+from zipfile import ZipFile
 
 from docx import Document
 from openpyxl import Workbook
@@ -131,3 +133,108 @@ def test_corrupt_upload_returns_format_error(tmp_path, suffix):
     path.write_bytes(b"broken")
     with pytest.raises(UnsupportedFormatError):
         parse_document(path, "DOC-001")
+
+
+def test_sparse_xlsx_uses_physical_columns_and_preserves_cell_gaps(tmp_path):
+    wb = Workbook()
+    sheet = wb.active
+    sheet.title = "Протокол"
+    sheet.append(
+        [None, "№", "Параметр", "Значение 1", "Значение 2", "Ед. изм."]
+    )
+    sheet.append([None, 42, "Смещение нуля", -12, None, "мкм"])
+    sheet.append([None, 43, "Показания пары", 19.8, 20.7, "°C"])
+    path = tmp_path / "source.xlsx"
+    wb.save(path)
+    parsed, claims = extract(path)
+    assert [clause.label for clause in parsed.clauses] == [
+        "Протокол!B1:F1",
+        "Протокол!B2:F2",
+        "Протокол!B3:F3",
+    ]
+    text = "42 | Смещение нуля | -12 |  | мкм"
+    row = parsed.clauses[1]
+    assert parsed.source_text[row.start : row.end] == text
+    assert claims[0].span.quote == text
+    assert [
+        (c.span.clause, c.value.base_low, c.value.base_unit) for c in claims
+    ] == [
+        ("Протокол!B2:F2", -0.012, "mm"),
+        ("Протокол!B3:F3", 19.8, "°C"),
+        ("Протокол!B3:F3", 20.7, "°C"),
+    ]
+
+
+def test_multiline_cells_share_one_sheet_row(tmp_path):
+    wb = Workbook()
+    wb.active["D4"] = "2.1 Первая длина 30 мм.\n\n2.2 Вторая длина 20 мм."
+    path = tmp_path / "source.xlsx"
+    wb.save(path)
+    parsed, claims = extract(path)
+    assert [c.label for c in parsed.clauses] == ["Sheet!D4"]
+    assert [c.span.clause for c in claims] == ["Sheet!D4", "Sheet!D4"]
+    assert [c.span.line for c in claims] == [1, 3]
+
+
+@pytest.mark.parametrize("suffix", ["xlsx", "docx"])
+def test_mislabeled_office_upload_returns_format_error(tmp_path, suffix):
+    path = tmp_path / f"mislabeled.{suffix}"
+    if suffix == "xlsx":
+        Document().save(path)
+    else:
+        Workbook().save(path)
+    with pytest.raises(UnsupportedFormatError):
+        parse_document(path, "DOC-001")
+
+
+def test_pdf_flags_damaged_text_separately_from_valid_english(tmp_path):
+    path = tmp_path / "source.pdf"
+    clean = ["Aviation technical report", "1.1 Length exactly 7 mm."]
+    fragmented = ["Mixed^^^broken^^^letters"]
+    noisy = [
+        "IlpHMeHHMocTb caMOJieTbi Pa3pa6oraHKa PoccnncKaH Oe/jepaqHH",
+        "KoppeKTHpyWmHe rOflHOCTH Texm^ecKoe PyKOBO/jHTejiii TpaHcnopTa",
+    ]
+    path.write_bytes(pdf_bytes([clean, fragmented, noisy]))
+    parsed, claims = extract(path)
+    assert len(parsed.document.warnings) == 2
+    assert "Страница 2" in parsed.document.warnings[0]
+    assert "Страница 3" in parsed.document.warnings[1]
+    assert claims[0].span.page == 1
+
+
+def test_unit_column_before_readings_with_stale_xlsx_dimensions(tmp_path):
+    wb = Workbook()
+    wb.active.append(["Параметр", "Единица", "Значение", "№"])
+    wb.active.append(["Длина", "см", 3, 42])
+    original = BytesIO()
+    wb.save(original)
+    path = tmp_path / "source.xlsx"
+    with ZipFile(original) as src, ZipFile(path, "w") as out:
+        for name in src.namelist():
+            content = src.read(name)
+            if name == "xl/worksheets/sheet1.xml":
+                content = content.replace(b'ref="A1:D2"', b'ref="A1"')
+            out.writestr(name, content)
+    parsed, claims = extract(path)
+    assert parsed.clauses[-1].label == "Sheet!A2:D2"
+    assert [(c.value.base_low, c.value.base_unit) for c in claims] == [
+        (30, "mm")
+    ]
+
+
+def test_mixed_case_pressure_units_in_excel_columns(tmp_path):
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.append(["Параметр", "Значение", "Ед. изм."])
+    for unit in ("МПа", "мПа", "MPa", "mPa"):
+        sheet.append(["Перепад давления", 2, unit])
+    path = tmp_path / "pressure.xlsx"
+    workbook.save(path)
+    _, claims = extract(path)
+    assert [(c.value.base_low, c.value.base_unit) for c in claims] == [
+        (2_000_000, "Pa"),
+        (0.002, "Pa"),
+        (2_000_000, "Pa"),
+        (0.002, "Pa"),
+    ]

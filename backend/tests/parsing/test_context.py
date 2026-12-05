@@ -120,3 +120,46 @@ def test_disjoint_parent_condition_is_unresolved(lexicon):
 
     assert match.scope["aircraft"] == ["RRJ-95B"]
     assert match.scope["unresolved"] == ["Для RRJ-95LR"]
+
+
+def test_deadline_for_a_document_event_retains_subject_and_trigger(lexicon):
+    deadline = recognize_context(
+        "Архив выдаёт подтверждение получения накладной не позднее "
+        "второго рабочего дня после регистрации.",
+        lexicon=lexicon,
+    )
+    instruction = recognize_context(
+        "Подтверждение получения новой накладной выдайте на пятый рабочий "
+        "день после регистрации.",
+        lexicon=lexicon,
+    )
+    other = recognize_context(
+        "Подтверждение получения накладной выдать на второй рабочий день "
+        "после оплаты.",
+        lexicon=lexicon,
+    )
+    assert deadline.entity == instruction.entity == "накладная"
+    assert (
+        deadline.attribute
+        == instruction.attribute
+        == "срок подтверждения получения"
+    )
+    assert (
+        deadline.scope["phase"]
+        == instruction.scope["phase"]
+        == ["после регистрации"]
+    )
+    assert other.scope["phase"] == ["после оплаты"]
+    assert instruction.scope["mode"] == ["новый"]
+
+
+def test_flight_time_condition_is_not_a_maintenance_deadline(lexicon):
+    text = (
+        "Для вертолетов с налетом менее 300 часов – через каждые "
+        "25±5 летных часов."
+    )
+    match = recognize_context(text, lexicon=lexicon)
+    assert [text[i:j] for i, j in match.excluded_spans] == [
+        "с налетом менее 300 часов"
+    ]
+    assert match.scope["unresolved"] == ["с налетом менее 300 часов"]

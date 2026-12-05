@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import datetime as dt
 import math
 import re
@@ -10,6 +10,16 @@ from typing import Iterable
 
 from pydantic import BaseModel
 
+from sbornik.domain.analysis import filing
+from sbornik.domain.analysis.dated_references import (
+    dated_reference_evaluations,
+)
+from sbornik.domain.analysis.directives import directive_evaluations
+from sbornik.domain.analysis.flight_schedules import schedule_reviews
+from sbornik.domain.analysis.numeric_evidence import explain_exact_values
+from sbornik.domain.analysis.observations import observation_evaluation
+from sbornik.domain.analysis.proposals import proposal_for
+from sbornik.domain.analysis.source_authority import apply_source_instructions
 from sbornik.domain.enums import (
     ClaimKind,
     ContradictionType,
@@ -25,6 +35,13 @@ from sbornik.domain.enums import (
     ValueKind,
     Verdict,
 )
+from sbornik.domain.extraction import measurements
+from sbornik.domain.extraction.nominal_obligations import (
+    obligation_key,
+    parent_event,
+)
+from sbornik.domain.extraction.observations import OBSERVED
+from sbornik.domain.extraction.passenger_terms import UNSPECIFIED_THRESHOLD
 from sbornik.domain.models import (
     AnalysisSettings,
     Claim,
@@ -81,8 +98,11 @@ _UNIT_FACTORS = {
     "pound": ("mass", 0.45359237),
     "фунт": ("mass", 0.45359237),
     "pa": ("pressure", 1.0),
-    "mpa": ("pressure", 1_000_000.0),
-    "мпа": ("pressure", 1_000_000.0),
+    "па": ("pressure", 1.0),
+    "kpa": ("pressure", 1_000.0),
+    "кпа": ("pressure", 1_000.0),
+    "MPa": ("pressure", 1_000_000.0),
+    "mPa": ("pressure", 0.001),
     "n*m": ("torque", 1.0),
     "nm": ("torque", 1.0),
     "н·м": ("torque", 1.0),
@@ -121,19 +141,49 @@ def analyze(
     """Сравнивает пары утверждений без чтения sample-файлов и без LLM."""
     del llm
     documents_by_id = _enrich_documents_from_claims(documents, claims)
-    pairs = _candidate_pairs(claims)
-    evaluations: list[tuple[Claim, Claim, _Evaluation]] = []
+    filing_authorities = filing.authority_evidence(
+        claims, documents_by_id, settings.analysis_date
+    )
+    evaluations, covered_refs = dated_reference_evaluations(
+        documents_by_id, claims, settings.analysis_date
+    )
+    evaluations.extend(
+        directive_evaluations(documents_by_id, claims, settings.analysis_date)
+    )
+    evaluations.extend(schedule_reviews(claims))
+    pairs = _candidate_pairs(claims, covered_refs)
 
+    issue_spans = {}
+    for claim in claims:
+        if claim.extraction_method != "rule:printed_edition":
+            continue
+        doc = documents_by_id.get(claim.doc_id)
+        if doc is None or claim.value is None:
+            continue
+        matches = (
+            claim.value.date_value == doc.version_date
+            and claim.value.text == doc.edition
+        )
+        issue_spans[doc.doc_id] = claim.span if matches else None
     for claim_a, claim_b in pairs:
         evaluation = _evaluate_pair(
             claim_a,
             claim_b,
             documents_by_id,
             settings,
+            filing_authorities,
+            issue_spans,
         )
         if evaluation is not None:
             evaluations.append((claim_a, claim_b, evaluation))
 
+    evaluations = apply_source_instructions(
+        evaluations,
+        documents_by_id,
+        claims,
+        settings.analysis_date,
+        proposal_for,
+    )
     evaluations.sort(
         key=lambda item: (
             item[2].proposal is None,
@@ -212,7 +262,9 @@ def explain(
     return explained
 
 
-def _candidate_pairs(claims: list[Claim]) -> list[tuple[Claim, Claim]]:
+def _candidate_pairs(
+    claims: list[Claim], covered_refs
+) -> list[tuple[Claim, Claim]]:
     """Build deterministic pairs using canonical claim fields."""
     ordered = sorted(
         claims,
@@ -227,12 +279,27 @@ def _candidate_pairs(claims: list[Claim]) -> list[tuple[Claim, Claim]]:
         key = _claim_key(claim)
         if key is not None:
             groups.setdefault(key, []).append(claim)
+        if not claim.entity_key and not claim.entity:
+            procedure = obligation_key(claim)
+            if procedure:
+                groups.setdefault(
+                    ("nominal_obligation", procedure), []
+                ).append(claim)
 
     pairs: dict[frozenset[str], tuple[Claim, Claim]] = {}
-    for group in groups.values():
+    for key, group in groups.items():
         for index, claim_a in enumerate(group):
             for claim_b in group[index + 1 :]:
                 if claim_a.doc_id == claim_b.doc_id:
+                    continue
+                if key[0] == "nominal_obligation" and (
+                    not (claim_a.scope.evidence or claim_b.scope.evidence)
+                    or claim_a.modality.force == claim_b.modality.force
+                ):
+                    continue
+                if key[0] == "wording" and _repeated_generic_modality(
+                    claim_a, claim_b
+                ):
                     continue
                 pair = _ordered_pair(claim_a, claim_b)
                 pairs[frozenset((claim_a.claim_id, claim_b.claim_id))] = pair
@@ -240,12 +307,12 @@ def _candidate_pairs(claims: list[Claim]) -> list[tuple[Claim, Claim]]:
     references = [
         claim for claim in ordered if claim.kind == ClaimKind.REFERENCE
     ]
-    metadata = [claim for claim in ordered if claim.kind == ClaimKind.METADATA]
+    metadata = [claim for claim in ordered if _declares_replacement(claim)]
     for reference in references:
         for meta in metadata:
             if reference.doc_id == meta.doc_id:
                 continue
-            if _references_overlap(reference, meta):
+            if _references_overlap(reference, meta, covered_refs):
                 pair = _ordered_pair(reference, meta)
                 pairs[frozenset((reference.claim_id, meta.claim_id))] = pair
 
@@ -261,7 +328,28 @@ def _candidate_pairs(claims: list[Claim]) -> list[tuple[Claim, Claim]]:
     )
 
 
+def _repeated_generic_modality(left: Claim, right: Claim) -> bool:
+    for claim in (left, right):
+        if (
+            claim.kind != ClaimKind.REQUIREMENT
+            or not claim.modality
+            or not claim.modality.explicit
+            or claim.entity_key
+            or claim.entity
+            or claim.attribute_key
+            or claim.attribute
+            or claim.action
+        ):
+            return False
+    return (
+        left.modality.force == right.modality.force
+        and left.modality.polarity == right.modality.polarity
+    )
+
+
 def _claim_key(claim: Claim) -> tuple[str, ...] | None:
+    if claim.extraction_method == "rule:operating_time_schedule":
+        return None
     if claim.kind == ClaimKind.DEFINITION:
         term = _normalise(claim.term or "")
         return ("definition", term) if term else None
@@ -299,6 +387,8 @@ def _evaluate_pair(
     claim_b: Claim,
     documents: dict[str, Document],
     settings: AnalysisSettings,
+    filing_authorities: dict,
+    issue_spans: dict[str, Span | None],
 ) -> _Evaluation | None:
     if claim_a.kind == ClaimKind.REFERENCE:
         return _evaluate_reference(claim_a, claim_b, documents)
@@ -309,11 +399,24 @@ def _evaluate_pair(
     document_b = documents.get(claim_b.doc_id)
     if document_a is None or document_b is None:
         return None
-    if (
-        document_a.status == DocStatus.SUPERSEDED
-        or document_b.status == DocStatus.SUPERSEDED
-    ) and not _same_family(document_a, document_b):
+    same_family = _same_family(document_a, document_b)
+    issues = _printed_issues(document_a, document_b, issue_spans)
+    if issues and issues[1].version_date > settings.analysis_date:
         return None
+    if not same_family and any(
+        doc.status == DocStatus.SUPERSEDED
+        or (doc.effective_date and doc.effective_date > settings.analysis_date)
+        for doc in (document_a, document_b)
+    ):
+        return None
+
+    if (
+        claim_a.extraction_method in measurements.METHODS
+        or claim_b.extraction_method in measurements.METHODS
+    ):
+        return _evaluate_accepted_measurement(
+            claim_a, claim_b, documents, settings
+        )
 
     scope_relation = _scope_relation(claim_a, claim_b)
     if _special_scope(claim_a, claim_b, document_a, document_b):
@@ -336,8 +439,15 @@ def _evaluate_pair(
             ["уточнить область применения"],
         )
 
+    if OBSERVED in (claim_a.extraction_method, claim_b.extraction_method):
+        return observation_evaluation(claim_a, claim_b)
+
     document_a = documents[claim_a.doc_id]
     document_b = documents[claim_b.doc_id]
+    if issues and _threshold_form_changed(claim_a, claim_b):
+        return _threshold_edition_review(
+            claim_a, claim_b, issues, issue_spans, settings
+        )
     if claim_a.kind == ClaimKind.DEFINITION:
         return _evaluate_definition(
             claim_a,
@@ -345,6 +455,15 @@ def _evaluate_pair(
             document_a,
             document_b,
             settings,
+        )
+    if filing.mutually_exclusive(claim_a, claim_b):
+        return _evaluate_filing(
+            claim_a,
+            claim_b,
+            document_a,
+            document_b,
+            settings,
+            filing_authorities,
         )
     if claim_a.kind == ClaimKind.REQUIREMENT:
         return _evaluate_modality(
@@ -358,7 +477,15 @@ def _evaluate_pair(
     result = _compare_values(claim_a, claim_b, settings)
     if result is None:
         return None
-    return _with_resolution(
+    if (
+        issues
+        and result.verdict == Verdict.CONFLICT
+        and claim_a.kind == claim_b.kind == ClaimKind.QUANTITY
+    ):
+        return _threshold_edition_review(
+            claim_a, claim_b, issues, issue_spans, settings
+        )
+    resolved = _with_resolution(
         result,
         claim_a,
         claim_b,
@@ -366,6 +493,247 @@ def _evaluate_pair(
         document_b,
         settings,
     )
+    return explain_exact_values(resolved, claim_a, claim_b)
+
+
+def _threshold_form_changed(left: Claim, right: Claim) -> bool:
+    for qualitative, numeric in ((left, right), (right, left)):
+        if (
+            qualitative.kind == ClaimKind.REQUIREMENT
+            and qualitative.value
+            and qualitative.value.kind == ValueKind.TEXT
+            and qualitative.value.text == UNSPECIFIED_THRESHOLD
+            and numeric.kind == ClaimKind.QUANTITY
+            and numeric.value
+            and numeric.value.kind == ValueKind.RANGE
+            and (
+                numeric.value.low is not None or numeric.value.high is not None
+            )
+        ):
+            return True
+    return False
+
+
+_COMPANY_LINE = re.compile(
+    r'(?:ООО|ПАО|ОАО|ЗАО|АО|ФГУП|ГУП)\s+[«"„“].+[»"“”]', re.I
+)
+_QUOTES = str.maketrans({ch: '"' for ch in "«»„“”"})
+_ISSUER_ROLES = {"издатель", "организация-издатель", "выпускающая организация"}
+
+
+def _printed_publisher(document: Document) -> str | None:
+    if document.header_span is None:
+        return None
+    explicit, unlabelled = set(), set()
+    preceding_role = ""
+    for line in document.header_span.quote.splitlines():
+        prefix, colon, value = line.strip().partition(":")
+        role = _normalise(prefix) if colon else preceding_role
+        candidate = value.strip() if colon else prefix
+        if _COMPANY_LINE.fullmatch(candidate):
+            name = _normalise(candidate.translate(_QUOTES))
+            if role in _ISSUER_ROLES:
+                explicit.add(name)
+            elif not role:
+                unlabelled.add(name)
+        preceding_role = role if colon and not value.strip() else ""
+    names = explicit or unlabelled
+    return next(iter(names)) if len(names) == 1 else None
+
+
+def _printed_issues(doc_a, doc_b, issue_spans):
+    # Older uploads may retain the running edition fields without its span.
+    seen = doc_a.doc_id in issue_spans or doc_b.doc_id in issue_spans
+    legacy = all(
+        doc.header_span is None
+        and doc.status == DocStatus.UNKNOWN
+        and not doc.supersedes
+        and doc.effective_date is None
+        and re.fullmatch(
+            r"(?:РД|СТП)\s+\d+(?:[-–./]\d+)+", doc.designation or "", re.I
+        )
+        for doc in (doc_a, doc_b)
+    )
+    if not (seen or legacy):
+        return None
+    if (
+        doc_a.format != "pdf"
+        or doc_b.format != "pdf"
+        or not doc_a.designation
+        or _normalise(doc_a.designation) != _normalise(doc_b.designation or "")
+        or not doc_a.edition
+        or not doc_b.edition
+        or doc_a.edition == doc_b.edition
+        or not doc_a.version_date
+        or not doc_b.version_date
+        or doc_a.version_date == doc_b.version_date
+    ):
+        return None
+    return sorted((doc_a, doc_b), key=lambda doc: doc.version_date)
+
+
+def _threshold_edition_review(claim_a, claim_b, issues, issue_spans, settings):
+    earlier, later = issues
+    publisher_a, publisher_b = map(_printed_publisher, issues)
+    if publisher_a and publisher_b and publisher_a != publisher_b:
+        return None
+    if (
+        not publisher_a
+        or not publisher_b
+        or any(not issue_spans.get(doc.doc_id) for doc in issues)
+    ):
+        return _insufficient_evaluation(
+            claim_a,
+            claim_b,
+            Subtype.MISSING_METADATA,
+            "Нужно подтвердить издателя и сведения об обоих изданиях.",
+            ["сверить титульные листы и даты издания"],
+        )
+    if claim_a.scope.model_dump(exclude={"raw"}) != claim_b.scope.model_dump(
+        exclude={"raw"}
+    ):
+        return _insufficient_evaluation(
+            claim_a,
+            claim_b,
+            Subtype.UNRESOLVED_SCOPE,
+            "Редакции указывают разные условия применения.",
+            ["проверить применимость общего и частного требования"],
+        )
+
+    by_doc = {claim.doc_id: claim for claim in (claim_a, claim_b)}
+    history = []
+    for doc in issues:
+        claim = by_doc[doc.doc_id]
+        value = claim.value
+        wording = (
+            value.text if value.kind == ValueKind.TEXT else f"«{value.raw}»"
+        )
+        history.append(
+            f"Издание {doc.edition} от {doc.version_date:%d.%m.%Y}: {wording}."
+        )
+    detail = " ".join(history)
+    evaluation = _base_evaluation(
+        claim_a,
+        claim_b,
+        Verdict.VERSION,
+        Subtype.EDITION_CHANGE,
+        ContradictionType.NUMERIC,
+        "Изменилось числовое требование между изданиями.",
+        detail,
+        TraceOutcome.INFO,
+    )
+    explicit = _supersedes(later, earlier)
+    confirmed = (
+        later.status == DocStatus.ACTIVE
+        and earlier.status == DocStatus.SUPERSEDED
+    )
+    effective = later.effective_date
+    effective_now = (
+        effective is not None and effective <= settings.analysis_date
+    )
+    support = [doc.header_span for doc in issues] + [
+        issue_spans[doc.doc_id] for doc in issues
+    ]
+    if later.status not in {DocStatus.CANCELLED, DocStatus.SUPERSEDED} and (
+        explicit
+        and effective_now
+        or confirmed
+        and (not effective or effective_now)
+    ):
+        resolution = Resolution(
+            rule=(
+                RuleId.EXPLICIT_SUPERSEDE
+                if explicit
+                else RuleId.ACTIVE_EDITION
+            ),
+            winner_doc_id=later.doc_id,
+            winner_claim_id=by_doc[later.doc_id].claim_id,
+            reason=(
+                "В новой редакции прямо указана замена прежней."
+                if explicit
+                else "Статусы редакций подтверждают действующий документ."
+            ),
+        )
+        resolved = _version_evaluation(
+            evaluation, claim_a, claim_b, resolution, earlier.doc_id, later
+        )
+        return replace(
+            resolved,
+            finding_type=ContradictionType.NUMERIC,
+            explanation=detail,
+            supporting_spans=support,
+        )
+    resolution = Resolution(
+        rule=RuleId.EXPERT,
+        requires_expert=True,
+        reason=detail
+        + " Сверьте основание применимости редакции на дату анализа.",
+    )
+    trace = [
+        (
+            step.model_copy(
+                update={
+                    "detail": f"Общий издатель и шифр {earlier.designation}."
+                }
+            )
+            if step.code == "edition"
+            else step
+        )
+        for step in evaluation.rule_trace
+    ]
+    return replace(
+        evaluation,
+        resolution=resolution,
+        rule_trace=trace + _resolution_trace(resolution),
+        supporting_spans=support,
+    )
+
+
+def _evaluate_filing(
+    claim_a, claim_b, document_a, document_b, settings, filing_authorities
+):
+    reason = "Единственному подлиннику назначены два места хранения"
+    discrepancy = _base_evaluation(
+        claim_a,
+        claim_b,
+        Verdict.CONFLICT,
+        Subtype.INCOMPATIBLE,
+        ContradictionType.MODALITY,
+        reason,
+        f"{reason}: «{claim_a.value.text}» и «{claim_b.value.text}».",
+        TraceOutcome.FAIL,
+    )
+    discrepancy = replace(discrepancy, severity=Severity.MEDIUM)
+    parties = frozenset((document_a.designation, document_b.designation))
+    evidence = [
+        span
+        for span in filing_authorities.get(parties, ())
+        if span.doc_id not in {claim_a.doc_id, claim_b.doc_id}
+    ]
+    if evidence:
+        resolution = Resolution(
+            rule=RuleId.EXPERT,
+            requires_expert=True,
+            reason="Документ-основание устанавливает равную силу "
+            "предписаний. Нужно решение ответственного о месте хранения.",
+        )
+        return replace(
+            discrepancy,
+            resolution=resolution,
+            explanation=discrepancy.explanation + " " + resolution.reason,
+            supporting_spans=evidence,
+            rule_trace=discrepancy.rule_trace + _resolution_trace(resolution),
+        )
+    return _with_resolution(
+        discrepancy, claim_a, claim_b, document_a, document_b, settings
+    )
+
+
+def _declares_replacement(claim: Claim) -> bool:
+    return claim.kind == ClaimKind.METADATA and claim.extraction_method in {
+        "rule:header_supersedes",
+        "rule:body_supersedes",
+    }
 
 
 def _enrich_documents_from_claims(
@@ -374,7 +742,7 @@ def _enrich_documents_from_claims(
     """Восстанавливает минимум метаданных из разобранной шапки документа."""
     result = {document.doc_id: document for document in documents}
     for metadata in claims:
-        if metadata.kind != ClaimKind.METADATA:
+        if not _declares_replacement(metadata):
             continue
         successor = result.get(metadata.doc_id)
         if successor is None:
@@ -405,7 +773,10 @@ def _enrich_documents_from_claims(
                     else DocStatus.ACTIVE
                 ),
             }
-            if successor.edition is None and reference.edition.isdigit():
+            if (
+                successor.edition is None
+                and (reference.edition or "").isdigit()
+            ):
                 successor_updates["edition"] = str(int(reference.edition) + 1)
             result[successor.doc_id] = successor.model_copy(
                 update=successor_updates
@@ -486,23 +857,118 @@ def _evaluate_modality(
             "Разная сила требования не запрещает совместное применение",
             "Одно требование задаёт обязательность, второе допускает действие",
         )
+    decisive = "Одинаковое действие одновременно предписано и запрещено"
+    explanation = "Одинаковое действие имеет несовместимую модальность"
+    evidence = []
+    if (
+        modality_a.polarity == Polarity.NEGATIVE
+        or modality_b.polarity == Polarity.NEGATIVE
+    ):
+        decisive = (
+            "Один пункт требует выполнить действие, "
+            "другой разрешает его пропустить"
+        )
+        explanation = decisive
+        key = obligation_key(claim_a)
+        if key and key == obligation_key(claim_b):
+            evidence = [*claim_a.scope.evidence, *claim_b.scope.evidence]
+            conditions = list(
+                dict.fromkeys(parent_event(s.quote) for s in evidence)
+            )
+            if conditions:
+                decisive += ". Общее условие — " + ", ".join(conditions)
+            explanation = (
+                f"Обе формулировки описывают одно действие «{key}». "
+                "Один пункт требует его выполнить, "
+                "другой разрешает пропустить"
+            )
     result = _base_evaluation(
         claim_a,
         claim_b,
         Verdict.CONFLICT,
         Subtype.MODALITY_CLASH,
         ContradictionType.MODALITY,
-        "Одинаковое действие одновременно предписано и запрещено",
-        "Одинаковое действие имеет несовместимую модальность",
+        decisive,
+        explanation,
         TraceOutcome.FAIL,
     )
-    return _with_resolution(
-        result,
+    result = _with_resolution(
+        replace(result, supporting_spans=evidence),
         claim_a,
         claim_b,
         document_a,
         document_b,
         settings,
+    )
+    if evidence and result.verdict == Verdict.CONFLICT:
+        trace = [
+            (
+                step.model_copy(
+                    update={"detail": decisive, "outcome": TraceOutcome.PASS}
+                )
+                if step.code == "scope"
+                else step
+            )
+            for step in result.rule_trace
+        ]
+        return replace(result, decisive_condition=decisive, rule_trace=trace)
+    return result
+
+
+def _evaluate_accepted_measurement(
+    claim_a: Claim,
+    claim_b: Claim,
+    documents: dict[str, Document],
+    settings: AnalysisSettings,
+) -> _Evaluation | None:
+    limit, observation = claim_a, claim_b
+    if claim_b.extraction_method == measurements.LIMIT:
+        limit, observation = claim_b, claim_a
+    if not measurements.accepted_difference_exceeds(limit, observation):
+        return None
+    document = documents[limit.doc_id]
+    if document.status in (DocStatus.SUPERSEDED, DocStatus.CANCELLED) or (
+        document.effective_date
+        and document.effective_date > settings.analysis_date
+    ):
+        return None
+    cap = limit.value.base_high
+    delta = observation.value.base_low
+    unit = limit.value.base_unit
+    operator = ">" if delta > cap else "="
+    comparison = f"{delta} {unit} {operator} {cap} {unit}".replace(".", ",")
+    detail = (
+        f"Показания «{observation.value.raw}». Модуль разности: {comparison}. "
+        "Предел нарушен, хотя в журнале записан допуск."
+    )
+    evaluation = _base_evaluation(
+        claim_a,
+        claim_b,
+        Verdict.CONFLICT,
+        Subtype.INCOMPATIBLE,
+        ContradictionType.NUMERIC,
+        detail,
+        detail,
+        TraceOutcome.FAIL,
+    )
+    resolution = Resolution(
+        rule=RuleId.EXPERT,
+        requires_expert=True,
+        reason="Решение о допуске требует проверки по журналу измерений.",
+    )
+    return replace(
+        evaluation,
+        severity=Severity.HIGH,
+        resolution=resolution,
+        rule_trace=evaluation.rule_trace + _resolution_trace(resolution),
+        proposal=Proposal(
+            text=(
+                "Сохранить оба исходных показания. Пересмотреть решение о "
+                "допуске, повторить измерение и записать результат контроля."
+            ),
+            target_doc_id=observation.doc_id,
+            target_clause=observation.span.clause,
+        ),
     )
 
 
@@ -540,17 +1006,28 @@ def _compare_values(
             "Рабочие и календарные дни требуют производственного календаря",
             ["указать календарь и дату начала срока"],
         )
+    if (
+        value_a.base_unit
+        and value_b.base_unit
+        and value_a.base_unit != value_b.base_unit
+    ):
+        return _insufficient_evaluation(
+            claim_a,
+            claim_b,
+            Subtype.INCOMPARABLE_BASIS,
+            f"Для единиц {value_a.unit} и {value_b.unit} не задан общий базис",
+            ["уточнить единицы или основание для пересчёта"],
+        )
+
     interval_a = _interval(value_a)
     interval_b = _interval(value_b)
     if interval_a is None or interval_b is None:
         return None
-    low_a, high_a = interval_a
-    low_b, high_b = interval_b
     units_differ = _units_differ(value_a, value_b)
     finding_type = (
         ContradictionType.UNITS if units_differ else _value_type(claim_a)
     )
-    if _interval_equal(interval_a, interval_b):
+    if _interval_equal(interval_a, interval_b, value_a, value_b):
         if units_differ:
             return _compatible_evaluation(
                 claim_a,
@@ -562,7 +1039,7 @@ def _compare_values(
             )
         return None
 
-    if _disjoint_intervals(low_a, high_a, low_b, high_b):
+    if _disjoint_intervals(interval_a, interval_b, value_a, value_b):
         subtype = Subtype.INCOMPATIBLE
         detail = "Интервалы требований не пересекаются"
     else:
@@ -610,6 +1087,20 @@ def _evaluate_reference(
     if not _is_successor(successor, target_doc):
         return None
 
+    return _replacement_evaluation(
+        reference, reference_data, target_doc, successor
+    )
+
+
+def _replacement_evaluation(
+    reference,
+    reference_data,
+    target_doc,
+    successor,
+    *,
+    prior_declaration=None,
+    effective_date=None,
+):
     target_edition = successor.edition or "?"
     support = _edition_support_span(successor)
     trace = [
@@ -649,6 +1140,15 @@ def _evaluate_reference(
     )
     replace_from = reference_data.raw
     replace_to = f"{reference_data.designation} (редакция {target_edition})"
+    condition = (
+        f"{successor.designation or successor.file_name}: документ "
+        f"введён взамен редакции {reference_data.edition or '?'}"
+    )
+    if effective_date is not None:
+        condition += f" с {effective_date:%d.%m.%Y}"
+        resolution = resolution.model_copy(update={"reason": condition})
+        replace_to = re.sub(r"\d+$", target_edition, replace_from)
+
     proposal = Proposal(
         text=(
             f"В {reference.span.clause_label} заменить ссылку на "
@@ -664,10 +1164,7 @@ def _evaluate_reference(
         subtype=Subtype.OUTDATED_REFERENCE,
         finding_type=ContradictionType.REFERENCE,
         severity=Severity.MEDIUM,
-        decisive_condition=(
-            f"{successor.designation or successor.file_name}: документ "
-            f"введён взамен редакции {reference_data.edition or '?'}"
-        ),
+        decisive_condition=condition,
         rule_trace=trace,
         resolution=resolution,
         proposal=proposal,
@@ -675,7 +1172,9 @@ def _evaluate_reference(
             f"Ссылка на редакцию {reference_data.edition or '?'} устарела. "
             f"Действует редакция {target_edition}."
         ),
-        supporting_spans=[support] if support else [],
+        supporting_spans=[
+            s for s in (prior_declaration, support) if s is not None
+        ],
         stale_edition_of=target_doc.doc_id,
     )
 
@@ -760,7 +1259,7 @@ def _with_resolution(
         claim_b,
         settings,
     )
-    proposal = _proposal_for(claim_a, claim_b, resolution)
+    proposal = proposal_for(claim_a, claim_b, resolution)
     explanation = _explanation_for(evaluation, resolution)
     return _Evaluation(
         verdict=evaluation.verdict,
@@ -983,9 +1482,17 @@ def _convert(
 
 
 def _interval_equal(
-    left: tuple[float, float], right: tuple[float, float]
+    left: tuple[float, float],
+    right: tuple[float, float],
+    a: Constraint,
+    b: Constraint,
 ) -> bool:
-    return _close(left[0], right[0]) and _close(left[1], right[1])
+    return (
+        _close(left[0], right[0])
+        and _close(left[1], right[1])
+        and a.low_inclusive == b.low_inclusive
+        and a.high_inclusive == b.high_inclusive
+    )
 
 
 def _close(left: float, right: float) -> bool:
@@ -994,15 +1501,18 @@ def _close(left: float, right: float) -> bool:
     return math.isclose(left, right, rel_tol=0.005, abs_tol=1e-9)
 
 
-def _disjoint_intervals(
-    low_a: float,
-    high_a: float,
-    low_b: float,
-    high_b: float,
-) -> bool:
-    return (high_a < low_b and not _close(high_a, low_b)) or (
-        high_b < low_a and not _close(high_b, low_a)
-    )
+def _disjoint_intervals(left, right, a, b):
+    for upper, lower, closed in (
+        (left[1], right[0], a.high_inclusive and b.low_inclusive),
+        (right[1], left[0], b.high_inclusive and a.low_inclusive),
+    ):
+        if upper < lower and not _close(upper, lower):
+            return True
+        if not closed and math.isclose(
+            upper, lower, rel_tol=1e-12, abs_tol=0.0
+        ):
+            return True
+    return False
 
 
 def _units_differ(left: Constraint, right: Constraint) -> bool:
@@ -1017,21 +1527,16 @@ def _limits_detail(
     interval_left: tuple[float, float],
     interval_right: tuple[float, float],
 ) -> str:
-    strict = (
-        left.raw if _strictness(interval_left, interval_right) else right.raw
-    )
-    return (
-        f"Пределы различаются: «{left.raw}» и «{right.raw}». "
-        f"Более строгое требование — «{strict}»"
-    )
-
-
-def _strictness(left: tuple[float, float], right: tuple[float, float]) -> bool:
-    if left[1] != right[1]:
-        return left[1] < right[1]
-    if left[0] != right[0]:
-        return left[0] > right[0]
-    return True
+    detail = f"Пределы различаются: «{left.raw}» и «{right.raw}»."
+    lower_a = (interval_left[0], not left.low_inclusive)
+    lower_b = (interval_right[0], not right.low_inclusive)
+    upper_a = (interval_left[1], left.high_inclusive)
+    upper_b = (interval_right[1], right.high_inclusive)
+    if lower_b <= lower_a and upper_a <= upper_b:
+        return f"{detail} Более строгое требование — «{left.raw}»"
+    if lower_a <= lower_b and upper_b <= upper_a:
+        return f"{detail} Более строгое требование — «{right.raw}»"
+    return f"{detail} Интервалы частично пересекаются."
 
 
 def _value_type(claim: Claim) -> ContradictionType:
@@ -1130,29 +1635,6 @@ def _resolve_priority(
         requires_expert=True,
         reason="Документы одного уровня не имеют однозначного приоритета",
         hints=["сравнить дату", "проверить строгость требований"],
-    )
-
-
-def _proposal_for(
-    claim_a: Claim,
-    claim_b: Claim,
-    resolution: Resolution,
-) -> Proposal | None:
-    if resolution.requires_expert or resolution.winner_doc_id is None:
-        return None
-    winner = claim_a if claim_a.doc_id == resolution.winner_doc_id else claim_b
-    loser = claim_b if winner is claim_a else claim_a
-    winner_raw = winner.value.raw if winner.value else winner.span.quote
-    loser_raw = loser.value.raw if loser.value else loser.span.quote
-    return Proposal(
-        text=(
-            f"В {loser.span.clause_label} заменить «{loser_raw}» "
-            f"на «{winner_raw}»."
-        ),
-        target_doc_id=loser.doc_id,
-        target_clause=loser.span.clause,
-        replace_from=loser_raw,
-        replace_to=winner_raw,
     )
 
 
@@ -1422,11 +1904,12 @@ def _severity(
 
 
 def _same_family(left: Document, right: Document) -> bool:
-    return bool(
-        left.designation
-        and right.designation
-        and _normalise(left.designation) == _normalise(right.designation)
-    )
+    if not left.designation or not right.designation:
+        return False
+    if _normalise(left.designation) != _normalise(right.designation):
+        return False
+    left_name, right_name = _printed_publisher(left), _printed_publisher(right)
+    return not (left_name and right_name and left_name != right_name)
 
 
 def _active_edition(
@@ -1497,14 +1980,20 @@ def _claim_content_differs(left: Claim, right: Claim) -> bool:
         if (
             left_interval
             and right_interval
-            and not _interval_equal(left_interval, right_interval)
+            and not _interval_equal(
+                left_interval, right_interval, left.value, right.value
+            )
         ):
             return True
     return left.span.quote != right.span.quote
 
 
-def _references_overlap(left: Claim, right: Claim) -> bool:
-    left_refs = {(ref.designation, ref.edition) for ref in left.references}
+def _references_overlap(left: Claim, right: Claim, covered_refs) -> bool:
+    left_refs = {
+        (ref.designation, ref.edition)
+        for ref in left.references
+        if (left.claim_id, ref.designation, ref.edition) not in covered_refs
+    }
     right_refs = {(ref.designation, ref.edition) for ref in right.references}
     return bool(left_refs & right_refs)
 
@@ -1533,6 +2022,11 @@ def _edition_support_span(document: Document) -> Span | None:
         return header
     return header.model_copy(
         update={
+            "line": (
+                header.line + header.quote.count("\n", 0, match.start())
+                if header.line is not None
+                else None
+            ),
             "start": header.start + match.start(),
             "end": header.start + match.end(),
             "quote": match.group(0),
@@ -1549,6 +2043,12 @@ def _normalise(value: str) -> str:
 
 
 def _normalise_unit(value: str) -> str:
+    # The SI prefixes M and m differ by nine orders of magnitude.
+    spelling = value.strip()
+    if spelling in {"МПа", "MPa"}:
+        return "MPa"
+    if spelling in {"мПа", "mPa"}:
+        return "mPa"
     return _normalise(value).replace(".", "")
 
 

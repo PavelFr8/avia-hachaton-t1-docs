@@ -1,0 +1,81 @@
+{
+  "versions": {
+    "before": {
+      "commit": "7e96fdf495b4acd54723b19f5b6f96c9f1782d29",
+      "archive_sha256": "866a76e12a5d0184f645e59e36bf32c757e9c95b7d9cff9532c9acf3faaf54a7",
+      "backend_lock_sha256": "bf62cd5add0460afd809c9704031c41f86423e3a3aeebfcd2e42064f1ae52e8b",
+      "eval_drivers": {
+        "eval/check_real_pool.py": "098d659c677cd62cca52e11e0c96f85166c298cc2feadebba1b1d491bccf4b71",
+        "eval/corpus_api.py": "468f54ea60eebfc8f242426df599263d32ebc228d19c5a4cc6f4dd46508c7d11",
+        "eval/replay_holdout.py": "9a94fb1fb7d22ca75c47ac57afe5f412b4eca2ff265668814482f904659ce904"
+      },
+      "imports": {
+        "backend_sha256": "4ba68f2a99ceb8887dde8206711c683900253186e824cc1d011ccd7235ad1839",
+        "import_count": 66,
+        "parser": "backend/src/sbornik/domain/extraction/__init__.py",
+        "api": "backend/src/sbornik/api/main.py"
+      },
+      "totals": {
+        "documents": 6,
+        "claims": 1177,
+        "verdicts": {},
+        "line_errors": [],
+        "warnings": 1,
+        "verified_spans": 1177,
+        "judge_rows": 0
+      },
+      "documents": {
+        "A01": 335,
+        "A02": 357,
+        "A03": 87,
+        "B1": 1,
+        "B2": 392,
+        "B3": 5
+      }
+    },
+    "after": {
+      "commit": "d9c51c2f7074b673d0459b9d37ec827b6898f020",
+      "archive_sha256": "f0549568bd5b64b2098e4226935fa9f521744f46b2bff671dca9235e81047236",
+      "backend_lock_sha256": "bf62cd5add0460afd809c9704031c41f86423e3a3aeebfcd2e42064f1ae52e8b",
+      "eval_drivers": {
+        "eval/check_real_pool.py": "098d659c677cd62cca52e11e0c96f85166c298cc2feadebba1b1d491bccf4b71",
+        "eval/corpus_api.py": "468f54ea60eebfc8f242426df599263d32ebc228d19c5a4cc6f4dd46508c7d11",
+        "eval/replay_holdout.py": "9a94fb1fb7d22ca75c47ac57afe5f412b4eca2ff265668814482f904659ce904"
+      },
+      "imports": {
+        "backend_sha256": "94ca6300bcf3781fd8f71b0e1deb6b82aba55186b42fb932edd572c941af1139",
+        "import_count": 69,
+        "parser": "backend/src/sbornik/domain/extraction/__init__.py",
+        "api": "backend/src/sbornik/api/main.py"
+      },
+      "totals": {
+        "documents": 6,
+        "claims": 1179,
+        "verdicts": {},
+        "line_errors": [],
+        "warnings": 1,
+        "verified_spans": 1179,
+        "judge_rows": 0
+      },
+      "documents": {
+        "A01": 336,
+        "A02": 358,
+        "A03": 87,
+        "B1": 1,
+        "B2": 392,
+        "B3": 5
+      }
+    }
+  },
+  "python": "3.12.11 (main, Sep 18 2025, 19:41:45) [Clang 20.1.4 ]",
+  "tesseract_version": "tesseract 5.5.5",
+  "tesseract_sha256": "07cb36f186849604d473062a677ec14c1376b01860a79108dfbe6ffaf4c82b8c",
+  "traineddata": {
+    "rus": "e16e5e036cce1d9ec2b00063cf8b54472625b9e14d893a169e2b0dedeb4df225",
+    "eng": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+    "osd": "9cf5d576fcc47564f11265841e5ca839001e7e6f38ff7f7aacf46d15a96b00ff"
+  },
+  "protocol_sha256": "aaaf515ebcc657997bf80cb9fa356a4d01da20a126a45f43514d0fe54d747677",
+  "launcher_sha256": "721c94c5586186e043e7ecf226a30b490d177a84096af25d562215b92ebb71fc",
+  "gold_sha256": "599cee9743915326105e5f914807d539aedaed3b9b9c65a1c8dc2052cc493a28"
+}

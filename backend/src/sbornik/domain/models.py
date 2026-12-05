@@ -148,6 +148,7 @@ class Delegation(BaseModel):
 
 
 class Scope(BaseModel):
+    evidence: list[Span] = Field(default_factory=list)
     aircraft: list[str] = []
     engine: list[str] = []
     mode: list[str] = []

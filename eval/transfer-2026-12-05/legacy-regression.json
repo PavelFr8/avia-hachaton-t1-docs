@@ -1,0 +1,171 @@
+{
+  "backend_sha256": "26f5dfbfdcba18d7b6ceaaf9f99fdb712fe5285969ee4ef23e6a70b264fb1f06",
+  "analysis_date": "2026-12-05",
+  "llm_mode": "off",
+  "tesseract": "5.5.5",
+  "synthetic": {
+    "all_summary_fields_identical": true,
+    "checkpoint": "eval/checkpoint/synthetic.json",
+    "checkpoint_sha256": "99684e29e7dfa6965f88e0fa9bcd83b8d451bcf1ba36008d577f3e9f74516b67",
+    "sets": {
+      "set_A": {
+        "documents": 5,
+        "true_positives": 15,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "judge_rows": 15
+      },
+      "set_B": {
+        "documents": 5,
+        "true_positives": 7,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "judge_rows": 7
+      }
+    },
+    "parser_golden": {
+      "documents": 6,
+      "normalized_values_expected": 5,
+      "normalized_values_matched": 5,
+      "all_judge_fields_identical": true,
+      "judge_rows": 3
+    },
+    "first_run_and_manual": {
+      "first_run": {
+        "documents": 2,
+        "judge_rows": 1
+      },
+      "manual-review/TXT для проверки 17 и 31 мм": {
+        "documents": 2,
+        "judge_rows": 1
+      },
+      "manual-review/Паспорт и инструкция — проверка пересечений": {
+        "documents": 2,
+        "judge_rows": 1
+      },
+      "manual-review/Регламент участка хранения — две редакции": {
+        "documents": 2,
+        "judge_rows": 1
+      }
+    },
+    "blind": {
+      "input_hashes": 25,
+      "gold_spans": 147,
+      "replays_per_package": 3,
+      "packages": 5,
+      "marked_conflicts": 8,
+      "confirmed_by_meaning": 8,
+      "exact_verdicts": 7,
+      "literal_label_differs": [
+        "R03"
+      ],
+      "unmatched_conflict_cards": 0,
+      "negative_controls": 39,
+      "false_conflicts": 0,
+      "explicit_expected_negative_verdicts": [
+        "M02",
+        "P04"
+      ],
+      "mixed_format_matched": [
+        "M01",
+        "M02",
+        "M07",
+        "M10"
+      ],
+      "judge_rows_match_checkpoint": 14,
+      "judges_by_package": {
+        "01 Метрология.json": {
+          "rows": 4,
+          "matches_published_rows": true,
+          "checkpoint_sha256": "5a16c9a40fa6393508d08f4dbec58b1ba13cc52581ba71be8a97568de5d456c8"
+        },
+        "02 Архив и редакции.json": {
+          "rows": 3,
+          "matches_published_rows": true,
+          "checkpoint_sha256": "7a7307fe3d884bab235a6646f0b59fabcc4bc8e04300107f4bdb2c7dfe2e75b3"
+        },
+        "03 Производственная переписка.json": {
+          "rows": 2,
+          "matches_published_rows": true,
+          "checkpoint_sha256": "2d25af57c38123899873fe0677442eec2032b118701b8fbdc59b6230d757669f"
+        },
+        "04 Фотопост приёмки.json": {
+          "rows": 1,
+          "matches_published_rows": true,
+          "checkpoint_sha256": "4f3b84dd2d3bfc31aedb93d2739098a8b6de554bc90c74f3afae1d2785cc4b61"
+        },
+        "01 Метрология, смешанные форматы.json": {
+          "rows": 4,
+          "matches_published_rows": true,
+          "checkpoint_sha256": "925ec504b6133178994f704bfbeee74d50f59ccd36bce6cc7b33cf8023de4c49"
+        }
+      }
+    }
+  },
+  "rosaviatsiya": {
+    "suite": "golden-7",
+    "original_pages": 51,
+    "published_expected": "eval/checkpoint/real-golden-findings.json",
+    "published_expected_sha256": "deafb506d17a22e044802569fde83db1916aeb19d84e50855967d7ed8b5f9b40",
+    "judge_identical_bytes": true,
+    "expected_cases": 9,
+    "passed_cases": 9,
+    "checks": {
+      "V01": {
+        "passed": true,
+        "findings": [
+          "FND-0001"
+        ]
+      },
+      "V02": {
+        "passed": true,
+        "findings": [
+          "FND-0002"
+        ]
+      },
+      "E01": {
+        "passed": true,
+        "findings": [
+          "FND-0004"
+        ]
+      },
+      "E02": {
+        "passed": true,
+        "findings": [
+          "FND-0003"
+        ]
+      },
+      "D01": {
+        "passed": true
+      },
+      "D02": {
+        "passed": true
+      },
+      "N01": {
+        "passed": true,
+        "false_alerts": [],
+        "interval_confirmed_on_both_pages": true
+      },
+      "N02": {
+        "passed": true,
+        "false_alerts": []
+      },
+      "N03": {
+        "passed": true,
+        "false_alerts": []
+      }
+    },
+    "documents": 7,
+    "claims": 114,
+    "verdicts": {
+      "version": 2,
+      "insufficient_data": 2
+    },
+    "line_errors": [],
+    "warnings": 40,
+    "verified_spans": 126,
+    "judge_rows": 4,
+    "zip_sha256": "a038c4f00646c8d44b899158214afb218ecb091b176320a804c0b8746ad84fd7"
+  },
+  "commit": "ade73b9e8a92c420b54ecb1c810efb1a10d8d296"
+}

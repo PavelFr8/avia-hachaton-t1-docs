@@ -381,6 +381,7 @@ export interface components {
             modality?: components["schemas"]["Modality"] | null;
             /**
              * @default {
+             *       "evidence": [],
              *       "aircraft": [],
              *       "engine": [],
              *       "mode": [],
@@ -993,6 +994,8 @@ export interface components {
         RunStatus: "queued" | "running" | "done" | "failed";
         /** Scope */
         Scope: {
+            /** Evidence */
+            evidence?: components["schemas"]["Span"][];
             /**
              * Aircraft
              * @default []
@@ -1595,7 +1598,7 @@ export interface operations {
     export_analysis_api_analyses__run_id__export_get: {
         parameters: {
             query?: {
-                format?: "json" | "html" | "docx";
+                format?: "json" | "full" | "html" | "docx";
             };
             header?: never;
             path: {
