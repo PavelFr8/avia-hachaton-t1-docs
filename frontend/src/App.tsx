@@ -5,7 +5,8 @@ import { AdminPage } from './pages/AdminPage'
 import { DocumentsPage } from './pages/DocumentsPage'
 import { FindingsPage } from './pages/FindingsPage'
 import { JournalPage } from './pages/JournalPage'
-import { HelpPage, HistoryPage, HomePage, RunList } from './pages/StudioPages'
+import { HelpPage } from './pages/HelpPage'
+import { HistoryPage, HomePage, RunList } from './pages/StudioPages'
 import logo from './assets/studio/t1-logo.png'
 
 function SearchDialog({ close }: { close: () => void }) {

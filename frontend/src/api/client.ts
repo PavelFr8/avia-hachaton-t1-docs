@@ -1,5 +1,6 @@
 // Клиент API (docs/contract.md, раздел 5). В режиме моков — данные из contracts/.
-import { demoDecisions, demoDocuments, demoFindingsWithDecisions, demoRuns, demoText, mockAdminMetrics, saveDemoDecision } from './mocks'
+import { searchTopics } from '../help/search'
+import { demoDecisions, demoDocuments, demoFindingsWithDecisions, demoRuns, demoText, mockAdminMetrics, mockHelpTopics, saveDemoDecision } from './mocks'
 import type {
   AdminMetrics,
   AnalysisRequest,
@@ -12,6 +13,9 @@ import type {
   Finding,
   FindingFilters,
   Health,
+  HelpAnswer,
+  HelpQuestion,
+  HelpTopic,
 } from './types'
 
 export const useMocks = import.meta.env.VITE_USE_MOCKS === 'true'
@@ -47,6 +51,12 @@ export function filterFindings(findings: Finding[], filters: FindingFilters): Fi
 }
 
 export const api = {
+  listHelpTopics: (): Promise<HelpTopic[]> =>
+    useMocks ? Promise.resolve(mockHelpTopics) : request('/help/topics'),
+
+  askHelp: (body: HelpQuestion): Promise<HelpAnswer> =>
+    useMocks ? Promise.resolve(searchTopics(body.question, mockHelpTopics)) : request('/help/ask', jsonBody(body)),
+
   getHealth: (): Promise<Health> =>
     useMocks
       ? Promise.resolve({ status: 'ok', contract_version: '1.0', llm_mode: 'off' })

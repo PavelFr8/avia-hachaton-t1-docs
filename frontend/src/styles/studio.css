@@ -74,12 +74,6 @@
 .studio-dialog-title h2 { font-size: 21px; }
 .studio-dialog .studio-input { width: 100%; }
 .studio-dialog .studio-run-meta time { display: none; }
-.studio-help { max-width: 980px; }
-.studio-help h1 { margin-bottom: 24px; }
-.studio-help details { background: #fff; border: 1px solid var(--line); padding: 20px 24px; border-radius: 12px; margin-bottom: 12px; }
-.studio-help summary { font-weight: 500; }
-.studio-help p { margin-top: 16px; max-width: 70ch; }
-.studio-help details a { display: inline-block; margin-top: 10px; color: var(--cyan-dark); }
 @media (max-width: 1080px) {
   .studio-header-inner { gap: 18px; }
   .studio-nav { gap: 18px; }
