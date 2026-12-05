@@ -1922,6 +1922,14 @@
             "type": "array",
             "title": "Warnings",
             "default": []
+          },
+          "ocr_pages": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Ocr Pages",
+            "default": []
           }
         },
         "type": "object",

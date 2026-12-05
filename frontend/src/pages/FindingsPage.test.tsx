@@ -168,20 +168,40 @@ it('в колонке «Решение» списка назван выбран�
 
 const undecided = () => mockFindings.map(finding => ({ ...finding, decision: null }))
 
-it('окно выгрузки: отчёт одного формата, копии и diff галочками', async () => {
+it('окно выгрузки: форматы отчёта галочками, по папке на формат', async () => {
   mockFinishedRun()
   showPage()
   fireEvent.click(await screen.findByRole('button', { name: 'Выгрузить' }))
   const dialog = screen.getByRole('dialog', { name: 'Выгрузка отчёта' })
-  const download = () => within(dialog).getByRole('link', { name: 'Скачать архив' }).getAttribute('href')
-  expect((within(dialog).getByRole('radio', { name: /HTML/ }) as HTMLInputElement).checked).toBe(true)
+  const download = () => within(dialog).queryByRole('link', { name: 'Скачать архив' })?.getAttribute('href')
+  const format = (name: RegExp) => within(dialog).getByRole('checkbox', { name }) as HTMLInputElement
+  expect(format(/HTML/).checked).toBe(true)
+  expect(format(/JSON/).checked).toBe(false)
   expect(download()).toBe('/api/exports/RUN-0001?report=html&include=drafts&include=diffs')
-  fireEvent.click(within(dialog).getByRole('radio', { name: /JSON/ }))
+  fireEvent.click(format(/JSON/))
+  fireEvent.click(format(/DOCX/))
   fireEvent.click(within(dialog).getByRole('checkbox', { name: /Изменения/ }))
-  expect(download()).toBe('/api/exports/RUN-0001?report=json&include=drafts')
-  expect(within(dialog).getAllByRole('radio').filter(radio => (radio as HTMLInputElement).checked)).toHaveLength(1)
+  expect(download()).toBe('/api/exports/RUN-0001?report=html&report=docx&report=json&include=drafts')
+  fireEvent.click(format(/HTML/))
+  fireEvent.click(format(/DOCX/))
+  fireEvent.click(format(/JSON/))
+  expect(download()).toBeUndefined()
+  expect((within(dialog).getByRole('button', { name: 'Скачать архив' }) as HTMLButtonElement).disabled).toBe(true)
+  expect(within(dialog).getByText('Выберите хотя бы один формат.')).toBeTruthy()
   fireEvent.click(within(dialog).getByRole('button', { name: 'Отмена' }))
   expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it('для сканов окно выгрузки предупреждает: копии не будет, только отчёт и diff', async () => {
+  const scanned = mockDocuments.map((doc, index) => index === 1 ? { ...doc, file_name: 'akt_skan.pdf', ocr_pages: [2, 3] } : doc)
+  mockFinishedRun()
+  vi.spyOn(api, 'listDocuments').mockResolvedValue(scanned)
+  showPage()
+  fireEvent.click(await screen.findByRole('button', { name: 'Выгрузить' }))
+  const dialog = screen.getByRole('dialog', { name: 'Выгрузка отчёта' })
+  const note = await within(dialog).findByText(/akt_skan\.pdf/)
+  expect(note.textContent).toContain('распознан OCR')
+  expect(note.textContent).toContain('только отчёт и diff')
 })
 
 it('пока решений нет, в архив идёт только отчёт', async () => {

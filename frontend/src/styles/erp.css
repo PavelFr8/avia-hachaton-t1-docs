@@ -283,3 +283,4 @@ body { background: #f3f6f8; }
 .rv-dialog, .rv-export, .studio-dialog { border-radius: 4px !important; }
 .rv-export-option { border-radius: 2px !important; }
 .rv-finish { border-radius: 2px !important; }
+.rv-dialog .rv-export-scan { padding: 8px 10px; background: var(--amber-bg); color: var(--ink); }

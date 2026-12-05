@@ -615,6 +615,11 @@ export interface components {
              * @default []
              */
             warnings: string[];
+            /**
+             * Ocr Pages
+             * @default []
+             */
+            ocr_pages: number[];
         };
         /** DocumentPatch */
         DocumentPatch: {

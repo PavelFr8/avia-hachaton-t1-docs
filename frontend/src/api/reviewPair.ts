@@ -25,7 +25,8 @@ export const reviewPair: { document: Document; text: DocumentText; claim: Claim 
         "quote": "created_for_testing: true\nОбозначение: РТО-01\nТип документа: внутренний регламент\nДата редакции: 15.09.2026"
       },
       "metadata_edited": false,
-      "warnings": []
+      "warnings": [],
+      "ocr_pages": []
     },
     "text": {
       "doc_id": "DOC-006",
@@ -124,7 +125,8 @@ export const reviewPair: { document: Document; text: DocumentText; claim: Claim 
         "quote": "created_for_testing: true\nОбозначение: РТО-02\nТип документа: внутренний регламент\nДата редакции: 12.10.2026"
       },
       "metadata_edited": false,
-      "warnings": []
+      "warnings": [],
+      "ocr_pages": []
     },
     "text": {
       "doc_id": "DOC-007",

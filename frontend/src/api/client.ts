@@ -120,9 +120,12 @@ export const api = {
   exportUrl: (runId: string, format: ExportFormat = 'json'): string =>
     `/api/analyses/${runId}/export?format=${format}`,
 
-  /** Архив от сервиса выгрузки: отчёт одного формата и выбранные части. */
-  exportArchiveUrl: (runId: string, report: ExportFormat, include: ArchivePart[]): string =>
-    `/api/exports/${runId}?` + new URLSearchParams([['report', report], ...include.map(part => ['include', part])]),
+  /** Архив от сервиса выгрузки: отчёт в выбранных форматах (по папке на формат) и части архива. */
+  exportArchiveUrl: (runId: string, reports: ExportFormat[], include: ArchivePart[]): string =>
+    `/api/exports/${runId}?` + new URLSearchParams([
+      ...reports.map(report => ['report', report]),
+      ...include.map(part => ['include', part]),
+    ]),
 
   getAdminMetrics: (): Promise<AdminMetrics> =>
     useMocks ? Promise.resolve(mockAdminMetrics) : request('/admin/metrics'),
