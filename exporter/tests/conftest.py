@@ -26,10 +26,14 @@ class FakeBackend:
         default_factory=lambda: ["demo1_normativ.txt", "demo2_reglament.txt"]
     )
     drafts: list[dict] = field(default_factory=list)
+    # doc_id → страницы, распознанные OCR
+    ocr_pages: dict[str, list[int]] = field(default_factory=dict)
     calls: list[str] = field(default_factory=list)
     down: bool = False
 
-    def add_draft(self, stem: str, text: str, diff: str) -> None:
+    def add_draft(
+        self, stem: str, text: str, diff: str, doc_id: str | None = None
+    ) -> None:
         folder = self.data_dir / "drafts" / RUN_ID
         folder.mkdir(parents=True, exist_ok=True)
         path = folder / f"{stem}.согласовано.txt"
@@ -37,7 +41,11 @@ class FakeBackend:
         path.write_text(text, encoding="utf-8")
         diff_path.write_text(diff, encoding="utf-8")
         self.drafts.append(
-            {"doc_id": stem, "path": str(path), "diff_path": str(diff_path)}
+            {
+                "doc_id": doc_id or stem,
+                "path": str(path),
+                "diff_path": str(diff_path),
+            }
         )
 
     def handle(self, request: httpx.Request) -> httpx.Response:
@@ -58,7 +66,11 @@ class FakeBackend:
             )
         if route == "GET /api/documents":
             documents = [
-                {"doc_id": doc_id, "file_name": name}
+                {
+                    "doc_id": doc_id,
+                    "file_name": name,
+                    "ocr_pages": self.ocr_pages.get(doc_id, []),
+                }
                 for doc_id, name in zip(doc_ids, self.file_names)
             ]
             return httpx.Response(200, json=documents)

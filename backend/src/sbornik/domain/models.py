@@ -66,6 +66,8 @@ class Document(BaseModel):
     header_span: Span | None = None
     metadata_edited: bool = False
     warnings: list[str] = []
+    # страницы, текст которых получен OCR: копию с правками не собираем
+    ocr_pages: list[int] = []
 
 
 class DocumentPatch(BaseModel):

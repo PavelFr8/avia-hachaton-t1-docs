@@ -9,6 +9,7 @@ from typing import Protocol
 from sbornik_exporter.backend import (
     BackendClient,
     BackendUnavailableError,
+    DocumentInfo,
     DraftFile,
     RunInfo,
 )
@@ -26,10 +27,22 @@ class ArchiveFile:
 class ExportContext:
     """Что знают части архива: запуск, бэкенд и папка данных."""
 
-    def __init__(self, run: RunInfo, backend: BackendClient, data_dir: Path):
+    def __init__(
+        self,
+        run: RunInfo,
+        backend: BackendClient,
+        data_dir: Path,
+        documents: list[DocumentInfo],
+    ):
         self.run = run
         self.backend = backend
         self.data_dir = data_dir.resolve()
+        self.documents = documents
+
+    @cached_property
+    def scanned(self) -> dict[str, DocumentInfo]:
+        """Документы, где хоть одна страница прочитана OCR."""
+        return {doc.doc_id: doc for doc in self.documents if doc.ocr_pages}
 
     @cached_property
     def drafts(self) -> list[DraftFile]:
@@ -52,7 +65,9 @@ def report_file(context: ExportContext, report_format: str) -> ArchiveFile:
         # отчёт тот же, но с отступами: его будет читать человек
         report = json.loads(content)
         content = json.dumps(report, ensure_ascii=False, indent=2).encode()
-    return ArchiveFile(f"отчёт.{REPORT_FORMATS[report_format]}", content)
+    extension = REPORT_FORMATS[report_format]
+    # каждый формат — в своей папке: html/отчёт.html, json/отчёт.json
+    return ArchiveFile(f"{report_format}/отчёт.{extension}", content)
 
 
 class ArchivePart(Protocol):
@@ -61,17 +76,43 @@ class ArchivePart(Protocol):
     def collect(self, context: ExportContext) -> list[ArchiveFile]: ...
 
 
+SCANS_NOTE = "согласованные/сканы_без_копии.txt"
+
+
+def scans_note(documents: list[DocumentInfo]) -> ArchiveFile:
+    """Почему у сканов нет согласованной копии и где смотреть правки."""
+    lines = [
+        "Текст этих документов получен распознаванием (OCR).",
+        "Копию с правками для них не собираем: распознанный текст может",
+        "отличаться от оригинала. Правки смотрите в отчёте и в папке diff.",
+        "",
+    ]
+    for doc in documents:
+        pages = ", ".join(str(page) for page in doc.ocr_pages)
+        lines.append(f"{doc.file_name} — OCR: стр. {pages}")
+    return ArchiveFile(SCANS_NOTE, ("\n".join(lines) + "\n").encode())
+
+
 class DraftsPart:
     key = "drafts"
 
     def collect(self, context: ExportContext) -> list[ArchiveFile]:
-        return [
+        files = [
             ArchiveFile(
                 f"согласованные/{Path(draft.path).name}",
                 context.read(draft.path),
             )
             for draft in context.drafts
+            if draft.doc_id not in context.scanned
         ]
+        skipped = [
+            context.scanned[draft.doc_id]
+            for draft in context.drafts
+            if draft.doc_id in context.scanned
+        ]
+        if skipped:
+            files.append(scans_note(skipped))
+        return files
 
 
 class DiffsPart:

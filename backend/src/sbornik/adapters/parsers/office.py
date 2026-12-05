@@ -122,7 +122,8 @@ def _looks_damaged(text):
     return fragmented >= 8 and fragmented >= len(words) * 0.15
 
 
-def _page_text(page, warnings):
+def _page_text(page, warnings, ocr_pages):
+    """Текст страницы; номер страницы с текстом от OCR — в ocr_pages."""
     text = page.extract_text() or ""
     if not text.strip():
         reason = "нет текстового слоя"
@@ -162,6 +163,7 @@ def _page_text(page, warnings):
             cleaned = "\n".join(lines)
             return "" if _looks_damaged(cleaned) else cleaned
         return text
+    ocr_pages.append(page.page_number)
     if all(CAPTION.fullmatch(s) for s in recognized.splitlines()):
         warnings.append(
             f"Страница {page.page_number}: {reason}, "
@@ -187,13 +189,16 @@ def read_pdf(path, doc_id):
     data = path.read_bytes()
     warnings = []
     segments = []
+    ocr_pages = []
     with pdfplumber.open(BytesIO(data)) as pdf:
         for page in pdf.pages:
-            text = _page_text(page, warnings)
+            text = _page_text(page, warnings, ocr_pages)
             if text.strip():
                 segments.append(Segment(text, page=page.page_number))
             page.close()
-    return _assemble(path, doc_id, data, segments, warnings)
+    parsed = _assemble(path, doc_id, data, segments, warnings)
+    parsed["document"]["ocr_pages"] = ocr_pages
+    return parsed
 
 
 class WordNumbering:

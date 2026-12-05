@@ -32,6 +32,7 @@ def test_ocr_preserves_page_quote_and_file_hash(tmp_path, monkeypatch):
     assert any(
         "Страница 1" in w and "OCR" in w for w in parsed.document.warnings
     )
+    assert parsed.document.ocr_pages == [1]
 
 
 def test_scan_failure_is_visible_and_does_not_invent_claims(
@@ -49,6 +50,7 @@ def test_scan_failure_is_visible_and_does_not_invent_claims(
     assert any(
         "OCR" in w and "человеком" in w for w in parsed.document.warnings
     )
+    assert parsed.document.ocr_pages == []
 
 
 def test_readable_page_does_not_invoke_ocr(tmp_path, monkeypatch):
@@ -62,6 +64,7 @@ def test_readable_page_does_not_invoke_ocr(tmp_path, monkeypatch):
     parsed = parse_document(path, "DOC-001")
     assert parsed.source_text.endswith("5 mm.")
     assert not parsed.document.warnings
+    assert parsed.document.ocr_pages == []
 
 
 def test_numeric_sign_uses_only_visible_glyph_in_its_word_box():
@@ -160,3 +163,4 @@ def test_sparse_caption_marks_incomplete_page(tmp_path, monkeypatch):
         parsed.document.warnings[0]
     )
     assert not extract_claims(parsed, LEXICONS, None)
+    assert parsed.document.ocr_pages == [1]
