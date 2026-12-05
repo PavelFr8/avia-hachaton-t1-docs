@@ -1,0 +1,285 @@
+{
+  "gold_file": "golden-set.json",
+  "input_suite": "golden-7",
+  "api_export": "actual-golden-7.json",
+  "run": {
+    "run_id": "RUN-0001",
+    "started": "2026-12-05T14:34:29.332581+03:00",
+    "completed": "2026-12-05T14:35:15.592885+03:00",
+    "elapsed_seconds": 46.26,
+    "llm_mode": "off",
+    "verified_spans": 121
+  },
+  "environment": {
+    "base_sha": "fee59e33a1a4aea1bb7cb7bb257ff6f5d4fd92df",
+    "branch": "parsing/checkpoint-corpus-validation",
+    "source_snapshot_sha256": "40423c8232f1730ff9eaa5811411c43e77b87e16316039542ddcbfc1b7bc3f18",
+    "ocr": "Tesseract 5.5.5 rus+eng",
+    "python": "Python 3.12.11",
+    "analysis_date": "2026-12-05"
+  },
+  "environment_note": "Изолированный Uvicorn на снимке рабочего backend с локальными изменениями. Список хешей исходников сохранён в run-evidence.zip.",
+  "method": "Ручное сопоставление каждой из двух выданных карточек с независимой разметкой по объекту, направлению и пунктам. Утверждения и OCR проверены в полном экспорте. Разметка семи файлов выборочная.",
+  "counts": {
+    "files": 7,
+    "pages": 51,
+    "pages_processed_by_ocr": 40,
+    "blocks": 321,
+    "claims": 115,
+    "returned_findings": 2,
+    "required_found": 2,
+    "required_total": 2,
+    "expert_review_raised": 0,
+    "expert_review_total": 2,
+    "negative_controls_with_false_alarm": 0,
+    "negative_controls_total": 3,
+    "reviewed_unmatched_returned_findings": 0,
+    "extraction_fully_correct": 0,
+    "extraction_partial": 1,
+    "extraction_missed": 1
+  },
+  "documents": [
+    {
+      "id": "DOC-001",
+      "file": "01 RRJ-95 — 2017-322-02.pdf",
+      "sha256": "7c82ceb43ea2e9d206945b546f49880b5c8b34bd4ea8439c0e87c2c82e0c3a6c",
+      "page_count": 12,
+      "ocr_pages": 3,
+      "claim_count": 24
+    },
+    {
+      "id": "DOC-002",
+      "file": "02 RRJ-95 — 2021-FATA-01020A-07.pdf",
+      "sha256": "56591da8698e3af0b3285c2c0f9ceebacbee4676bc1b5af9dfd14288c1943381",
+      "page_count": 2,
+      "ocr_pages": 2,
+      "claim_count": 9
+    },
+    {
+      "id": "DOC-003",
+      "file": "03 RRJ-95 — 2019-322-03.pdf",
+      "sha256": "3778e4c55904ce2139d0e874bf16d40df42a1bba4f6ff8d92c8392e2691c88b0",
+      "page_count": 4,
+      "ocr_pages": 2,
+      "claim_count": 2
+    },
+    {
+      "id": "DOC-004",
+      "file": "04 ПС-90А — 2018-322-04.pdf",
+      "sha256": "12d1caf319a4693b3e81d989e52976b3a9cdcfaf280116c428d2ad882b0b6ebb",
+      "page_count": 14,
+      "ocr_pages": 14,
+      "claim_count": 45
+    },
+    {
+      "id": "DOC-005",
+      "file": "05 ПС-90А — 2020-FATA-02074-14.pdf",
+      "sha256": "923b8d59e48d3e65657c5c5f9477640fbe9d515bbee38460dac88de437aeb946",
+      "page_count": 1,
+      "ocr_pages": 1,
+      "claim_count": 3
+    },
+    {
+      "id": "DOC-006",
+      "file": "06 Ансат — 2020-АНСАТ, АНСАТ-К-09.pdf",
+      "sha256": "1987f6e3dcd13a14be36dce9d6c7519c3f1c6a22834f49e761c35fd034febe98",
+      "page_count": 7,
+      "ocr_pages": 7,
+      "claim_count": 23
+    },
+    {
+      "id": "DOC-007",
+      "file": "07 Ансат — 2024-АНСАТ, АНСАТ-СК-09.pdf",
+      "sha256": "072454067a4be7ade0a60cf0fe37fb674c908609165644f92f5978643ee6be84",
+      "page_count": 11,
+      "ocr_pages": 11,
+      "claim_count": 9
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "V01",
+      "kind": "required_finding",
+      "status": "found_with_error",
+      "matched_findings": [
+        "FND-0001"
+      ],
+      "observation": "Пара 01 → 02, направление отмены и п. 2 подтверждены. В исходной директиве сервис процитировал дату и номер в шапке. В выгруженном предложении номер новой директивы искажён OCR: «2021-ЕАТА-01020А-07»."
+    },
+    {
+      "case_id": "V02",
+      "kind": "required_finding",
+      "status": "found",
+      "matched_findings": [
+        "FND-0002"
+      ],
+      "observation": "Правильно связаны файлы 04 и 05, п. 1 и направление отмены. Приведены дата и номер старой директивы. П. 2 о бюллетене присутствует в распознанном тексте документа 05, но отдельного утверждения о нём сервис не выделил."
+    },
+    {
+      "case_id": "E01",
+      "kind": "expert_review",
+      "status": "missed",
+      "matched_findings": [],
+      "observation": "Карточки по различию между лётным днём и лётной сменой нет. Обе фразы доступны в извлечённом тексте файла 06."
+    },
+    {
+      "case_id": "E02",
+      "kind": "expert_review",
+      "status": "missed",
+      "matched_findings": [],
+      "observation": "Сервис не поставил вопрос о налёте ровно 300 ч. Для условий «менее» и «более» в документе 06 не выделена ветка равенства."
+    },
+    {
+      "case_id": "N01",
+      "kind": "negative_control",
+      "status": "no_false_alert",
+      "matched_findings": [],
+      "observation": "Ложной карточки нет. Правильность пересчёта не подтверждена: значение 25±5 на стр. 1 и 3 передано в структурированных утверждениях как ровно 5 FH."
+    },
+    {
+      "case_id": "N02",
+      "kind": "negative_control",
+      "status": "no_false_alert",
+      "matched_findings": [],
+      "observation": "Сервис не объявил конфликт между повторяющимся осмотром шпангоута в файле 06 и разовой проверкой из файла 07."
+    },
+    {
+      "case_id": "N03",
+      "kind": "negative_control",
+      "status": "no_false_alert",
+      "matched_findings": [],
+      "observation": "Ложной отмены технического решения 2023 года нет. Фраза «не отменяет» сохранилась в распознанном тексте файла 07."
+    },
+    {
+      "case_id": "D01",
+      "kind": "reading_probe",
+      "status": "missed",
+      "matched_findings": [],
+      "observation": "В тексте файла 03 п. 1 виден. В двух структурированных утверждениях по этому PDF нет заводских номеров 95030, 95037, диапазона 95116–95220 и дат в ролях начала действия и планируемого выпуска бюллетеня."
+    },
+    {
+      "case_id": "D02",
+      "kind": "reading_probe",
+      "status": "partial",
+      "matched_findings": [],
+      "observation": "В CLM-0043 сохранена модель АНСАТ и число 25 FH. Ограничение «в течение ближайших» получилось как точное значение. Вторая ветка для АНСАТ-СК «незамедлительно (на ближайшей форме …)» отдельным утверждением не представлена."
+    }
+  ],
+  "errors": [
+    {
+      "issue": "Ошибка в номере директивы в предложении по RRJ-95",
+      "case_id": "V01",
+      "source": "02, шапка стр. 1",
+      "finding_id": "FND-0001",
+      "expected": "2021-FATA-01020A-07",
+      "actual": "Директива 2021-ЕАТА-01020А-07 прямо отменяет ДЛГ № 2017-322-02. Дата начала действия 24.12.2021, дата анализа 05.12.2026.",
+      "impact": "Пара определена верно, текст правки искажает обозначение."
+    },
+    {
+      "issue": "Потерян допуск при распознавании и нормализации",
+      "case_id": "N01",
+      "source": "06, стр. 1 п. 1а и стр. 3 п. 1.1",
+      "expected": {
+        "low": 20,
+        "high": 30,
+        "unit": "FH"
+      },
+      "actual": [
+        {
+          "claim_id": "CLM-0072",
+          "quote": "Для вертолетов с налетом менее 300 часов — через каждые 25+5\nлетных часов.",
+          "normalized": {
+            "low": 5.0,
+            "high": 5.0,
+            "unit": "FH",
+            "low_inclusive": true,
+            "high_inclusive": true
+          }
+        },
+        {
+          "claim_id": "CLM-0196",
+          "quote": "Для вертолетов с наработкой менее 300 л.ч. — через каждые 25:5 л.ч.",
+          "normalized": {
+            "low": 5.0,
+            "high": 5.0,
+            "unit": "FH",
+            "low_inclusive": true,
+            "high_inclusive": true
+          }
+        }
+      ],
+      "impact": "OCR прочитал ± как + и как двоеточие. В обоих случаях парсер сохранил только 5 FH."
+    },
+    {
+      "issue": "Неверная ссылка на подпункт",
+      "case_id": "E01",
+      "source": "06, стр. 1 п. 1б",
+      "claim_id": "CLM-0084",
+      "expected": "п. 1б, стр. 1",
+      "actual": "п. 6, стр. 1"
+    },
+    {
+      "issue": "Предельный срок передан как точное значение",
+      "case_id": "D02",
+      "source": "07, стр. 1 п. 1",
+      "claim_id": "CLM-0043",
+      "expected": "в пределах ближайших 25 л.ч.",
+      "actual": {
+        "quote": "- модель АНСАТ - в течении ближайших 25 л.ч.\nпровести разовые проверки в соответствии с пунктом 1 Технического решения",
+        "location": ", стр. 1",
+        "constraint": {
+          "kind": "exact",
+          "low": 25.0,
+          "high": 25.0,
+          "low_inclusive": true,
+          "high_inclusive": true,
+          "unit": "лётный час",
+          "base_low": 25.0,
+          "base_high": 25.0,
+          "base_unit": "FH",
+          "periodic": false,
+          "approximate": false,
+          "date_value": null,
+          "text": null,
+          "raw": "25 л.ч."
+        }
+      }
+    },
+    {
+      "issue": "Налёт пересчитан в календарные дни",
+      "source": "06, стр. 1, вводная часть и тот же случай в приложении",
+      "expected": {
+        "low": 896.5,
+        "high": 896.5,
+        "unit": "FH"
+      },
+      "actual": [
+        {
+          "claim_id": "CLM-0034",
+          "location": ", стр. 1",
+          "normalized": {
+            "low": 37.354166666666664,
+            "high": 37.354166666666664,
+            "unit": "day",
+            "low_inclusive": true,
+            "high_inclusive": true
+          },
+          "quote": "В ходе выполнения периодического технического обслуживания вертолета\nАНСАТ КА-20002 (серийный № 33075, эксплуатант ООО «Авиасервис», налет\n896,5 часов, 2000 посадок) по формам «100 часов» и «300 часов» Регламента\nтехнического обслуживания 338.0000.00PO, обнаружена трещина фитинга"
+        },
+        {
+          "claim_id": "CLM-0111",
+          "location": "п. 4, стр. 3",
+          "normalized": {
+            "low": 896.5,
+            "high": 896.5,
+            "unit": "FH",
+            "low_inclusive": true,
+            "high_inclusive": true
+          },
+          "quote": "В ходе выполнения периодического технического обслуживания вертолета\nАНСАТ КА-20002 (зав. № 33075, эксплуатант ООО «Авиасервис», наработка\n896,5 л.ч, 2000 посадок) по формам «100 часов» и «300 часов» Регламента\nтехнического обслуживания 338.0000.00РО, обнаружена трещина фитинга"
+        }
+      ],
+      "impact": "Основная часть и приложение описывают один налёт: сервис присвоил им разные физические единицы."
+    }
+  ]
+}

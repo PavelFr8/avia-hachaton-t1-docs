@@ -1,0 +1,4 @@
+*.pdf
+*.zip
+.favt-cache/
+__pycache__/
