@@ -1,0 +1,65 @@
+name: Deploy
+
+# Выкатка на стенд после зелёного CI по пушу в main.
+# Вручную: Actions → Deploy → Run workflow.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# Выкатки идут по очереди, начатая не прерывается
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  DEPLOY_HOST: 51.250.68.135
+  DEPLOY_USER: clodex
+  DEPLOY_DIR: sbornik
+  # ключ хоста ВМ: ssh-keyscan -t ed25519 51.250.68.135
+  DEPLOY_HOST_KEY: >-
+    51.250.68.135 ssh-ed25519
+    AAAAC3NzaC1lZDI1NTE5AAAAINMn7WLPoY9FXbmNPIrVuASqMl9S4UazL8ElV83sekqy
+
+jobs:
+  deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Metrics for the dashboard
+        env:
+          LLM_MODE: "off"
+        run: make eval
+
+      - name: SSH access
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_HOST_KEY" > ~/.ssh/known_hosts
+
+      - name: Copy code to the VM
+        run: >-
+          rsync -az --delete
+          --exclude .git --exclude .env --exclude .cache
+          --exclude '**/node_modules' --exclude '**/.venv'
+          --exclude backend/data --exclude frontend/dist
+          -e "ssh -i $HOME/.ssh/deploy_key"
+          ./ "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_DIR/"
+
+      - name: Rebuild and restart
+        run: >-
+          ssh -i ~/.ssh/deploy_key "$DEPLOY_USER@$DEPLOY_HOST"
+          "$DEPLOY_DIR/deploy/up.sh"

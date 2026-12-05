@@ -1,0 +1,11 @@
+# Стенд на ВМ: интерфейс на :80, API наружу не публикуется.
+# docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+services:
+  backend:
+    ports: !reset []
+    restart: unless-stopped
+
+  frontend:
+    ports: !override
+      - "80:80"
+    restart: unless-stopped
