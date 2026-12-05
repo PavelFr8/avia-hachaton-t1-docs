@@ -140,3 +140,60 @@ def test_unrelated_quantity_in_same_clause_remains(tmp_path, container):
 )
 def test_unrelated_time_and_nonbinding_mentions(tmp_path, container, text):
     assert not _claims(tmp_path, container, text)
+
+
+@pytest.mark.parametrize(
+    "offer",
+    [
+        "предоставляется гостиница с завтраком и горячим питанием",
+        "предоставляется гостиница с обеспечением питания",
+        "предоставляется номер в гостинице с горячим питанием",
+        "будет предоставлен гостиничный номер с питанием",
+        "гостиница с питанием предоставляется бесплатно",
+        "предоставляется размещение в гостинице с питанием",
+    ],
+)
+def test_meal_included_with_lodging_is_not_an_independent_offer(
+    tmp_path, container, offer
+):
+    source = (
+        "При задержке рейса более трех часов ночью или более пяти часов "
+        f"днем пассажирам {offer}."
+    )
+    claims = _claims(tmp_path, container, source)
+    assert [(c.entity, c.value.low) for c in claims] == [
+        ("размещение в гостинице", 3),
+        ("размещение в гостинице", 5),
+    ]
+
+
+@pytest.mark.parametrize(
+    "offer",
+    [
+        "предоставляются гостиница и горячее питание",
+        "предоставляются горячее питание и гостиница",
+        "предоставляются гостиница с питанием и питьевая вода",
+        "предоставляются питание и номер в гостинице",
+        "предоставляется экскурсия с горячим питанием",
+    ],
+)
+def test_multiple_coordinated_services_do_not_become_one(
+    tmp_path, container, offer
+):
+    source = f"При ожидании рейса более семи часов пассажирам {offer}."
+    assert not _claims(tmp_path, container, source)
+
+
+@pytest.mark.parametrize(
+    "offer",
+    [
+        "предоставляется горячее питание в гостинице",
+        "гостиница предоставляет горячее питание",
+    ],
+)
+def test_lodging_as_location_or_provider_is_not_the_service(
+    tmp_path, container, offer
+):
+    source = f"При ожидании рейса более семи часов {offer}."
+    (c,) = _claims(tmp_path, container, source)
+    assert c.entity == "горячее питание"

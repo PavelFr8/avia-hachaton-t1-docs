@@ -18,6 +18,15 @@ _HOUR_USAGE = re.compile(
     r"\s*(?:(?:составил[аи]?|составляет|равен|равна)\s+|[:—–]\s*)?$",
     re.I,
 )
+_AGE_CONTEXT = re.compile(
+    r"\b(?:возраст(?:е|а|ом)?|дет(?:и|ей|ям)|реб[её]н(?:ок|к[ау])|"
+    r"пассажир(?:ы|ам|ов)?)\s*[:—–]?\s*$",
+    re.I,
+)
+_AGE_END = re.compile(
+    r"\s+(?P<open>\(\s*)?(?P<negative>не\s*)?включительно\b" r"(?(open)\s*\))",
+    re.I,
+)
 _SIGN = r"(?:[+−-]\s*|минус\s+|плюс\s+)?"
 _PREFIX_RULES = {
     "period_exact": "qty_periodic",
@@ -334,17 +343,37 @@ def _quantity(
         if low > high:
             return None
 
+    end = match.end()
+    high_inclusive = rule_id != "qty_strict_upper_bound"
+    if (
+        unit.base_unit == "month"
+        and rule_id in {"qty_range", "qty_strict_upper_bound"}
+        and _AGE_CONTEXT.search(
+            text, max(0, match.start() - 48), match.start()
+        )
+    ):
+        endpoint = _AGE_END.match(text, end)
+        if endpoint:
+            end = endpoint.end()
+            high_inclusive = not endpoint["negative"]
+            if high_inclusive and rule_id == "qty_strict_upper_bound":
+                rule_id = "qty_upper_bound"
+            unit = Unit(unit.symbol, "count", "year_of_age", unit.scale / 12)
+        elif rule_id == "qty_range":
+            # The contract cannot represent an unspecified endpoint.
+            return None
+
     return Quantity(
         start=match.start(),
-        end=match.end(),
+        end=end,
         rule_id=rule_id,
         dimension=unit.dimension,
-        raw=text[match.start() : match.end()],
+        raw=text[match.start() : end],
         kind="exact" if low == high else "range",
         low=_convert(low, Fraction(1)),
         high=_convert(high, Fraction(1)),
         low_inclusive=rule_id != "qty_strict_lower_bound",
-        high_inclusive=rule_id != "qty_strict_upper_bound",
+        high_inclusive=high_inclusive,
         unit=unit.symbol,
         base_low=_convert(low, unit.scale),
         base_high=_convert(high, unit.scale),

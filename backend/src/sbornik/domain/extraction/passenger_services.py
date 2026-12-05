@@ -12,9 +12,31 @@ def _pattern(value):
     return re.compile(value, re.I)
 
 
+# An instrumental complement describes what comes with the accommodation.
+# An independent meal joined by «и» remains a separate service candidate.
+_INCLUDED_MEAL = (
+    r"с\s+(?:(?:завтраком|обедом|ужином)\s+и\s+)?"
+    r"(?:(?:обеспечением|предоставлением|организацией)\s+)?"
+    r"(?:горяч\w*\s+)?питани(?:ем|я)\b"
+)
+_HOTEL = (
+    r"(?:размещени\w*\s+в\s+гостиниц\w*|"
+    r"(?:номера?|мест[оа])\s+в\s+гостинице|"
+    r"гостиничн\w*\s+номера?|гостиниц[ау])\b"
+    rf"(?:\s+{_INCLUDED_MEAL})?"
+)
+_HOTEL_OBJECT = _pattern(
+    r"\b(?:(?:предостав\w*|выдел\w*)\s+"
+    r"(?:(?:пассажирам|пассажиру|бесплатно)\s+)*|(?:и|или|либо)\s+)$"
+)
+_HOTEL_PASSIVE = _pattern(
+    r"^\s+(?:(?:будет|бесплатно)\s+)*(?:предоставляется|предоставлена?|"
+    r"предоставлено|выделяется)\b"
+)
+
 _SERVICE = _pattern(
     r"\b(?P<water>питьев\w*\s+вод\w*)|"
-    r"(?P<hotel>размещени\w*\s+в\s+гостиниц\w*)|"
+    rf"\b(?P<hotel>{_HOTEL})|\b(?P<included>{_INCLUDED_MEAL})|"
     r"\b(?P<meal>(?:горяч\w*\s+|последующ\w*\s+)?питани(?:е|ем|ю|я)\b)|"
     r"\b(?P<seats>соседни\w*\s+(?:пассажирск\w*\s+)?мест\w*)"
 )
@@ -241,11 +263,22 @@ def _timings(text, subject, phase, wait, quantities):
 
 
 def _service_fields(text, numeric):
-    service = _SERVICE.search(text)
-    if not service or _NEGATION.search(text):
+    services = [
+        m
+        for m in _SERVICE.finditer(text)
+        if m.lastgroup != "included"
+        and (
+            m.lastgroup != "hotel"
+            or m[0].lower().startswith("размещени")
+            or _HOTEL_OBJECT.search(text[: m.start()])
+            or _HOTEL_PASSIVE.match(text[m.end() :])
+        )
+    ]
+    if not services or _NEGATION.search(text):
         return []
+    service = services[0]
     kind = service.lastgroup
-    if any(m.lastgroup != kind for m in _SERVICE.finditer(text)):
+    if any(m.lastgroup != kind for m in services):
         return []
     if re.search(r"\b(?:стоимость|тариф|плата|цена)\b", text, re.I):
         return []
