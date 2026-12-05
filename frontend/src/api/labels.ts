@@ -54,6 +54,17 @@ export const RULE_LABELS: Record<Schemas['RuleId'], string> = {
   newer_version: 'Более поздняя редакция (флаг конфигурации)',
 }
 
+/** Короткие названия правил для колонки таблицы. */
+export const RULE_SHORT_LABELS: Record<Schemas['RuleId'], string> = {
+  active_edition: 'Действующая редакция',
+  explicit_supersede: 'Явная замена',
+  special_scope: 'Частное требование',
+  hierarchy: 'Иерархия',
+  explicit_link: 'Явная связь',
+  expert: 'Эксперт',
+  newer_version: 'Более поздняя редакция',
+}
+
 export const RUN_STATUS_LABELS: Record<Schemas['RunStatus'], string> = {
   queued: 'в очереди',
   running: 'идёт анализ',

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
 import { App } from './App'
@@ -21,9 +21,9 @@ function open(path: string) {
 it('opens the studio home and links to real uploads even before the first run', async () => {
   open('/')
   expect(await screen.findByRole('heading', { name: /Проверка документов/i })).toBeTruthy()
-  expect(screen.getByRole('link', { name: 'Новая проверка' }).getAttribute('href')).toBe('/documents')
+  expect(within(screen.getByRole('main')).getByRole('link', { name: 'Новая проверка' }).getAttribute('href')).toBe('/documents')
   expect(screen.getByRole('heading', { name: 'Команда CLODEX' })).toBeTruthy()
-  expect(screen.getAllByRole('listitem').map(item => item.textContent)).toEqual([
+  expect(within(screen.getByRole('main')).getAllByRole('listitem').map(item => item.textContent)).toEqual([
     'Киселев Егор Александрович',
     'Копылов Александр Андреевич',
     'Кудинов Павел Дмитриевич',
