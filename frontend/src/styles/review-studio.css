@@ -44,10 +44,10 @@
 .rv-heading { margin-bottom: 24px; }
 /* Подпись «Решено N из M» и полоса прогресса стоят рядом, а не по краям строки. */
 .rv-overview { justify-content: flex-start; gap: 12px; color: var(--rv-muted); font-size: 14px; margin-bottom: 20px; }
-.rv-progress { height: 5px; min-width: 0; border: 0; border-radius: 3px; background: #dfe7eb; color: var(--rv-teal); overflow: hidden; }
-.rv-progress::-webkit-progress-bar { background: #dfe7eb; }
-.rv-progress::-webkit-progress-value { background: var(--rv-teal); border-radius: 3px; }
-.rv-progress::-moz-progress-bar { background: var(--rv-teal); }
+.rv-progress { -webkit-appearance: none; appearance: none; display: block; height: 6px; min-width: 0; border: 0; border-radius: 999px; background: #e3ebf0; color: var(--cyan-dark); overflow: hidden; }
+.rv-progress::-webkit-progress-bar { background: #e3ebf0; border-radius: 999px; }
+.rv-progress::-webkit-progress-value { background: var(--cyan-dark); border-radius: 999px; transition: width .3s ease; }
+.rv-progress::-moz-progress-bar { background: var(--cyan-dark); border-radius: 999px; }
 .rv-overview .rv-progress { width: 160px; max-width: 40%; }
 .rv-tabs,.rv-switch { display: flex; align-items: center; gap: 2px; min-width: 0; }
 .studio-review .rv-tabs button,.studio-review .rv-switch button { display: inline-flex; gap: 8px; padding: 9px 13px; font-size: 14px; min-height: 36px; border-radius: 6px; color: var(--rv-muted); }

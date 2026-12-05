@@ -236,3 +236,14 @@ it('пока есть открытые находки, баннера о зав�
   expect(await screen.findByText(/Находка 3 из 15/)).toBeTruthy()
   expect(screen.queryByRole('status', { name: 'Разбор завершён' })).toBeNull()
 })
+
+it('после графиков идут «Что дальше?», затем пары документов, затем типы расхождений', async () => {
+  mockFinishedRun()
+  showPage()
+  await screen.findByRole('region', { name: 'Что дальше?' })
+  const order = screen.getAllByRole('heading', { level: 2 }).map(heading => heading.textContent)
+  const position = (title: string) => order.indexOf(title)
+  expect(position('Вердикты')).toBeLessThan(position('Что дальше?'))
+  expect(position('Что дальше?')).toBeLessThan(position('Пары документов'))
+  expect(position('Пары документов')).toBeLessThan(position('Типы расхождений'))
+})
