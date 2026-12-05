@@ -35,6 +35,12 @@ CODE_TITLE = re.compile(
     r"(?P<designation>[А-ЯЁA-Z]{1,8}[-‑–]\d+(?:[-‑–/][\w]+)*)"
     r"(?:\.\s+|\s+«)(?P<title>[А-ЯЁA-Z][^«»\n]+)»?$"
 )
+TYPED_CODE_TITLE = re.compile(
+    r"^(?i:(?:внутренний\s+)?(?:стандарт|инструкция|регламент|"
+    r"руководство|норматив))"
+    r"\s+(?P<code>[А-ЯЁA-Z]{1,12}[-‑–]\d+[А-ЯЁA-Z0-9]*(?:[-‑–][А-ЯЁA-Z0-9]+)*)"
+    r"\.\s+[А-ЯЁA-Z«]"
+)
 EDITION = re.compile(r"(?:^|[.,/]\s*)редакция\s+(\d+|[A-Z])\b", re.I)
 SOURCE_DATE = re.compile(
     rf"\b(?:дата\s+(?:выпуска|редакции)|выпуск(?:\s+от)?|"
@@ -76,6 +82,9 @@ def printed_fields(row, metadata):
     fields = header.groupdict() if header else {}
     if header and SOURCE_DATE.match(fields["title"]):
         fields.pop("title")
+    titled = TYPED_CODE_TITLE.match(text)
+    if titled and not metadata.get("designation"):
+        fields.setdefault("designation", titled["code"])
     code = TITLE_CODE.search(text)
     if code:
         fields["designation"] = code[1]

@@ -17,7 +17,10 @@ from sbornik.domain.enums import (
     TraceOutcome,
     Verdict,
 )
-from sbornik.domain.extraction.edition_dates import effective_order_ids
+from sbornik.domain.extraction.edition_dates import (
+    effective_order_ids,
+    PINNED_EDITION,
+)
 from sbornik.domain.models import (
     Claim,
     Document,
@@ -149,6 +152,35 @@ def _evaluation(claim, ref, old, current, order, exceptions):
     )
 
 
+def _direct_replacement(claim, ref, declared, active, documents):
+    from sbornik.domain.analysis import _replacement_evaluation
+
+    # Direct document references require explicit edition numbers on both
+    # sides of a dated transition, plus an identified copy of the old edition.
+    if len(active) != 1 or len(active[0].references) != 2:
+        return None
+    current = active[0]
+    if current.references[1].edition != ref.edition:
+        return None
+    old = [c for c in declared if c.references[0].edition == ref.edition]
+    if len(old) != 1 or old[0].value.date_value >= current.value.date_value:
+        return None
+    if claim.doc_id in {old[0].doc_id, current.doc_id}:
+        return None
+    successor = documents[current.doc_id]
+    if successor.status in {DocStatus.SUPERSEDED, DocStatus.CANCELLED}:
+        return None
+    evaluation = _replacement_evaluation(
+        claim,
+        ref,
+        documents[old[0].doc_id],
+        successor,
+        prior_declaration=old[0].span,
+        effective_date=current.value.date_value,
+    )
+    return claim, current, evaluation
+
+
 def dated_reference_evaluations(
     documents: dict[str, Document], claims: list[Claim], day: date
 ) -> tuple[
@@ -158,6 +190,7 @@ def dated_reference_evaluations(
     editions = defaultdict(list)
     by_clause = defaultdict(list)
     orders = defaultdict(list)
+    declarations = defaultdict(list)
     exceptions = defaultdict(list)
     order_families = defaultdict(set)
     order_ids = effective_order_ids(documents.values(), day)
@@ -166,6 +199,19 @@ def dated_reference_evaluations(
             editions[doc.designation.casefold(), doc.edition].append(doc)
     for claim in claims:
         by_clause[claim.doc_id, claim.span.clause].append(claim)
+        if claim.extraction_method == "rule:edition_declaration":
+            own = claim.references[0]
+            doc = documents[claim.doc_id]
+            if (
+                (doc.designation or "").casefold()
+                == own.designation.casefold()
+                and doc.edition == own.edition
+                and (
+                    not doc.effective_date
+                    or doc.effective_date == claim.value.date_value
+                )
+            ):
+                declarations[own.designation.casefold()].append(claim)
         if claim.doc_id not in order_ids or not claim.value:
             continue
         if not claim.value.date_value:
@@ -181,7 +227,11 @@ def dated_reference_evaluations(
     active = {
         family: _active_orders(items, day) for family, items in orders.items()
     }
-    evaluations, covered = [], set()
+    declared_active = {
+        family: _active_orders(items, day)
+        for family, items in declarations.items()
+    }
+    evaluations, covered, reviewed = [], set(), set()
     for claim in claims:
         source = documents.get(claim.doc_id)
         if source is None or source.status in {
@@ -191,9 +241,43 @@ def dated_reference_evaluations(
             continue
         if source.effective_date and source.effective_date > day:
             continue
-        if claim.kind != ClaimKind.REFERENCE:
+        if claim.kind not in {
+            ClaimKind.REFERENCE,
+            ClaimKind.QUANTITY,
+            ClaimKind.REQUIREMENT,
+        }:
             continue
         for ref in claim.references:
+            family = ref.designation.casefold()
+            if family in declarations and any(
+                m["raw"] == ref.raw
+                for m in PINNED_EDITION.finditer(claim.span.quote)
+            ):
+                covered.add((claim.claim_id, ref.designation, ref.edition))
+                occurrence = (
+                    claim.doc_id,
+                    claim.span.start,
+                    claim.span.end,
+                    ref.raw,
+                )
+                if (
+                    occurrence not in reviewed
+                    and family not in orders
+                    and not _NONOPERATIVE.search(claim.span.quote)
+                ):
+                    reviewed.add(occurrence)
+                    result = _direct_replacement(
+                        claim,
+                        ref,
+                        declarations[family],
+                        declared_active[family],
+                        documents,
+                    )
+                    if result:
+                        evaluations.append(result)
+                continue
+            if claim.kind != ClaimKind.REFERENCE:
+                continue
             clause = _CLAUSE.match(ref.raw)
             if not clause or not _EDITION.search(ref.raw):
                 continue

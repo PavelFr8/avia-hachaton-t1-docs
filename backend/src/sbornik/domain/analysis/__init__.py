@@ -16,6 +16,7 @@ from sbornik.domain.analysis.dated_references import (
 )
 from sbornik.domain.analysis.directives import directive_evaluations
 from sbornik.domain.analysis.flight_schedules import schedule_reviews
+from sbornik.domain.analysis.numeric_evidence import explain_exact_values
 from sbornik.domain.analysis.observations import observation_evaluation
 from sbornik.domain.analysis.proposals import proposal_for
 from sbornik.domain.analysis.source_authority import apply_source_instructions
@@ -35,6 +36,10 @@ from sbornik.domain.enums import (
     Verdict,
 )
 from sbornik.domain.extraction import measurements
+from sbornik.domain.extraction.nominal_obligations import (
+    obligation_key,
+    parent_event,
+)
 from sbornik.domain.extraction.observations import OBSERVED
 from sbornik.domain.extraction.passenger_terms import UNSPECIFIED_THRESHOLD
 from sbornik.domain.models import (
@@ -274,12 +279,23 @@ def _candidate_pairs(
         key = _claim_key(claim)
         if key is not None:
             groups.setdefault(key, []).append(claim)
+        if not claim.entity_key and not claim.entity:
+            procedure = obligation_key(claim)
+            if procedure:
+                groups.setdefault(
+                    ("nominal_obligation", procedure), []
+                ).append(claim)
 
     pairs: dict[frozenset[str], tuple[Claim, Claim]] = {}
     for key, group in groups.items():
         for index, claim_a in enumerate(group):
             for claim_b in group[index + 1 :]:
                 if claim_a.doc_id == claim_b.doc_id:
+                    continue
+                if key[0] == "nominal_obligation" and (
+                    not (claim_a.scope.evidence or claim_b.scope.evidence)
+                    or claim_a.modality.force == claim_b.modality.force
+                ):
                     continue
                 if key[0] == "wording" and _repeated_generic_modality(
                     claim_a, claim_b
@@ -469,7 +485,7 @@ def _evaluate_pair(
         return _threshold_edition_review(
             claim_a, claim_b, issues, issue_spans, settings
         )
-    return _with_resolution(
+    resolved = _with_resolution(
         result,
         claim_a,
         claim_b,
@@ -477,6 +493,7 @@ def _evaluate_pair(
         document_b,
         settings,
     )
+    return explain_exact_values(resolved, claim_a, claim_b)
 
 
 def _threshold_form_changed(left: Claim, right: Claim) -> bool:
@@ -840,24 +857,62 @@ def _evaluate_modality(
             "Разная сила требования не запрещает совместное применение",
             "Одно требование задаёт обязательность, второе допускает действие",
         )
+    decisive = "Одинаковое действие одновременно предписано и запрещено"
+    explanation = "Одинаковое действие имеет несовместимую модальность"
+    evidence = []
+    if (
+        modality_a.polarity == Polarity.NEGATIVE
+        or modality_b.polarity == Polarity.NEGATIVE
+    ):
+        decisive = (
+            "Один пункт требует выполнить действие, "
+            "другой разрешает его пропустить"
+        )
+        explanation = decisive
+        key = obligation_key(claim_a)
+        if key and key == obligation_key(claim_b):
+            evidence = [*claim_a.scope.evidence, *claim_b.scope.evidence]
+            conditions = list(
+                dict.fromkeys(parent_event(s.quote) for s in evidence)
+            )
+            if conditions:
+                decisive += ". Общее условие — " + ", ".join(conditions)
+            explanation = (
+                f"Обе формулировки описывают одно действие «{key}». "
+                "Один пункт требует его выполнить, "
+                "другой разрешает пропустить"
+            )
     result = _base_evaluation(
         claim_a,
         claim_b,
         Verdict.CONFLICT,
         Subtype.MODALITY_CLASH,
         ContradictionType.MODALITY,
-        "Одинаковое действие одновременно предписано и запрещено",
-        "Одинаковое действие имеет несовместимую модальность",
+        decisive,
+        explanation,
         TraceOutcome.FAIL,
     )
-    return _with_resolution(
-        result,
+    result = _with_resolution(
+        replace(result, supporting_spans=evidence),
         claim_a,
         claim_b,
         document_a,
         document_b,
         settings,
     )
+    if evidence and result.verdict == Verdict.CONFLICT:
+        trace = [
+            (
+                step.model_copy(
+                    update={"detail": decisive, "outcome": TraceOutcome.PASS}
+                )
+                if step.code == "scope"
+                else step
+            )
+            for step in result.rule_trace
+        ]
+        return replace(result, decisive_condition=decisive, rule_trace=trace)
+    return result
 
 
 def _evaluate_accepted_measurement(
@@ -1032,6 +1087,20 @@ def _evaluate_reference(
     if not _is_successor(successor, target_doc):
         return None
 
+    return _replacement_evaluation(
+        reference, reference_data, target_doc, successor
+    )
+
+
+def _replacement_evaluation(
+    reference,
+    reference_data,
+    target_doc,
+    successor,
+    *,
+    prior_declaration=None,
+    effective_date=None,
+):
     target_edition = successor.edition or "?"
     support = _edition_support_span(successor)
     trace = [
@@ -1071,6 +1140,15 @@ def _evaluate_reference(
     )
     replace_from = reference_data.raw
     replace_to = f"{reference_data.designation} (редакция {target_edition})"
+    condition = (
+        f"{successor.designation or successor.file_name}: документ "
+        f"введён взамен редакции {reference_data.edition or '?'}"
+    )
+    if effective_date is not None:
+        condition += f" с {effective_date:%d.%m.%Y}"
+        resolution = resolution.model_copy(update={"reason": condition})
+        replace_to = re.sub(r"\d+$", target_edition, replace_from)
+
     proposal = Proposal(
         text=(
             f"В {reference.span.clause_label} заменить ссылку на "
@@ -1086,10 +1164,7 @@ def _evaluate_reference(
         subtype=Subtype.OUTDATED_REFERENCE,
         finding_type=ContradictionType.REFERENCE,
         severity=Severity.MEDIUM,
-        decisive_condition=(
-            f"{successor.designation or successor.file_name}: документ "
-            f"введён взамен редакции {reference_data.edition or '?'}"
-        ),
+        decisive_condition=condition,
         rule_trace=trace,
         resolution=resolution,
         proposal=proposal,
@@ -1097,7 +1172,9 @@ def _evaluate_reference(
             f"Ссылка на редакцию {reference_data.edition or '?'} устарела. "
             f"Действует редакция {target_edition}."
         ),
-        supporting_spans=[support] if support else [],
+        supporting_spans=[
+            s for s in (prior_declaration, support) if s is not None
+        ],
         stale_edition_of=target_doc.doc_id,
     )
 

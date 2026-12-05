@@ -5,7 +5,6 @@ from __future__ import annotations
 from bisect import bisect_right
 from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import date, datetime
 from pathlib import Path
 import re
 from typing import Any, TYPE_CHECKING
@@ -20,13 +19,17 @@ from sbornik.domain.extraction.context import (
     load_context_lexicon,
     recognize_context,
 )
-from sbornik.domain.extraction.dates import written_date
+from sbornik.domain.extraction.dates import source_date
 from sbornik.domain.extraction.directives import (
     directive_identity,
     directive_requirement,
     issue_condition,
     revoked_directive,
     scheduled_date,
+)
+from sbornik.domain.extraction.edition_dates import (
+    edition_declaration,
+    PINNED_EDITION,
 )
 from sbornik.domain.extraction.flight_schedules import (
     merge_schedules,
@@ -45,6 +48,7 @@ from sbornik.domain.extraction.modality import (
     find_modality,
     ModalityRules,
 )
+from sbornik.domain.extraction.nominal_obligations import event_evidence
 from sbornik.domain.extraction.numeric import (
     compile_numeric_rules,
     find_quantities,
@@ -115,14 +119,6 @@ def _references(text: str, pattern: re.Pattern[str]) -> list[dict[str, Any]]:
     ]
 
 
-def _source_date(raw: str) -> date | None:
-    fmt = "%d.%m.%Y" if "." in raw else "%Y-%m-%d"
-    try:
-        return datetime.strptime(raw, fmt).date()
-    except ValueError:
-        return written_date(raw)
-
-
 def _replacement_fields(text, lexicons, *, header):
     pattern = "header_supersedes" if header else "body_supersedes"
     replacement = lexicons.patterns[pattern].match(text)
@@ -134,7 +130,7 @@ def _replacement_fields(text, lexicons, *, header):
     if reference:
         entry = dict(reference.groupdict(), raw=reference[0])
         if entry["date"]:
-            entry["date"] = _source_date(entry["date"])
+            entry["date"] = source_date(entry["date"])
         references = [entry]
     return [
         {
@@ -173,7 +169,7 @@ def _edition_order(text, patterns):
             "scope": {"exception": exception["scope"], "raw": [exception[0]]},
             "extraction_method": "rule:edition_exception",
         }
-    value = _source_date(raw)
+    value = source_date(raw)
     if value is None:
         return []
     return [
@@ -211,20 +207,20 @@ def _requirement_fields(
                 "extraction_method": "rule:assigned_designation",
             }
         ]
-    order = _edition_order(text, patterns)
+    order = edition_declaration(text) or _edition_order(text, patterns)
     if order:
         return order
     revoked = revoked_directive(text, patterns)
     if revoked:
         ref = dict(revoked.groupdict(), raw=revoked[0])
         if ref["date"]:
-            ref["date"] = _source_date(ref["date"])
+            ref["date"] = source_date(ref["date"])
             if ref["date"] is None:
                 return []
         value = {"kind": "text", "raw": text, "text": ref["designation"]}
         start_date = scheduled_date(text)
         if start_date:
-            activation = _source_date(start_date)
+            activation = source_date(start_date)
             if activation is None:
                 return []
             value = {
@@ -278,6 +274,15 @@ def _requirement_fields(
         {"designation": m["designation"], "edition": m["edition"], "raw": m[0]}
         for m in clause_refs
     ]
+    for match in PINNED_EDITION.finditer(text):
+        references.append(
+            dict(
+                designation=match["designation"],
+                edition=match["edition"],
+                raw=match["raw"],
+            )
+        )
+        clause_refs.append(match)
     for match in patterns["reference_edition"].finditer(text):
         if not any(a.start() <= match.start() < a.end() for a in clause_refs):
             references.append(dict(match.groupdict(), raw=match[0]))
@@ -293,7 +298,7 @@ def _requirement_fields(
     deadline = patterns["deadline"].search(text)
     if deadline:
         raw = deadline["date"]
-        value = _source_date(raw)
+        value = source_date(raw)
         if value is None:
             return []
         return [
@@ -481,7 +486,7 @@ def extract_claim_payloads(
             clause["title"]
             or source[clause["start"] : clause["end"]].split("\n", 1)[0]
         )
-        previous[clause["clause_id"]] = (title, chain)
+        previous[clause["clause_id"]] = ((title, clause), chain)
     starts = [clause["start"] for clause in clauses]
     block_starts = [block["start"] for block in parsed["blocks"]]
     document_context = [
@@ -507,7 +512,8 @@ def extract_claim_payloads(
         clause = clauses[index] if index >= 0 else None
         if clause is not None and start >= clause["end"]:
             clause = None
-        parents = list(ancestors[index]) if clause else []
+        lineage = ancestors[index] if clause else ()
+        parents = [title for title, _ in lineage]
         if clause and clause["title"] and start > clause["start"]:
             parents.insert(0, clause["title"])
         context = tuple(parents + document_context)
@@ -589,6 +595,10 @@ def extract_claim_payloads(
                     fields_list.append(limit)
             for fields in fields_list:
                 position = fields.pop("table_position", None)
+                if fields.get("modality") and not fields.get("entity_key"):
+                    evidence = event_evidence(parsed, lineage, block_starts)
+                    if evidence:
+                        fields.setdefault("scope", {})["evidence"] = evidence
                 claims.append(
                     dict(
                         fields,

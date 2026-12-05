@@ -347,6 +347,7 @@ export interface components {
             modality?: components["schemas"]["Modality"] | null;
             /**
              * @default {
+             *       "evidence": [],
              *       "aircraft": [],
              *       "engine": [],
              *       "mode": [],
@@ -920,6 +921,8 @@ export interface components {
         RunStatus: "queued" | "running" | "done" | "failed";
         /** Scope */
         Scope: {
+            /** Evidence */
+            evidence?: components["schemas"]["Span"][];
             /**
              * Aircraft
              * @default []

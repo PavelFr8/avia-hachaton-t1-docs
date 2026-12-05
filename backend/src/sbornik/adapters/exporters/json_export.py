@@ -12,7 +12,14 @@ from sbornik.adapters.exporters.report import (
     SUBTYPE_LABELS,
     TYPE_LABELS,
 )
-from sbornik.domain.enums import DocType, Force, Polarity, RuleId, Verdict
+from sbornik.domain.enums import (
+    DocType,
+    Force,
+    Polarity,
+    RuleId,
+    Subtype,
+    Verdict,
+)
 from sbornik.domain.extraction.surnames import SURNAME_METHOD
 from sbornik.domain.models import (
     AnalysisRun,
@@ -258,6 +265,16 @@ def export_judge(documents, claims, findings) -> dict:
     rows = []
     for finding in findings:
         a, b = finding.claim_a, finding.claim_b
+        rule = _judge_rule(finding, by_id)
+        if (
+            finding.subtype == Subtype.MODALITY_CLASH
+            and finding.supporting_spans
+        ):
+            sources = ", ".join(
+                f"{labels[span.doc_id]}, {span.clause_label}"
+                for span in finding.supporting_spans
+            )
+            rule = f"{rule}. {finding.decisive_condition} ({sources})"
         rows.append(
             {
                 "doc_a": labels[a.doc_id],
@@ -266,7 +283,7 @@ def export_judge(documents, claims, findings) -> dict:
                 "section_b": _section(b),
                 "object": _judge_subject(a, b),
                 "type": TYPE_LABELS[finding.type].lower(),
-                "rule_applied": _judge_rule(finding, by_id),
+                "rule_applied": rule,
                 "unification": _judge_unification(finding),
                 "quote_a": a.span.quote,
                 "quote_b": b.span.quote,

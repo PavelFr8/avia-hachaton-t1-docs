@@ -1,6 +1,6 @@
 """Printed Russian dates in headers and references."""
 
-from datetime import date
+from datetime import date, datetime
 import re
 
 MONTHS = (
@@ -21,3 +21,12 @@ def written_date(text):
         )
     except ValueError:
         return None
+
+
+def source_date(raw):
+    """Read the printed Russian, dotted or ISO date."""
+    fmt = "%d.%m.%Y" if "." in raw else "%Y-%m-%d"
+    try:
+        return datetime.strptime(raw, fmt).date()
+    except ValueError:
+        return written_date(raw)
