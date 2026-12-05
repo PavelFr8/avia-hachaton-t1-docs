@@ -131,3 +131,25 @@ def test_unknown_priority_requires_expert_despite_a_newer_date() -> None:
     assert "одного уровня" not in finding.decisive_condition
     trace = {step.code: step.detail for step in finding.rule_trace}
     assert "RRJ-95B" in trace["scope"]
+
+
+def test_wear_limit_conflict_is_high_severity() -> None:
+    documents = [
+        _document("DOC-A", "first.txt"),
+        _document("DOC-B", "second.txt"),
+    ]
+    wear = {"attribute": "износ", "attribute_key": "износ"}
+    claims = [
+        _claim("CLM-1", "DOC-A", "1.1", 3, "Износ — 3 мм.").model_copy(
+            update=wear
+        ),
+        _claim("CLM-2", "DOC-B", "2.1", 4, "Износ — 4 мм.").model_copy(
+            update=wear
+        ),
+    ]
+    settings = AnalysisSettings(
+        run_id="RUN-TEST", analysis_date=dt.date(2026, 12, 6)
+    )
+    findings = analyze(documents, claims, settings, None)
+    assert [finding.verdict for finding in findings] == [Verdict.CONFLICT]
+    assert findings[0].severity == "high"
