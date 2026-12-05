@@ -5,6 +5,7 @@ from hashlib import sha256
 from pathlib import Path
 import re
 from typing import Any
+import unicodedata
 
 import yaml
 
@@ -49,7 +50,11 @@ def parse_text(path, doc_id, data, source, warnings):
         "doc_id": doc_id,
         "file_name": path.name,
         "format": path.suffix[1:].lower(),
-        "sha256": sha256(data).hexdigest(),
+        "sha256": (
+            canonical_sha256(source)
+            if path.suffix.lower() == ".txt"
+            else sha256(data).hexdigest()
+        ),
         "status": "unknown",
         "created_for_testing": False,
         "supersedes": [],
@@ -62,6 +67,13 @@ def parse_text(path, doc_id, data, source, warnings):
         "blocks": blocks,
         "clauses": clauses,
     }
+
+
+def canonical_sha256(source: str) -> str:
+    """Return a line-ending independent hash for decoded document text."""
+    canonical = source.replace("\r\n", "\n").replace("\r", "\n")
+    canonical = unicodedata.normalize("NFC", canonical)
+    return sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def _parse_lines(
@@ -85,6 +97,7 @@ def _parse_lines(
             if line_no <= 30 and not clauses
             else {}
         )
+        _append_quality_warnings(metadata, row)
         if fields:
             for name, value in fields.items():
                 _set_metadata(metadata, name, value, lexicon)
@@ -266,6 +279,30 @@ def _header_fields(row: str, lexicon: dict[str, Any]) -> dict[str, str]:
     if match:
         return {"supersedes": match["supersedes"].strip()}
     return {}
+
+
+_PERSON_FIELD = re.compile(
+    r"^\s*(?P<field>фамилия|имя|отчество|разработал|проверил|утвердил)"
+    r"\s*:\s*(?P<value>.+?)\s*$",
+    re.IGNORECASE,
+)
+_CYRILLIC = re.compile(r"[А-Яа-яЁё]")
+_LATIN = re.compile(r"[A-Za-z]")
+
+
+def _append_quality_warnings(metadata: dict[str, Any], row: str) -> None:
+    """Record visible metadata anomalies without changing the source text."""
+    match = _PERSON_FIELD.match(row)
+    if match is None:
+        return
+
+    field = match["field"].casefold()
+    value = unicodedata.normalize("NFC", match["value"].strip())
+    warnings = metadata.setdefault("warnings", [])
+    if value and value[0].isalpha() and value[0].islower():
+        warnings.append(f"lowercase_person_name:{field}:{value}")
+    if _CYRILLIC.search(value) and _LATIN.search(value):
+        warnings.append(f"mixed_script_person_name:{field}:{value}")
 
 
 def _set_metadata(

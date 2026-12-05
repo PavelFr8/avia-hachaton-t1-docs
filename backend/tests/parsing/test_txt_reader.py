@@ -1,10 +1,9 @@
-from hashlib import sha256
 from pathlib import Path
 
 import pytest
 
 from sbornik.adapters.parsers import parse_document, UnsupportedFormatError
-from sbornik.adapters.parsers.txt import read_txt
+from sbornik.adapters.parsers.txt import canonical_sha256, read_txt
 
 
 def test_txt_preserves_exact_source_and_clause_bounds(tmp_path: Path) -> None:
@@ -26,7 +25,7 @@ def test_txt_preserves_exact_source_and_clause_bounds(tmp_path: Path) -> None:
 
     source = parsed["source_text"]
     assert source == text.replace("\r\n", "\n")
-    assert parsed["document"]["sha256"] == sha256(data).hexdigest()
+    assert parsed["document"]["sha256"] == canonical_sha256(source)
     clauses = {clause["clause_id"]: clause for clause in parsed["clauses"]}
     assert list(clauses) == ["4", "4.2", "4.2.а", "4.2.б", "4.3"]
     assert clauses["4.2"]["parent_id"] == "4"

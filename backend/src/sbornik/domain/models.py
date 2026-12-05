@@ -385,7 +385,7 @@ class TypeQuality(BaseModel):
 
 
 class QualityReport(BaseModel):
-    dataset: Literal["set_A", "set_B"]
+    dataset: str
     evaluated_at: dt.datetime
     commit: str | None
     per_type: list[TypeQuality]
