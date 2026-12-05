@@ -85,7 +85,16 @@ def test_ask_off_topic_finds_nothing(client):
 
 @pytest.mark.parametrize(
     "body",
-    [{"question": ""}, {"question": "а" * 501}, {}],
+    [
+        {"question": ""},
+        {"question": "   "},
+        {"question": "а" * 501},
+        {
+            "question": "Как?",
+            "history": [{"role": "user", "text": "я" * 1201}],
+        },
+        {},
+    ],
 )
 def test_ask_rejects_bad_question(client, body):
     assert client.post("/api/help/ask", json=body).status_code == 422

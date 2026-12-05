@@ -2421,6 +2421,7 @@
           },
           "text": {
             "type": "string",
+            "maxLength": 1200,
             "title": "Text"
           }
         },

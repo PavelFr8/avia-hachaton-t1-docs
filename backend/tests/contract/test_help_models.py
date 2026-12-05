@@ -11,7 +11,7 @@ def test_help_answer_is_llm_task():
     assert LlmTask("help_answer") is LlmTask.HELP_ANSWER
 
 
-@pytest.mark.parametrize("question", ["", "я" * 501])
+@pytest.mark.parametrize("question", ["", "   ", " \n\t", "я" * 501])
 def test_question_length_is_validated(question):
     with pytest.raises(ValidationError):
         HelpQuestion(question=question)
@@ -39,3 +39,12 @@ def test_help_answer_serializes_source_as_string():
         answer="Загрузите файлы.", source=HelpSource.FAQ, topic_ids=["upload"]
     )
     assert answer.model_dump(mode="json")["source"] == "faq"
+
+
+@pytest.mark.parametrize("length, ok", [(1200, True), (1201, False)])
+def test_turn_text_is_limited(length, ok):
+    if ok:
+        assert len(HelpTurn(role="user", text="я" * length).text) == length
+    else:
+        with pytest.raises(ValidationError):
+            HelpTurn(role="user", text="я" * length)

@@ -366,12 +366,13 @@ class HelpTopic(BaseModel):
 
 class HelpTurn(BaseModel):
     role: Literal["user", "assistant"]
-    text: str
+    text: str = Field(max_length=1200)
 
 
 class HelpQuestion(BaseModel):
     question: str = Field(min_length=1, max_length=500)
     history: list[HelpTurn] = Field(default_factory=list, max_length=6)
+    # вопрос из одних пробелов отклоняется валидатором (422)
 
 
 class HelpAnswer(BaseModel):
@@ -505,7 +506,7 @@ class TelemetrySink(Protocol):
 | `GET /api/analyses/{run_id}/export` | query: `format=json\|html\|docx` | файл, `Content-Disposition: attachment` | 200, 404, 422 |
 | `GET /api/admin/metrics` | query: `run_id` (по умолчанию последний) | `AdminMetrics` | 200 |
 | `GET /api/help/topics` | — | `list[HelpTopic]` | 200 |
-| `POST /api/help/ask` | `HelpQuestion` | `HelpAnswer` | 200, 422 (пустой или длиннее 500 символов вопрос) |
+| `POST /api/help/ask` | `HelpQuestion` | `HelpAnswer` | 200, 422 (пустой или из одних пробелов вопрос, вопрос длиннее 500 символов, в истории больше 6 реплик или реплика длиннее 1200 символов) |
 | `POST /api/analyses/{run_id}/draft` | — | `DraftResult`: копии с принятыми правками в `data/drafts/<run_id>/` | 201, 404 |
 
 Номер находки уникален внутри запуска, поэтому все пути к находке вложены в `/analyses/{run_id}`.
