@@ -109,3 +109,14 @@ eval set_A: P=1,00, R=1,00, F1=1,00; set_B: P=1,00, R=1,00, F1=1,00.
 Первый деплой: `origin/main` 76c30f5 + файлы деплоя, вручную тем же `rsync` и `deploy/up.sh`; сборка 4 мин.
 Проверка снаружи: `/` 200, `/api/health` 200, порт 8000 закрыт; `set_A` через API — 15 находок (8 conflict, 3 compatible, 2 version, 2 insufficient_data); экспорт JSON, HTML, DOCX — 200; дашборд показывает метрики `set_A`.
 Не сделано: секрет `DEPLOY_SSH_KEY` в репозитории (добавляет владелец); ключ AI Studio в `.env` на ВМ; workflow `Deploy` ещё ни разу не запускался в GitHub.
+
+### 05.12.2026 — демо-набор и сводка (`front/demo-dashboard-help`)
+Ветка: `front/demo-dashboard-help` (от `main`), в `main` ещё не влита.
+Сделано:
+- демо-набор `corpus/synthetic/demo/` (2 TXT, `gold.json`, README): 8 расхождений D01–D08, анализатор находит ровно 8; тест `backend/tests/e2e/test_demo_set.py`;
+- кнопка «Попробовать на примере» на «Документах» (`frontend/src/demo/demoSet.ts`), Dockerfile копирует демо-корпус;
+- сводка `/findings` (`RunDashboard`: графики recharts, карточки типов, матрица пар), загружается лениво — основной бандл 806 → 373 кБ;
+- студия проверки: очередь, счётчик и вкладки ограничены типом и фильтрами; бейдж решения в одну строку.
+Проверка: бэк, демо-набор 3/3; фронт vitest 55/55, lint, typecheck, build зелёные.
+Известно красным, не трогали: 3 теста `test_counted_operations` (Пашок) и Black на `backend/tests/parsing/test_plain_requirements.py`.
+Docker и браузер, `make check` целиком — проверяет интегратор перед пушем.

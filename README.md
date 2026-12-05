@@ -70,6 +70,18 @@ docker compose cp backend:/data/drafts ./drafts
 
 В сборке `integration/txt-mvp` настоящие парсер (TXT, DOCX, PDF с текстовым слоем, XLSX) и анализ. Состояние и результаты прогонов — в [журнале сборок](docs/integration-log.md) и [кратком отчёте](docs/report.md).
 
+## Демо-набор
+
+`corpus/synthetic/demo/` — два TXT (норматив и регламент) с восемью расхождениями D01–D08 и `gold.json` с ожидаемыми находками. Таблица сценариев — в [corpus/synthetic/demo/README.md](corpus/synthetic/demo/README.md).
+
+Попробовать: открыть интерфейс, на странице «Документы» нажать «Попробовать на примере» — файлы загрузятся, анализ запустится, откроется сводка.
+
+Проверить тестом:
+
+```bash
+cd backend && uv run pytest tests/e2e/test_demo_set.py
+```
+
 ## Стенд
 
 http://51.250.68.135/ — обновляется сам после зелёного CI в `main`. Как устроен деплой, какой секрет нужен и как вписать ключ AI Studio — в [docs/deploy.md](docs/deploy.md).
