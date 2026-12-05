@@ -1,4 +1,4 @@
-import { useId, type CSSProperties, type ReactNode } from 'react'
+import { useId, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Bar, BarChart, Label, LabelList, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { SEVERITY_LABELS } from '../api/labels'
@@ -8,9 +8,7 @@ import '../styles/dashboard.css'
 type Props = {
   summary: RunSummary
   typeUrl: (type: string) => string
-  reviewUrl: (type?: string) => string
-  /** Следующий шаг после графиков: выгрузить отчёт или внести изменения. */
-  nextStep?: ReactNode
+  reviewHref: string
 }
 
 // Цвета заливок задаёт dashboard.css (переменные --db-*, собранные из tokens.css); в SVG они попадают через var().
@@ -29,7 +27,7 @@ function openFindingsText(count: number) {
   return `${count} ${new Intl.PluralRules('ru').select(count) === 'one' ? 'открытая' : 'открытых'}`
 }
 
-export function RunDashboard({ summary, typeUrl, reviewUrl, nextStep }: Props) {
+export function RunDashboard({ summary, typeUrl, reviewHref }: Props) {
   if (summary.total === 0) {
     return <div className="rv-empty db-empty">
       <h2>Расхождений не найдено</h2>
@@ -54,7 +52,7 @@ export function RunDashboard({ summary, typeUrl, reviewUrl, nextStep }: Props) {
           </div>
           <progress className="rv-progress" value={summary.decided} max={summary.total} aria-hidden="true" />
         </div>
-        <Link className="rv-btn rv-primary" to={reviewUrl()}>
+        <Link className="rv-btn rv-primary" to={reviewHref}>
           {summary.open ? `Разобрать все · ${openFindingsText(summary.open)}` : 'Открыть разбор'}&nbsp; ›
         </Link>
       </div>
@@ -73,19 +71,13 @@ export function RunDashboard({ summary, typeUrl, reviewUrl, nextStep }: Props) {
         </ChartPanel>}
     </div>
 
-    {nextStep}
+    <DiscrepancyTypes counts={summary.byType} open={summary.open} typeUrl={typeUrl} />
 
     <section className="db-section" aria-labelledby="db-pairs-title">
       <h2 id="db-pairs-title">Пары документов</h2>
       <PairMatrix pairs={summary.pairs} />
     </section>
 
-    <section className="db-section" aria-labelledby="db-types-title">
-      <h2 id="db-types-title">Типы расхождений</h2>
-      <div className="db-cards">
-        {summary.byType.map(count => <TypeCard key={count.key} count={count} typeUrl={typeUrl} reviewUrl={reviewUrl} />)}
-      </div>
-    </section>
   </div>
 }
 
@@ -163,24 +155,66 @@ function VerdictRing({ counts, total }: { counts: Count[]; total: number }) {
   </div>
 }
 
-type TypeCardProps = { count: Count; typeUrl: Props['typeUrl']; reviewUrl: Props['reviewUrl'] }
+const typeLabel = (count: Count) => count.key === 'numeric' ? 'Числовые значения' : count.label
 
-function TypeCard({ count, typeUrl, reviewUrl }: TypeCardProps) {
-  const titleId = useId()
-  const decided = count.total - count.open
-  return <article className="db-card" aria-labelledby={titleId}>
-    <h3 id={titleId}>{count.label}</h3>
-    <dl>
-      <div><dt>Всего</dt><dd>{count.total}</dd></div>
-      <div><dt>Открыто</dt><dd>{count.open}</dd></div>
-      {count.highest && <div><dt>Высшая критичность</dt><dd data-level={count.highest}>{SEVERITY_LABELS[count.highest]}</dd></div>}
-    </dl>
-    <progress className="rv-progress" value={decided} max={count.total} aria-label={`Решено ${decided} из ${count.total}`} />
-    <div className="db-card-actions">
-      <Link className="rv-btn" to={reviewUrl(count.key)}>Разобрать&nbsp; ›</Link>
-      <Link className="rv-btn" to={typeUrl(count.key)}>Список</Link>
+const typeIconPaths: Record<string, string> = {
+  units: 'M3 8h18v8H3z M7 8v4m5-4v3m5-3v4',
+  dates: 'M4 6h16v15H4z M4 10h16M8 3v5m8-5v5m-8 7h3m2 0h3',
+  terminology: 'M4 5h6c1 0 2 1 2 2 0-1 1-2 2-2h6v14h-6c-1 0-2 1-2 2 0-1-1-2-2-2H4z M12 7v14',
+  reference: 'M10 13l4-4m-5 7-2 2a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0m2 6a3.5 3.5 0 0 0 5 0l4-4a3.5 3.5 0 0 0-5-5l-2 2',
+  modality: 'M9 3h6v5H9z M3 16h6v5H3zm12 0h6v5h-6z M12 8v4m-6 4v-4h12v4',
+}
+
+function DiscrepancyTypes({ counts, open, typeUrl }: { counts: Count[]; open: number; typeUrl: Props['typeUrl'] }) {
+  const [selectedKey, setSelectedKey] = useState<string>()
+  const cardId = useId()
+  const selected = counts.find(count => count.key === selectedKey) ?? counts[0]
+  if (!selected) return null
+
+  return <section className="db-types" aria-labelledby="db-types-title">
+    <header className="db-types-header">
+      <h2 id="db-types-title">Типы расхождений</h2>
+      <span className="db-types-status">
+        {open === 0 && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+          <path d="m3 12 6 6L21 6" />
+        </svg>}
+        {open ? `Открыто ${open}` : 'Открытых нет'}
+      </span>
+    </header>
+    <div className="db-type-options" role="group" aria-label="Категории расхождений">
+      {counts.map(count => <button key={count.key} type="button" className="db-type-option"
+        aria-pressed={count.key === selected.key} aria-controls={cardId} onClick={() => setSelectedKey(count.key)}>
+        <span>{typeLabel(count)}</span> <strong>{count.total}</strong>
+      </button>)}
     </div>
-  </article>
+    <article className="db-type-detail" id={cardId} aria-labelledby={`${cardId}-title`}>
+      <h3 id={`${cardId}-title`}>
+        {selected.key === 'numeric'
+          ? <span className="db-type-icon db-type-numerals" aria-hidden="true">123</span>
+          : <svg className="db-type-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={typeIconPaths[selected.key]} />
+          </svg>}
+        {typeLabel(selected)}
+      </h3>
+      <div className="db-type-body">
+        <dl className="db-type-metrics">
+          <div><dt>Найдено</dt><dd>{selected.total}</dd></div>
+          <div><dt>Открыто</dt><dd>{selected.open}</dd></div>
+          <div className="db-type-severity">
+            <dt>Макс. критичность</dt>
+            <dd data-level={selected.highest}>{selected.highest ? capitalize(SEVERITY_LABELS[selected.highest]) : 'Не задана'}</dd>
+          </div>
+        </dl>
+        <Link className="db-type-link" to={typeUrl(selected.key)}>
+          Посмотреть замечания
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 12h17m-7-7 7 7-7 7" />
+          </svg>
+        </Link>
+      </div>
+    </article>
+  </section>
 }
 
 function PairMatrix({ pairs }: { pairs: PairCount[] }) {

@@ -22,6 +22,20 @@ it('opens the studio home and links to real uploads even before the first run', 
   open('/')
   expect(await screen.findByRole('heading', { name: /Проверка документов/i })).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Новая проверка' }).getAttribute('href')).toBe('/documents')
+  expect(screen.getByRole('heading', { name: 'Команда CLODEX' })).toBeTruthy()
+  expect(screen.getAllByRole('listitem').map(item => item.textContent)).toEqual([
+    'Киселев Егор Александрович',
+    'Копылов Александр Андреевич',
+    'Кудинов Павел Дмитриевич',
+    'Столповский Максим Сергеевич',
+  ])
+  expect(screen.queryByRole('heading', { name: 'Пример сравнения' })).toBeNull()
+  expect(screen.queryByText('Claude')).toBeNull()
+  expect(screen.queryByText('Codex')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Приостановить анимацию' }))
+  const resume = screen.getByRole('button', { name: 'Возобновить анимацию' })
+  fireEvent.click(resume)
+  expect(screen.getByRole('button', { name: 'Приостановить анимацию' })).toBeTruthy()
 })
 
 it('shows an honest empty history for a new workspace', async () => {

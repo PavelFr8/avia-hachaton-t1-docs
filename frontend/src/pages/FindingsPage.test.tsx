@@ -39,7 +39,9 @@ it('сводка показывает итоги проверки по моко�
   expect(await tileValue('Не противоречие')).toBe('3')
   expect(screen.getByText('из них высокой критичности: 6')).toBeTruthy()
   expect(screen.getByText('Решено 1 из 15')).toBeTruthy()
-  expect(screen.getAllByRole('article')).toHaveLength(6)
+  const types = screen.getByRole('group', { name: 'Категории расхождений' })
+  expect(within(types).getAllByRole('button')).toHaveLength(6)
+  expect(screen.getAllByRole('article')).toHaveLength(1)
   expect(screen.getByRole('img', { name: /^Находки по типам: Числовое значение — 5, открыто 4/ })).toBeTruthy()
   expect(screen.getByRole('img', { name: /^Вердикты: Противоречие — 8/ })).toBeTruthy()
   expect(screen.getByRole('img', { name: /^Критичность: Высокая — 6/ })).toBeTruthy()
@@ -47,18 +49,24 @@ it('сводка показывает итоги проверки по моко�
   expect(screen.queryByRole('searchbox', { name: 'Найти находку' })).toBeNull()
 })
 
-it('карточка типа ведёт к списку этого типа и к разбору его первой открытой находки', async () => {
+it('выбор типа обновляет карточку и ведёт к замечаниям этого типа', async () => {
   mockFinishedRun()
   showPage()
-  const units = await screen.findByRole('article', { name: 'Единицы измерения' })
-  expect(within(units).getByRole('link', { name: /Разобрать/ }).getAttribute('href')).toBe('/findings?run=RUN-0001&type=units&finding=FND-0002')
-  const numeric = screen.getByRole('article', { name: 'Числовое значение' })
-  expect(within(numeric).getByRole('link', { name: /Разобрать/ }).getAttribute('href')).toBe('/findings?run=RUN-0001&type=numeric&finding=FND-0009')
-  const list = within(units).getByRole('link', { name: 'Список' })
+  const numeric = await screen.findByRole('button', { name: 'Числовые значения 5', pressed: true })
+  expect(screen.getByRole('article', { name: 'Числовые значения' })).toBeTruthy()
+  expect(screen.getByText('Открыто 14')).toBeTruthy()
+  const units = screen.getByRole('button', { name: 'Единицы измерения 2' })
+  fireEvent.click(units)
+  expect(units.getAttribute('aria-pressed')).toBe('true')
+  expect(numeric.getAttribute('aria-pressed')).toBe('false')
+  const card = screen.getByRole('article', { name: 'Единицы измерения' })
+  expect(within(card).getByText('Найдено').nextElementSibling?.textContent).toBe('2')
+  const list = within(card).getByRole('link', { name: 'Посмотреть замечания' })
   expect(list.getAttribute('href')).toBe('/findings?run=RUN-0001&type=units')
   fireEvent.click(list)
   expect((await screen.findByRole('link', { name: /К сводке/ })).getAttribute('href')).toBe('/findings?run=RUN-0001')
   expect(await screen.findAllByRole('row')).toHaveLength(1 + 2)
+  expect(screen.getAllByRole('link', { name: /Разобрать\s*›/ })[0].getAttribute('href')).toBe('/findings?run=RUN-0001&type=units&finding=FND-0002')
 })
 
 it('кнопка «Разобрать все» ведёт к первой открытой находке', async () => {
@@ -176,12 +184,12 @@ it('в колонке «Решение» списка назван выбран�
 
 const undecided = () => mockFindings.map(finding => ({ ...finding, decision: null }))
 
-it('после сводки спрашивает: выгрузить отчёт или внести изменения', async () => {
+it('действия выгрузки и разбора доступны на сводке', async () => {
   mockFinishedRun()
   showPage()
-  const next = await screen.findByRole('region', { name: 'Что дальше?' })
-  expect(within(next).getByRole('link', { name: /Внести изменения/ }).getAttribute('href')).toBe('/findings?run=RUN-0001&finding=FND-0002')
-  expect(within(next).getByRole('button', { name: 'Выгрузить отчёт' })).toBeTruthy()
+  const review = await screen.findByRole('link', { name: /Разобрать все/ })
+  expect(review.getAttribute('href')).toBe('/findings?run=RUN-0001&finding=FND-0002')
+  expect(screen.getByRole('button', { name: 'Выгрузить' })).toBeTruthy()
   expect(screen.getByText(/Материал для проверки экспертом/)).toBeTruthy()
   expect(screen.queryByRole('link', { name: 'JSON' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Собрать черновик редакции' })).toBeNull()
@@ -190,7 +198,7 @@ it('после сводки спрашивает: выгрузить отчёт 
 it('окно выгрузки: отчёт одного формата, копии и diff галочками', async () => {
   mockFinishedRun()
   showPage()
-  fireEvent.click(within(await screen.findByRole('region', { name: 'Что дальше?' })).getByRole('button', { name: 'Выгрузить отчёт' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Выгрузить' }))
   const dialog = screen.getByRole('dialog', { name: 'Выгрузка отчёта' })
   const download = () => within(dialog).getByRole('link', { name: 'Скачать архив' }).getAttribute('href')
   expect((within(dialog).getByRole('radio', { name: /HTML/ }) as HTMLInputElement).checked).toBe(true)
@@ -237,13 +245,12 @@ it('пока есть открытые находки, баннера о зав�
   expect(screen.queryByRole('status', { name: 'Разбор завершён' })).toBeNull()
 })
 
-it('после графиков идут «Что дальше?», затем пары документов, затем типы расхождений', async () => {
+it('сразу после графиков идут типы расхождений, затем пары документов', async () => {
   mockFinishedRun()
   showPage()
-  await screen.findByRole('region', { name: 'Что дальше?' })
-  const order = screen.getAllByRole('heading', { level: 2 }).map(heading => heading.textContent)
-  const position = (title: string) => order.indexOf(title)
-  expect(position('Вердикты')).toBeLessThan(position('Что дальше?'))
-  expect(position('Что дальше?')).toBeLessThan(position('Пары документов'))
-  expect(position('Пары документов')).toBeLessThan(position('Типы расхождений'))
+  await screen.findByRole('region', { name: 'Типы расхождений' })
+  expect(screen.getAllByRole('heading', { level: 2 }).map(heading => heading.textContent)).toEqual([
+    'Находки по типам', 'Вердикты', 'Критичность', 'Типы расхождений', 'Пары документов',
+  ])
+  expect(screen.queryByRole('region', { name: 'Что дальше?' })).toBeNull()
 })
