@@ -845,6 +845,72 @@
           }
         }
       }
+    },
+    "/api/help/topics": {
+      "get": {
+        "tags": [
+          "help"
+        ],
+        "summary": "List Topics",
+        "operationId": "list_topics_api_help_topics_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HelpTopic"
+                  },
+                  "type": "array",
+                  "title": "Response List Topics Api Help Topics Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/help/ask": {
+      "post": {
+        "tags": [
+          "help"
+        ],
+        "summary": "Ask",
+        "operationId": "ask_api_help_ask_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HelpQuestion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelpAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2262,6 +2328,108 @@
           "llm_mode"
         ],
         "title": "Health"
+      },
+      "HelpAnswer": {
+        "properties": {
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "source": {
+            "$ref": "#/components/schemas/HelpSource"
+          },
+          "topic_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Topic Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answer",
+          "source",
+          "topic_ids"
+        ],
+        "title": "HelpAnswer"
+      },
+      "HelpQuestion": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Question"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/HelpTurn"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "History"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "HelpQuestion"
+      },
+      "HelpSource": {
+        "type": "string",
+        "enum": [
+          "llm",
+          "faq",
+          "none"
+        ],
+        "title": "HelpSource"
+      },
+      "HelpTopic": {
+        "properties": {
+          "topic_id": {
+            "type": "string",
+            "title": "Topic Id"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic_id",
+          "question",
+          "answer"
+        ],
+        "title": "HelpTopic"
+      },
+      "HelpTurn": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "text"
+        ],
+        "title": "HelpTurn"
       },
       "LlmMetrics": {
         "properties": {
