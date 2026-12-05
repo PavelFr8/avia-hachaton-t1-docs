@@ -19,6 +19,11 @@
   --muted: #526674;
   --cyan: #00aeeb;
   --cyan-dark: #00789f;
+  /* Шкала оттенков Т1 для графиков: от тёмного к светлому */
+  --t1-navy: #03182b;
+  --t1-blue: #0059aa;
+  --t1-sky: #7fd6f5;
+  --t1-pale: #c7f1ff;
   --ice: #eff9fd;
   --surface: #fff;
   --canvas: #f7f9fb;
