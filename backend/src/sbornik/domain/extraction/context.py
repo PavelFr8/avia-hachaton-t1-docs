@@ -132,12 +132,61 @@ def _listed_models(text, field, first, lexicon):
                 break
 
 
+_COLUMN_START = re.compile(
+    r"\n[ \t]*(?:(?:приказ|закон|постановление|распоряжение|письмо)"
+    r"\s*(?:№|N\b|от\s+\d)|(?:таблица|глава|статья|приложение|раздел)"
+    r"\s+(?:№\s*)?\d|(?:наименование|обозначение|примечание)"
+    r"[ \t]*(?=[:\n]|$))",
+    re.I,
+)
+_RELATIVE = re.compile(
+    r",\s*(?:[а-яё-]+\s+){0,5}?(?P<pronoun>котор[а-яё]+)\b", re.I
+)
+_LAST_WORD = re.compile(r"\b([а-яё-]+)\s*$", re.I)
+_BEFORE_EXCEPTION = re.compile(r"\b([а-яё-]+)\s*,\s*$", re.I)
+
+
+@lru_cache(maxsize=256)
+def _agreement(word, pos):
+    return {
+        (p.tag.number, p.tag.gender if p.tag.number == "sing" else None)
+        for p in _morphology().parse(word.casefold())
+        if p.tag.POS == pos and p.tag.number
+    }
+
+
+def _exception_span(match, text):
+    start, end = match.span()
+    column = _COLUMN_START.search(text, start, end)
+    if column:
+        end = column.start()
+    outside = _BEFORE_EXCEPTION.search(text, max(0, start - 60), start)
+    for relative in _RELATIVE.finditer(text, start, end):
+        noun = _LAST_WORD.search(text, start, relative.start())
+        pronoun = _agreement(relative["pronoun"], "ADJF")
+        if not noun or not pronoun & _agreement(noun[1], "NOUN"):
+            end = relative.start()
+            break
+        # A parenthetical exception can interrupt the main subject and its
+        # relative clause. Preserve the short phrase if both nouns agree.
+        if outside and pronoun & _agreement(outside[1], "NOUN"):
+            end = relative.start()
+            break
+    if end == match.end():
+        return match
+    return match.re.match(text, start, end)
+
+
 def _scope_in(
     text: str, lexicon: ContextLexicon
 ) -> list[tuple[str, re.Match[str]]]:
     results: list[tuple[str, re.Match[str]]] = []
     for field, pattern in lexicon.conditions.items():
         for match in pattern.finditer(text):
+            if field == "exception":
+                match = _exception_span(match, text)
+                if match is None:
+                    continue
             if (
                 field == "aircraft"
                 and lexicon.aircraft_reference_prefix.search(

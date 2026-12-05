@@ -83,3 +83,30 @@ def test_exception_stops_before_new_bullet():
     assert recognize_context(text, lexicon=ctx).scope["exception"] == (
         "кроме тяжёлых работ"
     )
+
+
+@pytest.mark.parametrize(
+    "phrase,relative",
+    [("оборудование", "которое"), ("агрегат", "который")],
+)
+def test_relative_must_refer_to_the_excluded_noun(phrase, relative):
+    ctx = load_context_lexicon(LEXICONS / "context.yaml")
+    text = (
+        f"Изделие — {phrase}, за исключением запасного модуля, "
+        f"{relative} подлежит обязательной маркировке."
+    )
+    assert recognize_context(text, lexicon=ctx).scope["exception"] == (
+        "за исключением запасного модуля"
+    )
+
+
+@pytest.mark.parametrize("heading", ["Приказ № 54", "Таблица 12"])
+def test_wrapped_table_does_not_consume_adjacent_document_or_table(heading):
+    ctx = load_context_lexicon(LEXICONS / "context.yaml")
+    text = (
+        "Требуется, кроме машин массой до 230 кг или\n"
+        f"{heading},\nприцепов массой до 90 кг."
+    )
+    assert recognize_context(text, lexicon=ctx).scope["exception"] == (
+        "кроме машин массой до 230 кг или"
+    )
