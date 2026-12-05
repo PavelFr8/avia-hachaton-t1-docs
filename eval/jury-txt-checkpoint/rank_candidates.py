@@ -1,4 +1,4 @@
-"""Rank public source clauses for an expert, independently of parser findings."""
+"""Rank source clauses for expert review without using extracted claims."""
 
 import argparse
 from hashlib import sha256
@@ -41,6 +41,31 @@ def calculate(http_path):
         analyzer="char_wb", ngram_range=(3, 5)
     ).fit_transform(slices)
     cosine = cosine_similarity(matrix)
+    orders, unique_count = rank_nodes(nodes, cosine)
+    return (
+        {
+            "http_sha256": sha256(raw).hexdigest(),
+            "sklearn_version": sklearn.__version__,
+            "analyzer": "char_wb",
+            "ngram_range": [3, 5],
+            "norm": "l2",
+            "use_idf": True,
+            "smooth_idf": True,
+            "sublinear_tf": False,
+            "min_df": 1,
+            "max_df": 1.0,
+            "lowercase": True,
+            "top_k": 3,
+            "directed_pairs": 3 * len(nodes),
+            "unique_pairs": unique_count,
+            "nodes": nodes,
+        },
+        orders,
+        slices,
+    )
+
+
+def rank_nodes(nodes, cosine):
     unique, orders = set(), []
     for i, node in enumerate(nodes):
         others = (
@@ -64,36 +89,10 @@ def calculate(http_path):
         if len(node["top"]) != 3:
             raise ValueError("Not enough clauses in other documents")
         unique.update(tuple(sorted((i, j))) for j in ordered[:3])
-    return (
-        {
-            "http_sha256": sha256(raw).hexdigest(),
-            "sklearn_version": sklearn.__version__,
-            "analyzer": "char_wb",
-            "ngram_range": [3, 5],
-            "norm": "l2",
-            "use_idf": True,
-            "smooth_idf": True,
-            "sublinear_tf": False,
-            "min_df": 1,
-            "max_df": 1.0,
-            "lowercase": True,
-            "top_k": 3,
-            "directed_pairs": 3 * len(nodes),
-            "unique_pairs": len(unique),
-            "nodes": nodes,
-        },
-        orders,
-        slices,
-    )
+    return orders, len(unique)
 
 
-def audit(http, frozen, key):
-    # All source rankings are computed before reading the scenario key.
-    result, orders, slices = calculate(http)
-    if result != read(frozen):
-        raise ValueError("Source ranking differs from the pre-key freeze")
-    nodes = result["nodes"]
-    gold = read(key)
+def case_ranks(nodes, orders, slices, gold):
     by_address = {}
     for i, n in enumerate(nodes):
         by_address.setdefault((n["doc"], n["clause"]), []).append(i)
@@ -133,11 +132,25 @@ def audit(http, frozen, key):
                 "all_edges_reciprocal": all(e["reciprocal"] for e in edges),
             }
         )
+    return cases
+
+
+def audit(http, frozen, key):
+    # All source rankings are computed before reading the scenario key.
+    result, orders, slices = calculate(http)
+    if result != read(frozen):
+        raise ValueError("Source ranking differs from the pre-key freeze")
+    nodes = result["nodes"]
+    gold = read(key)
+    cases = case_ranks(nodes, orders, slices, gold)
     controls = [
         c for c in cases if c["scoring_mode"] == "negative_alert_control"
     ]
     return {
-        "meaning": "Top-3 textual suggestions for expert review; no verdicts or task scores.",
+        "meaning": (
+            "Top-3 textual suggestions for expert review; "
+            "no verdicts or task scores."
+        ),
         "frozen_ranking_sha256": sha256(frozen.read_bytes()).hexdigest(),
         "gold_sha256": sha256(key.read_bytes()).hexdigest(),
         "http_sha256": result["http_sha256"],

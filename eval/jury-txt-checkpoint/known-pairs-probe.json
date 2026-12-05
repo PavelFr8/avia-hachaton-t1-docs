@@ -1,0 +1,62 @@
+{
+  "analysis_date": "2026-12-05",
+  "backend_sha256": "062b06b082c473d47028f75541a131b45afde6ddfe3f62695d66b2a70513a993",
+  "gold_sha256": "83a2d51f633c91e9c8122f3484318ee0e7d7c6c17cdd4eb496cdbb6f2aa02e17",
+  "end_to_end": {
+    "claims": 4,
+    "findings": []
+  },
+  "oracle_only": {
+    "intervention": "Only _candidate_pairs returns the known JS02 pair. Extracted claims and comparison rules are unchanged.",
+    "native_candidate": false,
+    "claims": [
+      {
+        "claim_id": "CLM-0001",
+        "doc_id": "DOC-001",
+        "clause": "2.1",
+        "quote": "При передаче торгового места арендатору смотритель обязан пересчитать выданные жетоны.",
+        "action": null,
+        "entity": null,
+        "attribute": null,
+        "modality": {
+          "force": "must",
+          "polarity": "positive",
+          "explicit": true,
+          "raw": "обязан"
+        }
+      },
+      {
+        "claim_id": "CLM-0003",
+        "doc_id": "DOC-002",
+        "clause": "2.1",
+        "quote": "Когда торговое место передают арендатору, смотрителю разрешается обойтись без пересчёта выданных жетонов.",
+        "action": null,
+        "entity": null,
+        "attribute": null,
+        "modality": {
+          "force": "may",
+          "polarity": "positive",
+          "explicit": true,
+          "raw": "разрешается"
+        }
+      }
+    ],
+    "JS01_claims_by_gold_side": {
+      "J02 3.1": [],
+      "J03 1.1": [],
+      "J04 1.1": []
+    },
+    "all_reference_or_metadata_claims": [],
+    "findings": [
+      {
+        "verdict": "compatible",
+        "subtype": "modality_compatible",
+        "claim_ids": [
+          "CLM-0001",
+          "CLM-0003"
+        ],
+        "decisive_condition": "Разная сила требования не запрещает совместное применение"
+      }
+    ]
+  }
+}

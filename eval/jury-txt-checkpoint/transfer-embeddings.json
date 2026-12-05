@@ -1,0 +1,348 @@
+{
+  "corpus": "jury-txt-transfer-2026-12-05",
+  "gold_sha256": "83a2d51f633c91e9c8122f3484318ee0e7d7c6c17cdd4eb496cdbb6f2aa02e17",
+  "http_sha256": "a2b50d9784d541ae5281394b3b6327b31e571dc424f21b39ab7dd5ae52becefb",
+  "frozen_tfidf_sha256": "a0bacd04de1b5b0ec99995da106e228ff005aeb6c90bd8af59e68f80c7cd098f",
+  "documents": 5,
+  "clauses": 32,
+  "top_k": 3,
+  "directed_suggestions": 96,
+  "all_possible_cross_document_pairs": 401,
+  "interpretation": "Retrospective candidate retrieval on known cases; all pairwise edges of a multi-document case are required. Negative suggestions are not parser alerts.",
+  "tfidf": {
+    "frozen_sklearn": "1.9.1",
+    "replay_sklearn": "1.8.0",
+    "unique_shortlisted_pairs": 70,
+    "positive": {
+      "edges": 4,
+      "any_direction_edges": 3,
+      "any_direction_fraction": 0.75,
+      "reciprocal_edges": 2,
+      "scenarios": 2,
+      "all_edges_suggested": 1,
+      "all_edges_reciprocal": 1
+    },
+    "negative_controls": {
+      "edges": 3,
+      "any_direction_edges": 3,
+      "any_direction_fraction": 1.0,
+      "reciprocal_edges": 2,
+      "scenarios": 3,
+      "all_edges_suggested": 3,
+      "all_edges_reciprocal": 2
+    },
+    "cases": [
+      {
+        "id": "JS01",
+        "scoring_mode": "positive",
+        "edges": [
+          {
+            "left": [
+              "J02",
+              "3.1"
+            ],
+            "right": [
+              "J03",
+              "1.1"
+            ],
+            "left_to_right_rank": 1,
+            "right_to_left_rank": 5,
+            "any_direction": true,
+            "reciprocal": false
+          },
+          {
+            "left": [
+              "J02",
+              "3.1"
+            ],
+            "right": [
+              "J04",
+              "1.1"
+            ],
+            "left_to_right_rank": 4,
+            "right_to_left_rank": 5,
+            "any_direction": false,
+            "reciprocal": false
+          },
+          {
+            "left": [
+              "J03",
+              "1.1"
+            ],
+            "right": [
+              "J04",
+              "1.1"
+            ],
+            "left_to_right_rank": 1,
+            "right_to_left_rank": 1,
+            "any_direction": true,
+            "reciprocal": true
+          }
+        ],
+        "all_edges_any_direction": false,
+        "all_edges_reciprocal": false
+      },
+      {
+        "id": "JS02",
+        "scoring_mode": "positive",
+        "edges": [
+          {
+            "left": [
+              "J01",
+              "2.1"
+            ],
+            "right": [
+              "J02",
+              "2.1"
+            ],
+            "left_to_right_rank": 2,
+            "right_to_left_rank": 1,
+            "any_direction": true,
+            "reciprocal": true
+          }
+        ],
+        "all_edges_any_direction": true,
+        "all_edges_reciprocal": true
+      },
+      {
+        "id": "JS03",
+        "scoring_mode": "negative_alert_control",
+        "edges": [
+          {
+            "left": [
+              "J02",
+              "3.2"
+            ],
+            "right": [
+              "J05",
+              "1.1"
+            ],
+            "left_to_right_rank": 3,
+            "right_to_left_rank": 3,
+            "any_direction": true,
+            "reciprocal": true
+          }
+        ],
+        "all_edges_any_direction": true,
+        "all_edges_reciprocal": true
+      },
+      {
+        "id": "JS04",
+        "scoring_mode": "negative_alert_control",
+        "edges": [
+          {
+            "left": [
+              "J02",
+              "4.1"
+            ],
+            "right": [
+              "J04",
+              "1.1"
+            ],
+            "left_to_right_rank": 3,
+            "right_to_left_rank": 7,
+            "any_direction": true,
+            "reciprocal": false
+          }
+        ],
+        "all_edges_any_direction": true,
+        "all_edges_reciprocal": false
+      },
+      {
+        "id": "JS05",
+        "scoring_mode": "negative_alert_control",
+        "edges": [
+          {
+            "left": [
+              "J01",
+              "2.1"
+            ],
+            "right": [
+              "J02",
+              "2.2"
+            ],
+            "left_to_right_rank": 1,
+            "right_to_left_rank": 1,
+            "any_direction": true,
+            "reciprocal": true
+          }
+        ],
+        "all_edges_any_direction": true,
+        "all_edges_reciprocal": true
+      }
+    ]
+  },
+  "e5": {
+    "model": "intfloat/multilingual-e5-small",
+    "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+    "weights_sha256": "1a55775f53449dac10a2bcbc312469fac40b96d53198c407081a831f81c98477",
+    "torch": "2.11.0",
+    "transformers": "5.8.0",
+    "device": "cpu",
+    "threads": 1,
+    "prefix_for_both_sides": "query: ",
+    "pooling": "attention-mask mean",
+    "l2_normalized": true,
+    "max_tokens": 512,
+    "batch_size": 16,
+    "unique_shortlisted_pairs": 63,
+    "positive": {
+      "edges": 4,
+      "any_direction_edges": 4,
+      "any_direction_fraction": 1.0,
+      "reciprocal_edges": 2,
+      "scenarios": 2,
+      "all_edges_suggested": 2,
+      "all_edges_reciprocal": 1
+    },
+    "negative_controls": {
+      "edges": 3,
+      "any_direction_edges": 3,
+      "any_direction_fraction": 1.0,
+      "reciprocal_edges": 2,
+      "scenarios": 3,
+      "all_edges_suggested": 3,
+      "all_edges_reciprocal": 2
+    },
+    "cases": [
+      {
+        "id": "JS01",
+        "scoring_mode": "positive",
+        "edges": [
+          {
+            "left": [
+              "J02",
+              "3.1"
+            ],
+            "right": [
+              "J03",
+              "1.1"
+            ],
+            "left_to_right_rank": 1,
+            "right_to_left_rank": 4,
+            "any_direction": true,
+            "reciprocal": false
+          },
+          {
+            "left": [
+              "J02",
+              "3.1"
+            ],
+            "right": [
+              "J04",
+              "1.1"
+            ],
+            "left_to_right_rank": 2,
+            "right_to_left_rank": 4,
+            "any_direction": true,
+            "reciprocal": false
+          },
+          {
+            "left": [
+              "J03",
+              "1.1"
+            ],
+            "right": [
+              "J04",
+              "1.1"
+            ],
+            "left_to_right_rank": 1,
+            "right_to_left_rank": 1,
+            "any_direction": true,
+            "reciprocal": true
+          }
+        ],
+        "all_edges_any_direction": true,
+        "all_edges_reciprocal": false
+      },
+      {
+        "id": "JS02",
+        "scoring_mode": "positive",
+        "edges": [
+          {
+            "left": [
+              "J01",
+              "2.1"
+            ],
+            "right": [
+              "J02",
+              "2.1"
+            ],
+            "left_to_right_rank": 1,
+            "right_to_left_rank": 1,
+            "any_direction": true,
+            "reciprocal": true
+          }
+        ],
+        "all_edges_any_direction": true,
+        "all_edges_reciprocal": true
+      },
+      {
+        "id": "JS03",
+        "scoring_mode": "negative_alert_control",
+        "edges": [
+          {
+            "left": [
+              "J02",
+              "3.2"
+            ],
+            "right": [
+              "J05",
+              "1.1"
+            ],
+            "left_to_right_rank": 2,
+            "right_to_left_rank": 3,
+            "any_direction": true,
+            "reciprocal": true
+          }
+        ],
+        "all_edges_any_direction": true,
+        "all_edges_reciprocal": true
+      },
+      {
+        "id": "JS04",
+        "scoring_mode": "negative_alert_control",
+        "edges": [
+          {
+            "left": [
+              "J02",
+              "4.1"
+            ],
+            "right": [
+              "J04",
+              "1.1"
+            ],
+            "left_to_right_rank": 3,
+            "right_to_left_rank": 5,
+            "any_direction": true,
+            "reciprocal": false
+          }
+        ],
+        "all_edges_any_direction": true,
+        "all_edges_reciprocal": false
+      },
+      {
+        "id": "JS05",
+        "scoring_mode": "negative_alert_control",
+        "edges": [
+          {
+            "left": [
+              "J01",
+              "2.1"
+            ],
+            "right": [
+              "J02",
+              "2.2"
+            ],
+            "left_to_right_rank": 2,
+            "right_to_left_rank": 1,
+            "any_direction": true,
+            "reciprocal": true
+          }
+        ],
+        "all_edges_any_direction": true,
+        "all_edges_reciprocal": true
+      }
+    ]
+  }
+}
