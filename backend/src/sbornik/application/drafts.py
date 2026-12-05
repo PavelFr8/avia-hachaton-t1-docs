@@ -26,6 +26,9 @@ from sbornik.domain.models import (
 _REPLACEMENT = re.compile(
     r"заменить\s+«(?P<old>[^»]+)»\s+на\s+«(?P<new>[^»]+)»"
 )
+# «В п. 1.2 заменить ссылку на «СТО-ТО-02 (редакция 2)».» — шаблон для
+# ссылки называет только новый текст; старый берётся из предложения.
+_NEW_TEXT = re.compile(r"заменить\s+[^«]*\bна\s+«(?P<new>[^»]+)»")
 
 
 @dataclass(frozen=True)
@@ -83,9 +86,12 @@ def _replacement(
             return proposal.replace_from, proposal.replace_to
         return None
     if decision.action == DecisionAction.EDIT and decision.final_text:
-        match = _REPLACEMENT.search(decision.final_text)
-        if match:
-            return match["old"], match["new"]
+        pair = _REPLACEMENT.search(decision.final_text)
+        if pair:
+            return pair["old"], pair["new"]
+        new_text = _NEW_TEXT.search(decision.final_text)
+        if new_text and proposal is not None and proposal.replace_from:
+            return proposal.replace_from, new_text["new"]
     return None
 
 

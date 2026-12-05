@@ -110,3 +110,28 @@ def test_edit_outside_its_span_is_skipped():
 
     assert draft == "п. 1 зазор 5 мм.\nп. 2 зазор 7 мм.\n"
     assert [item.finding_id for item in skipped] == ["FND-0002"]
+
+
+def test_edited_reference_replaces_the_stale_reference(set_a_run):
+    client, run, findings, _ = set_a_run
+    finding = next(
+        item
+        for item in findings
+        if item["proposal"] and "ссылку" in item["proposal"]["text"]
+    )
+    new_reference = "СТО-ТО-02 (редакция 2), раздел 4"
+    _decide(
+        client,
+        run["run_id"],
+        finding["finding_id"],
+        {
+            "action": "edit",
+            "final_text": f"В п. 1.2 заменить ссылку на «{new_reference}».",
+        },
+    )
+
+    files = client.post(f"/api/analyses/{run['run_id']}/draft").json()["files"]
+
+    draft = Path(files[0]["path"]).read_text(encoding="utf-8")
+    assert new_reference in draft
+    assert finding["proposal"]["replace_from"] not in draft
