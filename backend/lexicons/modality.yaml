@@ -1,11 +1,19 @@
 rules:
+  # A prohibition on skipping a check requires the check itself.
+  - id: modality_no_omission
+    force: must
+    pattern: '(?:запрещ(?:ается|ено)|нельзя|не\s+(?:допускается|разрешается|должен|должна|должны))\s+(?:пропускать|пропустить|не\s+(?:выполнять|проводить))\b'
+  - id: modality_permission_to_omit
+    force: may
+    polarity: negative
+    pattern: '(?:допускается|разрешается|можно|вправе)\s+(?:(?:обойтись|обходиться)\s+без|пропус(?:тить|кать))\b|не\s+(?:обязател(?:ен|ьна|ьно|ьны)|обязан(?:а|ы)?|требуется)\b'
   - id: modality_may_not
     force: may
     polarity: negative
-    pattern: '(?:допускается|разрешается|можно)\s+не\b(?:\s+выполнять\b)?|need\s+not\b|(?:may|can)\s+be\s+(?:omitted|skipped)\b'
+    pattern: '(?:допускается|разрешается|можно|вправе|может)\s+не\b(?:\s+(?:выполнять|проводить|осуществлять|производить)\b)?|need\s+not\b|(?:may|can)\s+be\s+(?:omitted|skipped)\b'
   - id: modality_must_not
     force: must_not
-    pattern: 'не\s+(?:допускается|должен|должна|должно|должны)\b|запрещ(?:ается|ено)\b|(?:must|shall)\s+not\b|is\s+prohibited\b'
+    pattern: '(?:обязан(?:а|ы)?|должен|должна|должны|необходимо|требуется)\s+не\b(?:\s+(?:выполнять|проводить)\b)?|нельзя\b|не\s+(?:допускается|разрешается|должен|должна|должно|должны)\b|запрещ(?:ается|ено)\b|(?:must|shall)\s+not\b|is\s+prohibited\b'
   - id: modality_ambiguous
     force: unknown
     pattern: 'may\s+not\b'
@@ -22,3 +30,15 @@ rules:
     force: must
     explicit: false
     pattern: 'выполняется\b|проводится\b|производится\b'
+
+# Each family aligns its action noun and verbs. The arguments stay attached.
+procedures:
+  проверка: [проверить, проверять]
+  пересчёт: [пересчитать, пересчитывать]
+  осмотр: [осмотреть, осматривать]
+  запись: [записать, записывать]
+  регистрация: [зарегистрировать, регистрировать]
+  сверка: [сверить, сверять]
+  контроль: [проконтролировать, контролировать]
+  маркировка: [маркировать]
+  измерение: [измерить, измерять]

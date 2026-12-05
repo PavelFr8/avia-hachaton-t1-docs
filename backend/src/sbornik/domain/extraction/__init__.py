@@ -29,7 +29,8 @@ from sbornik.domain.extraction.directives import (
 )
 from sbornik.domain.extraction.edition_dates import (
     edition_declaration,
-    PINNED_EDITION,
+    edition_transition,
+    pinned_editions,
 )
 from sbornik.domain.extraction.flight_schedules import (
     merge_schedules,
@@ -48,7 +49,19 @@ from sbornik.domain.extraction.modality import (
     find_modality,
     ModalityRules,
 )
-from sbornik.domain.extraction.nominal_obligations import event_evidence
+from sbornik.domain.extraction.named_quantities import (
+    explicit_item_count,
+    item_allocation,
+    parent_variant,
+    PART_COUNT,
+    quantity_subject,
+)
+from sbornik.domain.extraction.nominal_obligations import (
+    attach_named_delegations,
+    event_evidence,
+    identify_procedure,
+    PROCEDURE_METHOD,
+)
 from sbornik.domain.extraction.numeric import (
     compile_numeric_rules,
     find_quantities,
@@ -86,6 +99,7 @@ class Lexicons:
     numeric: NumericRules
     modality: ModalityRules
     patterns: dict[str, re.Pattern[str]]
+    procedure_heads: dict[str, str]
 
 
 def load_lexicons(path: Path) -> Lexicons:
@@ -98,10 +112,16 @@ def load_lexicons(path: Path) -> Lexicons:
     reader = read("txt_reader.yaml")["patterns"]
     for key in ("body_supersedes", "revoke_directive", "directive_revoked"):
         patterns[key] = reader[key]
+    modality = read("modality.yaml")
     return Lexicons(
         context=load_context_lexicon(path / "context.yaml"),
         numeric=compile_numeric_rules(read("units.yaml")),
-        modality=compile_modality_rules(read("modality.yaml")),
+        modality=compile_modality_rules(modality),
+        procedure_heads={
+            word.replace("ё", "е"): noun
+            for noun, verbs in modality["procedures"].items()
+            for word in (noun, *verbs)
+        },
         patterns={
             name: re.compile(pattern, re.IGNORECASE)
             for name, pattern in patterns.items()
@@ -253,19 +273,21 @@ def _requirement_fields(
     )
     definition = term_definition(text, patterns, in_glossary)
     if definition and (
-        in_glossary or not find_quantities(text, rules=lexicons.numeric)
+        definition[3] != "rule:definition"
+        or not find_quantities(text, rules=lexicons.numeric)
     ):
-        term, value = definition
+        term, value, scope, method = definition
         return [
             {
                 "kind": "definition",
                 "term": term,
+                "entity": term,
+                "entity_key": term,
+                "attribute": "определение",
+                "attribute_key": "определение",
+                "scope": {"raw": [scope]} if scope else {},
                 "value": {"kind": "text", "text": value, "raw": text},
-                "extraction_method": (
-                    "rule:definition_dash"
-                    if in_glossary
-                    else "rule:definition"
-                ),
+                "extraction_method": method,
             }
         ]
 
@@ -275,7 +297,7 @@ def _requirement_fields(
         {"designation": m["designation"], "edition": m["edition"], "raw": m[0]}
         for m in clause_refs
     ]
-    for match in PINNED_EDITION.finditer(text):
+    for match in pinned_editions(text):
         references.append(
             dict(
                 designation=match["designation"],
@@ -315,6 +337,12 @@ def _requirement_fields(
         text, rules=lexicons.numeric, excluded=context.excluded_spans
     )
     quantities.extend(cell_values)
+    if not quantities:
+        count = explicit_item_count(text, base, lexicons.numeric.units)
+        if count is None:
+            count = item_allocation(text, base, lexicons.numeric.number_words)
+        if count:
+            return [count]
     count_attribute, _, noun = (context.attribute_key or "").partition(" ")
     if not quantities and count_attribute in {"число", "количество"}:
         count = re.search(
@@ -353,7 +381,10 @@ def _requirement_fields(
                 extraction_method=f"rule:{item.rule_id}",
             )
             | (
-                observed_property(text, previous, item)
+                (
+                    quantity_subject(text, item, context)
+                    | observed_property(text, previous, item)
+                )
                 if len(quantities) == 1
                 else {}
             )
@@ -396,12 +427,17 @@ def _requirement_fields(
     modality = find_modality(text, rules=lexicons.modality)
     if modality:
         identify_check(text, base)
+        method = f"rule:{modality.rule_id}"
+        if identify_procedure(
+            text, base, modality, parents, lexicons.procedure_heads
+        ):
+            method = PROCEDURE_METHOD
         return [
             dict(
                 base,
                 kind="requirement",
                 modality=modality.modality_fields(),
-                extraction_method=f"rule:{modality.rule_id}",
+                extraction_method=method,
             )
         ]
 
@@ -461,6 +497,18 @@ def _pieces(text: str, offset: int) -> Iterator[tuple[int, int, str]]:
                     yield left, left + len(value), value
 
 
+def _extraction_confidence(fields):
+    modality = fields.get("modality") or {}
+    if not modality.get("explicit", True):
+        return 0.85
+    if fields["kind"] in {"quantity", "requirement"} and not (
+        fields.get("entity")
+        and (fields.get("attribute") or fields.get("action"))
+    ):
+        return 0.85
+    return 1.0
+
+
 def _claim_id(document_number, index):
     # Pair document and local indices without global state.
     diagonal = document_number - 1 + index
@@ -517,7 +565,10 @@ def extract_claim_payloads(
         if clause and clause["title"] and start > clause["start"]:
             parents.insert(0, clause["title"])
         context = tuple(parents + document_context)
-        if is_header:
+        transition = edition_transition(text) if not is_header else []
+        if transition:
+            pieces = [(start, end, transition)]
+        elif is_header:
             fields = _replacement_fields(text, lexicons, header=True)
             fields.extend(directive_identity(text, parsed["document"]))
             pieces = [(start, end, fields)]
@@ -547,6 +598,7 @@ def extract_claim_payloads(
                         )
                     pieces.append((left, right, fields))
                     previous = fragment
+            pieces = attach_named_delegations(source, pieces)
             pieces = merge_schedules(
                 source,
                 pieces,
@@ -595,7 +647,28 @@ def extract_claim_payloads(
                     fields_list.append(limit)
             for fields in fields_list:
                 position = fields.pop("table_position", None)
-                if fields.get("modality") and not fields.get("entity_key"):
+                if fields["extraction_method"] == PART_COUNT:
+                    evidence = event_evidence(
+                        parsed, lineage, block_starts, parent_variant
+                    )
+                    scope = fields["scope"]
+                    if evidence:
+                        scope["evidence"] = evidence
+                        scope.setdefault("raw", []).extend(
+                            e["quote"] for e in evidence
+                        )
+                    elif any(
+                        "только" in title.casefold() for title, _ in lineage
+                    ):
+                        scope.setdefault("unresolved", []).extend(
+                            title
+                            for title, _ in lineage
+                            if "только" in title.casefold()
+                        )
+                if fields.get("modality") and (
+                    not fields.get("entity_key")
+                    or fields["extraction_method"] == PROCEDURE_METHOD
+                ):
                     evidence = event_evidence(parsed, lineage, block_starts)
                     if evidence:
                         fields.setdefault("scope", {})["evidence"] = evidence
@@ -633,7 +706,7 @@ def extract_claim_payloads(
                             "end": right,
                             "quote": source[left:right],
                         },
-                        extraction_confidence=0.85,
+                        extraction_confidence=_extraction_confidence(fields),
                     )
                 )
     edition = printed_edition_claim(parsed)

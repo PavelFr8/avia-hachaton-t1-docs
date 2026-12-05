@@ -10,6 +10,7 @@ from razdel import sentenize
 import yaml
 
 from sbornik.adapters.parsers.headers import (
+    cover_identity,
     DAY_HEADER,
     printed_fields,
     PROVENANCE,
@@ -153,8 +154,19 @@ def _parse_lines(
                             ("doc_type", heading["doc_type"]),
                         ]
                     )
-            title_pending = not blocks and any(
-                name == "created_for_testing" for name, _ in fields
+            cover = cover_identity(row, source, end, lexicon["patterns"])
+            fields.extend(cover.items())
+            title_pending = (
+                line_no < 5
+                and not clauses
+                and (
+                    any(name == "created_for_testing" for name, _ in fields)
+                    or bool(
+                        lexicon["patterns"]["cover_issuer"].fullmatch(
+                            row.strip()
+                        )
+                    )
+                )
             )
         if fields:
             for name, value in fields:
