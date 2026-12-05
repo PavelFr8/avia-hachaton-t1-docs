@@ -1,0 +1,237 @@
+{
+  "tested_commit": "ade73b9",
+  "gold_sha256": "8631616ab43ff1f1a2deb24505f4b1c241a8d61e00f5ea7a0b9828bb66e5d0d4",
+  "backend_sha256": "26f5dfbfdcba18d7b6ceaaf9f99fdb712fe5285969ee4ef23e6a70b264fb1f06",
+  "analysis_date": "2026-12-05",
+  "totals_before": {
+    "source": {
+      "found_on_page": 19
+    },
+    "facts": {
+      "matched": 19
+    },
+    "printed_clauses": {
+      "match": 19
+    },
+    "positive_pairs": {
+      "analysis_unlinked": 7
+    },
+    "negative_controls": {
+      "no_alert_both_extracted": 6
+    },
+    "total_api_cards": 70,
+    "cards_outside_annotated_pairs": 70
+  },
+  "totals_after": {
+    "source": {
+      "found_on_page": 19
+    },
+    "facts": {
+      "matched": 19
+    },
+    "printed_clauses": {
+      "match": 19
+    },
+    "positive_pairs": {
+      "analysis_unlinked": 6,
+      "matched": 1
+    },
+    "negative_controls": {
+      "no_alert_both_extracted": 6
+    },
+    "total_api_cards": 89,
+    "cards_outside_annotated_pairs": 88
+  },
+  "comparison_of_all_judge_rows": {
+    "before": 70,
+    "after": 89,
+    "identical": 70,
+    "removed_or_changed": 0,
+    "added_or_changed": 19,
+    "new_cards_by_verdict_and_subtype": {
+      "version/edition_change": 1,
+      "compatible/disjoint_scope": 18
+    }
+  },
+  "pairs": {
+    "P01": {
+      "facts": [
+        "F01",
+        "F02"
+      ],
+      "expected": "compatible",
+      "before": "analysis_unlinked",
+      "after": "analysis_unlinked"
+    },
+    "P02": {
+      "facts": [
+        "F03",
+        "F04"
+      ],
+      "expected": "compatible",
+      "before": "analysis_unlinked",
+      "after": "analysis_unlinked"
+    },
+    "P03": {
+      "facts": [
+        "F05",
+        "F06"
+      ],
+      "expected": "compatible",
+      "before": "analysis_unlinked",
+      "after": "analysis_unlinked"
+    },
+    "P04": {
+      "facts": [
+        "F01",
+        "F04"
+      ],
+      "expected": "no_conflict_distinct_roles",
+      "before": "no_alert_both_extracted",
+      "after": "no_alert_both_extracted"
+    },
+    "P05": {
+      "facts": [
+        "F07",
+        "F08"
+      ],
+      "expected": "no_conflict_disjoint_scope",
+      "before": "no_alert_both_extracted",
+      "after": "no_alert_both_extracted"
+    },
+    "PAX-V1": {
+      "facts": [
+        "PAX01",
+        "PAX04"
+      ],
+      "expected": "version",
+      "before": "analysis_unlinked",
+      "after": "matched"
+    },
+    "PAX-E1": {
+      "facts": [
+        "PAX04",
+        "PAX07"
+      ],
+      "expected": "compatible",
+      "before": "analysis_unlinked",
+      "after": "analysis_unlinked"
+    },
+    "PAX-E2": {
+      "facts": [
+        "PAX05",
+        "PAX08"
+      ],
+      "expected": "compatible",
+      "before": "analysis_unlinked",
+      "after": "analysis_unlinked"
+    },
+    "PAX-N1": {
+      "facts": [
+        "PAX06",
+        "PAX09"
+      ],
+      "expected": "no_conflict",
+      "before": "no_alert_both_extracted",
+      "after": "no_alert_both_extracted"
+    },
+    "PAX-N2": {
+      "facts": [
+        "PAX02",
+        "PAX08"
+      ],
+      "expected": "no_conflict",
+      "before": "no_alert_both_extracted",
+      "after": "no_alert_both_extracted"
+    },
+    "PAX-N3": {
+      "facts": [
+        "PAX03",
+        "PAX06"
+      ],
+      "expected": "no_conflict",
+      "before": "no_alert_both_extracted",
+      "after": "no_alert_both_extracted"
+    },
+    "MAK-P1": {
+      "facts": [
+        "MAK-1",
+        "MAK-2"
+      ],
+      "expected": "no_conflict",
+      "before": "no_alert_both_extracted",
+      "after": "no_alert_both_extracted"
+    },
+    "X01": {
+      "facts": [
+        "F03",
+        "PAX05"
+      ],
+      "expected": "compatible",
+      "before": "analysis_unlinked",
+      "after": "analysis_unlinked"
+    }
+  },
+  "example": {
+    "pair": "PAX-V1",
+    "finding_id": "FND-0081",
+    "verdict": "version",
+    "subtype": "edition_change",
+    "explanation": "Издание 1 от 04.10.2024: численный порог не указан. Издание 3 от 08.04.2026: «более чем на тридцать минут».",
+    "winner": null,
+    "requires_expert": true,
+    "proposal": null,
+    "evidence": [
+      {
+        "source": "S1",
+        "clause": "п. 26.2",
+        "page": 43,
+        "start": 135120,
+        "end": 135238,
+        "sha256": "b18196d1331f5adfeb2810b70766391ea41be7fddd7d7ce3895c10ae5cb1bed8"
+      },
+      {
+        "source": "S3",
+        "clause": "п. 26.2",
+        "page": 50,
+        "start": 161742,
+        "end": 161858,
+        "sha256": "f90945bb4659e0078c2882de5c70dd90038bfc6a748fd239bc572815702e7a3c"
+      },
+      {
+        "source": "S1",
+        "clause": "титульный лист",
+        "page": 1,
+        "start": 0,
+        "end": 136,
+        "sha256": "3037abd58cc531d95efe43a9f6b1fa137097c2ff53e3f8009edc46fecfb207f6"
+      },
+      {
+        "source": "S3",
+        "clause": "титульный лист",
+        "page": 1,
+        "start": 0,
+        "end": 190,
+        "sha256": "3e0c56fa6f03a4a9cb73696732026fc006d25bb4ceb1da2469e45fff8a167b1a"
+      },
+      {
+        "source": "S1",
+        "clause": "колонтитул издания",
+        "page": 2,
+        "start": 2341,
+        "end": 2386,
+        "sha256": "9969f13ada919e23b916dd97020f85bc6f3ca0f1a0230b062523cd65f0bf1d32",
+        "quote": "Издание №1 Дата издания 04.10.2024 Страница 2"
+      },
+      {
+        "source": "S3",
+        "clause": "колонтитул издания",
+        "page": 2,
+        "start": 2511,
+        "end": 2556,
+        "sha256": "e02d0c4c28884db1747b6d992b2f59db80311e0b3a81added3510d8e0ff61840",
+        "quote": "Издание №3 Дата издания 08.04.2026 Страница 2"
+      }
+    ]
+  }
+}
