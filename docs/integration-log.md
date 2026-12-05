@@ -102,3 +102,10 @@ eval set_A: P=1,00, R=1,00, F1=1,00; set_B: P=1,00, R=1,00, F1=1,00.
 Баги и долги:
 - критичность продублирована: слова в `domain/analysis/__init__.py` и `config/severity.yaml` → Пашок (читать из конфига);
 - онлайн-сверка вердиктов с LLM на ключе AI Studio не запускалась → Пашок.
+
+### 05.12, день — стенд и автодеплой (`devops/auto-deploy`)
+Стенд: http://51.250.68.135/ (ВМ Yandex Cloud, Ubuntu 26.04, 2 vCPU, 1,9 ГБ + swap 2 ГБ, Docker 29.1, Compose 2.40).
+Сделано: `docker-compose.prod.yml` (интерфейс на :80, API наружу закрыто, `restart: unless-stopped`), `deploy/up.sh` (сборка, запуск, ожидание `/api/health`), workflow `Deploy` (после зелёного CI по пушу в `main`: `make eval` → `rsync` → `deploy/up.sh`), [docs/deploy.md](deploy.md).
+Первый деплой: `origin/main` 76c30f5 + файлы деплоя, вручную тем же `rsync` и `deploy/up.sh`; сборка 4 мин.
+Проверка снаружи: `/` 200, `/api/health` 200, порт 8000 закрыт; `set_A` через API — 15 находок (8 conflict, 3 compatible, 2 version, 2 insufficient_data); экспорт JSON, HTML, DOCX — 200; дашборд показывает метрики `set_A`.
+Не сделано: секрет `DEPLOY_SSH_KEY` в репозитории (добавляет владелец); ключ AI Studio в `.env` на ВМ; workflow `Deploy` ещё ни разу не запускался в GitHub.
