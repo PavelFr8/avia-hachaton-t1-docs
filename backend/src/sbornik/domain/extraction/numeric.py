@@ -28,6 +28,17 @@ _AGE_END = re.compile(
     re.I,
 )
 _SIGN = r"(?:[+−-]\s*|минус\s+|плюс\s+)?"
+# Nominal assignments start a statement. Only dependent noun forms may occur
+# between the measured attribute and its value, e.g. «толщина стенки трубы».
+_NOMINAL_LIMIT = re.compile(
+    r"(?:^|[.!?;\n])[ \t]*"
+    r"(?P<direction>минимальн|максимальн)(?:ая|ый|ое|ые)[ \t]+"
+    r"(?P<attribute>[а-яё]+)"
+    r"(?:[ \t]+[а-яё-]{2,}(?:[аяыи]|ов|ев|ей|ок|ек|ого|его|ой|ых|их)){0,5}"
+    r"(?:[ \t]+в[ \t]+год)?[ \t]*(?:[—–:-]|\bсоставля(?:ет|ют))"
+    r"[ \t]*$",
+    re.I,
+)
 _PREFIX_RULES = {
     "period_exact": "qty_periodic",
     "period_each": "qty_periodic",
@@ -57,6 +68,7 @@ class NumericRules:
     day_ordinals: Mapping[str, int]
     prefixes: tuple[str, ...]
     attribute_limits: Mapping[str, re.Pattern[str]]
+    limit_dimensions: Mapping[str, str]
     protected: tuple[re.Pattern[str], ...]
 
 
@@ -186,6 +198,13 @@ def compile_numeric_rules(data: Mapping[str, Any]) -> NumericRules:
             rule: re.compile(pattern, re.IGNORECASE)
             for rule, pattern in data["attribute_limits"].items()
         },
+        limit_dimensions={
+            name: dimension
+            for dimension, names in data.get(
+                "named_limit_attributes", {}
+            ).items()
+            for name in names
+        },
         protected=tuple(
             re.compile(pattern, re.IGNORECASE) for pattern in data["protected"]
         ),
@@ -238,13 +257,26 @@ def _unit(text: str, rules: NumericRules) -> Unit:
     return rules.exact_units.get(spelling) or rules.units[_unit_key(spelling)]
 
 
-def _bound_rule(text: str, match: re.Match[str], rules: NumericRules) -> str:
+def _bound_rule(
+    text: str, match: re.Match[str], rules: NumericRules, unit: Unit
+) -> str:
     prefix = next((name for name in rules.prefixes if match[name]), None)
     if prefix is not None:
         return _PREFIX_RULES[prefix]
     for rule, pattern in rules.attribute_limits.items():
         if pattern.search(text, max(0, match.start() - 112), match.start()):
             return rule
+    named = _NOMINAL_LIMIT.search(
+        text, max(0, match.start() - 150), match.start()
+    )
+    if (
+        named
+        and rules.limit_dimensions.get(named["attribute"].casefold())
+        == unit.dimension
+    ):
+        if named["direction"].casefold() == "минимальн":
+            return "qty_min_allowed"
+        return "qty_max_allowed"
     return "qty_exact"
 
 
@@ -325,7 +357,7 @@ def _quantity(
         match.groupdict().get(name)
         for name in ("period_each", "period_upper", "period_exact")
     )
-    rule_id = _bound_rule(text, match, rules)
+    rule_id = _bound_rule(text, match, rules, unit)
     if match["second"] is None:
         low, high = _bounds(first, rule_id)
     else:

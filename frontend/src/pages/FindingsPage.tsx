@@ -7,6 +7,7 @@ import type { Document } from '../api/types'
 import { ExportDialog } from '../components/ExportDialog'
 import { FindingCard } from '../components/FindingCard'
 import { FindingList, FindingStatus } from '../components/FindingList'
+import { RequirementGroups } from '../components/RequirementGroups'
 import { findingSubject } from '../components/reviewPresentation'
 import { scopeFindings, summarize } from '../findings/summary'
 import '../styles/review-studio.css'
@@ -34,7 +35,7 @@ export function FindingsPage() {
     else next.delete('finding')
     return '/findings?' + next
   }
-  // Вид: finding → студия; type или view=all → список; иначе сводка.
+  const showGroups = params.get('view') === 'groups'
   const showList = Boolean(params.get('type')) || params.get('view') === 'all'
   function change(key: string, value: string) {
     const next = new URLSearchParams(params)
@@ -111,10 +112,11 @@ export function FindingsPage() {
   const firstForReview = list.find(f => !f.decision) ?? list[0]
   const reviewHref = runUrl(firstForReview ? { finding: firstForReview.finding_id } : {})
   return <section className="studio-review">
-    <nav className="rv-crumb" aria-label="Навигация по проверке">{showList ? <Link to={runUrl()}>‹ &nbsp; К сводке</Link> : <Link to="/history">‹ &nbsp; Мои проверки</Link>}</nav>
+    <nav className="rv-crumb" aria-label="Навигация по проверке">{showList || showGroups ? <Link to={runUrl()}>‹ &nbsp; К сводке</Link> : <Link to="/history">‹ &nbsp; Мои проверки</Link>}</nav>
     <header className="rv-heading">
       <div><h1>Результаты проверки</h1><div className="rv-meta"><span>{runId}</span>{run.data && <span>Документов в анализе: {run.data.doc_ids.length}</span>}{status && <span>{RUN_STATUS_LABELS[status]}</span>}</div></div>
       {status === 'done' && <div className="rv-heading-actions">{showList && next && <Link className="rv-btn rv-primary" to={locationFor(next.finding_id)}>{done ? 'Продолжить разбор' : 'Разобрать'} &nbsp; ›</Link>}
+        {!showGroups && run.data && run.data.doc_ids.length >= 2 && <Link className="rv-btn" to={runUrl({ view: 'groups' })}>По требованиям</Link>}
         {canExport && <button type="button" className="rv-btn" onClick={() => setExportOpen(true)}>Выгрузить</button>}</div>}
     </header>
     <p className="rv-disclaimer">Материал для проверки экспертом. Вердикт и приоритет рассчитаны по правилам. Окончательное решение принимает эксперт.</p>
@@ -122,7 +124,7 @@ export function FindingsPage() {
     {(!status || !['done', 'failed'].includes(status)) && <p role="status">Идёт анализ{run.data?.stage && ` · ${run.data.stage}`}</p>}
     {status === 'done' && (findings.isLoading ? <p role="status">Загружаем находки…</p> : <>
       {detail && !selected && <p role="alert">Запрошенная находка отсутствует в этой проверке.</p>}
-      {showList ? <>
+      {showGroups ? <RequirementGroups key={runId} runId={runId} documents={byId} findings={list}/> : showList ? <>
       <div className="rv-overview"><span>Решено {done} из {scope.length}</span>{progress}</div>
       <div className="rv-filterbar">
         <div className="rv-tabs" role="group" aria-label="Статус решения">{([['all','Все',scope.length],['open','Открытые',scope.length-done],['done','Решённые',done]] as const).map(([v,l,n]) =>

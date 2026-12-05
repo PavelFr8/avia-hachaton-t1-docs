@@ -136,7 +136,9 @@ class AnalysisService:
             lambda: explain(findings, documents, gateway),
             items_in=len(findings),
         )
-        self.repository.save_results(run.run_id, documents, claims, findings)
+        self.repository.save_results(
+            run.run_id, documents, claims, findings, parsed_documents
+        )
         return run.model_copy(
             update={
                 "status": RunStatus.DONE,

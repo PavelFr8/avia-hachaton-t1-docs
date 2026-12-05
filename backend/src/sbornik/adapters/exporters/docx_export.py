@@ -101,6 +101,19 @@ def export_docx(report: ReportView) -> bytes:
     for label, count in report.counts or [("Находок нет", 0)]:
         document.add_paragraph(f"{label}: {count}", style="List Bullet")
 
+    if report.groups:
+        document.add_heading("Сводка по требованиям", level=1)
+    for group in report.groups:
+        document.add_heading(group.subject, level=2)
+        document.add_paragraph(group.reason)
+        table = document.add_table(rows=0, cols=4)
+        table.style = "Table Grid"
+        for row in [
+            ("Файл и пункт", "Уровень", "Значение", "Действие"),
+            *group.rows,
+        ]:
+            for cell, value in zip(table.add_row().cells, row):
+                cell.text = value
     document.add_heading("Находки", level=1)
     for finding in report.findings:
         _finding(document, finding)

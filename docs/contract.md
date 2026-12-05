@@ -500,6 +500,8 @@ class TelemetrySink(Protocol):
 | `GET /api/analyses/{run_id}` | — | `AnalysisRun`; фронт опрашивает раз в 1 с до `done`/`failed` | 200, 404 |
 | `GET /api/analyses/{run_id}/findings` | query: `verdict`, `type`, `severity`, `doc_id` | `list[Finding]` | 200, 404 |
 | `GET /api/analyses/{run_id}/findings/{finding_id}` | — | `Finding` | 200, 404 |
+| `GET /api/analyses/{run_id}/groups` | — | Сводки по требованиям из снимка завершённого прогона. Для каждого пункта указаны источник, уровень, значение и предложенная замена | 200, 404, 409 |
+| `POST /api/analyses/{run_id}/groups/{group_id}/accept` | — | Сводка с `accepted=true`. Одной операцией записываются решения по целевым пунктам. Повторный запрос возвращает тот же результат. При разногласии старших источников или с предыдущим решением редактора возвращается 409 | 201, 404, 409 |
 | `GET /api/analyses/{run_id}/findings/{finding_id}/cascade` | — | `list[CascadeItem]` | 200, 404; пока 501 |
 | `POST /api/analyses/{run_id}/findings/{finding_id}/decisions` | `DecisionIn` | `Decision` | 201, 404, 422 (edit без `final_text`) |
 | `GET /api/decisions` | query: `run_id` | `list[Decision]` — журнал | 200 |

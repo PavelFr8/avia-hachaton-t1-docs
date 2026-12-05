@@ -166,7 +166,7 @@ def export_analysis(
             generated_at,
         )
         return JSONResponse(report, headers=disposition)
-    view = build_report(run, documents, findings, generated_at)
+    view = build_report(run, documents, findings, generated_at, claims)
     if format == "html":
         return Response(
             export_html(view),

@@ -115,18 +115,38 @@ def _parse_lines(
         ):
             next_note_number = None
         fields = (
-            _header_fields(row, lexicon, metadata)
+            _header_items(row, lexicon, metadata)
             if marker is None and line_no <= 30 and not clauses
-            else {}
+            else []
         )
         # Only the title line can establish priority from an unlabelled type.
         if title_pending:
-            title_pending = not blocks and "created_for_testing" in fields
             title = lexicon["patterns"]["typed_title"].fullmatch(row)
             if title:
-                fields.update(title.groupdict())
+                fields.extend(title.groupdict().items())
+            else:
+                title = lexicon["patterns"]["designation_title"].fullmatch(row)
+                if title:
+                    fields.extend(title.groupdict().items())
+                    if any(
+                        title["title"].casefold() in names
+                        for names in lexicon["document_types"].values()
+                    ):
+                        fields.append(("doc_type", title["title"]))
+                elif heading := lexicon["patterns"]["class_heading"].fullmatch(
+                    row
+                ):
+                    fields.extend(
+                        [
+                            ("title", row.strip()),
+                            ("doc_type", heading["doc_type"]),
+                        ]
+                    )
+            title_pending = not blocks and any(
+                name == "created_for_testing" for name, _ in fields
+            )
         if fields:
-            for name, value in fields.items():
+            for name, value in fields:
                 _set_metadata(metadata, name, value, lexicon)
             header = _add_block(
                 blocks, metadata["doc_id"], "header_field", start, end, line_no
@@ -190,6 +210,11 @@ def _parse_lines(
                 and revoked["designation"] not in metadata["supersedes"]
             ):
                 metadata["supersedes"].append(revoked["designation"])
+    if "doc_type" in metadata:
+        metadata.setdefault(
+            "priority_level",
+            lexicon["priority_levels"].get(metadata["doc_type"]),
+        )
     _mark_headings(source, clauses, blocks)
     if first_header is not None and last_header is not None:
         start, end = first_header["start"], last_header["end"]
@@ -412,8 +437,31 @@ def _mark_headings(
                 block["kind"] = "heading"
 
 
+def _header_items(row, lexicon, metadata) -> list[tuple[str, str]]:
+    patterns = lexicon["patterns"]
+    label = patterns["header"].match(row)
+    name = (
+        lexicon["header_fields"].get(label["field"].strip().casefold())
+        if label
+        else None
+    )
+    parts = (
+        patterns["header_separator"].split(row)
+        if name in {"edition", "version_date", "doc_type", "priority_level"}
+        else [row]
+    )
+    return [
+        item
+        for part in parts
+        for item in _header_fields(part, lexicon, metadata).items()
+    ]
+
+
 def _header_fields(row, lexicon, metadata) -> dict[str, str]:
     patterns = lexicon["patterns"]
+    date_only = patterns["revision_date_only"].fullmatch(row)
+    if date_only:
+        return date_only.groupdict()
     revision = patterns["dated_revision"].fullmatch(row.strip())
     if revision:
         return {k: v for k, v in revision.groupdict().items() if v}
@@ -461,7 +509,8 @@ def _set_metadata(
             metadata["warnings"].append(f"Неизвестный тип документа: {value}")
         else:
             metadata[name] = mapped
-            metadata["priority_level"] = lexicon["priority_levels"].get(mapped)
+    elif name == "priority_level":
+        _set_printed_level(metadata, value, lexicon)
     elif name == "status":
         mapped = _lookup(value, lexicon["document_statuses"])
         if mapped is None:
@@ -485,6 +534,22 @@ def _parse_date(value: str) -> date | None:
         except ValueError:
             continue
     return written_date(value)
+
+
+def _set_printed_level(metadata, value, lexicon) -> None:
+    match = lexicon["patterns"]["printed_level"].fullmatch(value)
+    try:
+        level = int(match["number"]) if match else None
+    except ValueError:
+        level = None
+    if level is None:
+        metadata["warnings"].append(f"Не удалось разобрать уровень: {value}")
+    elif level != metadata.get("priority_level", level):
+        metadata["warnings"].append("В шапке указаны разные уровни документа")
+        level = None
+    metadata["priority_level"] = level
+    if match and match["category"] and "doc_type" not in metadata:
+        _set_metadata(metadata, "doc_type", match["category"], lexicon)
 
 
 def _lookup(value: str, aliases: dict[str, list[str]]) -> str | None:

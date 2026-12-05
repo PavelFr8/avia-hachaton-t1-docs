@@ -38,8 +38,8 @@
 .rv-crumb span { border-left: 1px solid #b9c9d2; padding-left: 14px; color: var(--rv-muted); font-size: 14px; }
 .rv-meta,.rv-heading-actions,.rv-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .rv-meta { margin-top: 12px; color: var(--rv-muted); font-size: 14px; }
-.rv-badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 5px; background: var(--rv-amber); color: #79500e; padding: 4px 8px; font-size: 14px; white-space: nowrap; }
-.rv-badge[data-done=true] { color: #005e7d; background: var(--rv-ice); }
+.rv-badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 5px; background: var(--rv-ice); color: #005e7d; padding: 4px 8px; font-size: 14px; }
+.rv-badge[data-expert=true] { color: #79500e; background: var(--rv-amber); }
 .rv-heading,.rv-filterbar,.rv-overview,.rv-tools,.rv-pagination { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .rv-heading { margin-bottom: 24px; }
 /* Подпись «Решено N из M» и полоса прогресса стоят рядом, а не по краям строки. */
@@ -111,10 +111,35 @@
 .rv-field textarea { display: block; width: 100%; resize: vertical; }
 .rv-comment { margin-top: 10px; }
 .rv-comment summary { display: inline-block; min-height: 40px; padding: 8px 0; font-size: 14px; color: var(--rv-teal); }
-.rv-proposal { margin: 16px 0 20px; }
-.rv-proposal h3 { margin-bottom: 7px; color: var(--rv-teal); font-weight: 500; font-size: 14px; }
+.rv-proposal { padding: clamp(16px, 2vw, 24px); border-bottom: 1px solid var(--rv-line); }
+.rv-proposal h3 { margin-bottom: 8px; color: var(--rv-teal); font-weight: 500; font-size: 18px; }
 .rv-proposal p { max-width: 75ch; line-height: 1.6; overflow-wrap: anywhere; }
-.rv-proposal small { margin-top: 5px; }
+.rv-replacement { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; max-width: 75ch; margin: 0 0 8px; }
+.rv-replacement dt { color: var(--rv-muted); }
+.rv-replacement dd { margin: 0; overflow-wrap: anywhere; }
+.rv-replacement del { color: #854433; }
+.rv-replacement ins { color: #006849; text-decoration: none; font-weight: 600; }
+.rv-proposal details { margin: 8px 0; color: var(--rv-muted); font-size: 14px; }
+.rv-choice-preview { padding: 12px 0; overflow-wrap: anywhere; }
+.rv-groups { display: grid; gap: 16px; }
+.rv-groups > .rv-link { justify-self: start; }
+.rv-requirement { min-width: 0; padding: clamp(16px,2vw,24px); background: white; border: 1px solid var(--rv-line); border-radius: 12px; }
+.rv-requirement h3 { margin-bottom: 6px; font-size: 19px; }
+.rv-requirement p, .rv-group-members li { overflow-wrap: anywhere; }
+.rv-group-members { margin: 16px 0; padding: 0; list-style: none; }
+.rv-group-members li { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 10px 0; border-top: 1px solid var(--rv-line); }
+.rv-group-members strong { font-weight: 500; }
+.rv-member-status { display: block; font-size: 13px; color: var(--rv-muted); }
+.rv-group-diff del { color: #854433; }
+.rv-group-diff ins { color: #006849; font-weight: 600; text-decoration: none; }
+.rv-group-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 20px; }
+.rv-group-actions summary { padding: 8px 0; }
+.rv-group-actions .rv-link { display: block; }
+.rv-requirement [role=alert] { margin-top: 8px; }
+@media (max-width: 540px) {
+  .rv-replacement { grid-template-columns: minmax(0, 1fr); gap: 1px; }
+  .rv-replacement dd + dt { margin-top: 6px; }
+}
 .rv-actions { gap: 20px; }
 .rv-actions small { margin-left: auto; font-size: 12px; }
 .rv-saved { padding: 12px 16px; border-radius: 7px; background: #e8f7fd; }

@@ -223,6 +223,15 @@ def _judge_rule(finding, docs):
             else finding.claim_a.doc_id
         )
         other = docs[other_id]
+        if (
+            winner.doc_type == other.doc_type
+            or winner.priority_level == other.priority_level
+            or any(
+                span.doc_id not in (winner.doc_id, other.doc_id)
+                for span in finding.supporting_spans
+            )
+        ):
+            return resolution.reason
         higher = _source_type(winner)
         lower = _source_type(other, genitive=True)
         return f"иерархия: {higher} выше {lower}"

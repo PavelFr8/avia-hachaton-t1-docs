@@ -19,7 +19,10 @@ from sbornik.domain.analysis.flight_schedules import schedule_reviews
 from sbornik.domain.analysis.numeric_evidence import explain_exact_values
 from sbornik.domain.analysis.observations import observation_evaluation
 from sbornik.domain.analysis.proposals import proposal_for
-from sbornik.domain.analysis.source_authority import apply_source_instructions
+from sbornik.domain.analysis.source_authority import (
+    apply_source_instructions,
+    review_disputed_priorities,
+)
 from sbornik.domain.enums import (
     ClaimKind,
     ContradictionType,
@@ -184,6 +187,13 @@ def analyze(
         settings.analysis_date,
         proposal_for,
     )
+    evaluations = review_disputed_priorities(
+        evaluations,
+        documents_by_id,
+        settings.analysis_date,
+        _claim_key,
+        proposal_for,
+    )
     evaluations.sort(
         key=lambda item: (
             item[2].proposal is None,
@@ -242,7 +252,13 @@ def explain(
             continue
 
         proposal = finding.proposal
-        if proposal is not None and response.proposal_text:
+        # A draft applies the structured replacement. Keep the same direction
+        # and wording on screen even if the model swaps two genuine quotes.
+        if (
+            proposal is not None
+            and proposal.replace_from is None
+            and response.proposal_text
+        ):
             proposal = proposal.model_copy(
                 update={
                     "text": response.proposal_text,
@@ -1595,10 +1611,8 @@ def _resolve_priority(
             missing_data=unknown_levels,
         )
     if document_a.priority_level != document_b.priority_level:
-        winner = (
-            document_a
-            if document_a.priority_level < document_b.priority_level
-            else document_b
+        winner, lower = sorted(
+            (document_a, document_b), key=lambda doc: doc.priority_level
         )
         winner_claim = (
             claim_a if winner.doc_id == document_a.doc_id else claim_b
@@ -1607,7 +1621,11 @@ def _resolve_priority(
             rule=RuleId.HIERARCHY,
             winner_doc_id=winner.doc_id,
             winner_claim_id=winner_claim.claim_id,
-            reason="Побеждает документ более высокого уровня",
+            reason=(
+                f"«{_doc_label(winner)}» (уровень {winner.priority_level}) "
+                f"имеет приоритет перед «{_doc_label(lower)}» "
+                f"(уровень {lower.priority_level})"
+            ),
         )
 
     if (
