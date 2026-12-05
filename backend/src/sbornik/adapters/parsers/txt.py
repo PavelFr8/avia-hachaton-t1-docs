@@ -32,6 +32,10 @@ def _lexicon() -> dict[str, Any]:
         name: re.compile(value, re.IGNORECASE)
         for name, value in lexicon["patterns"].items()
     }
+    labels = "|".join(re.escape(label) for label in lexicon["header_fields"])
+    lexicon["patterns"]["header_separator"] = re.compile(
+        rf"[.;|]\s*(?=(?:{labels})\s*:)", re.IGNORECASE
+    )
     return lexicon
 
 
@@ -468,11 +472,7 @@ def _header_items(row, lexicon, metadata) -> list[tuple[str, str]]:
         if label
         else None
     )
-    parts = (
-        patterns["header_separator"].split(row)
-        if name in {"edition", "version_date", "doc_type", "priority_level"}
-        else [row]
-    )
+    parts = patterns["header_separator"].split(row) if name else [row]
     return [
         item
         for part in parts
