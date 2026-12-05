@@ -61,7 +61,7 @@ def test_five_fresh_txt_files_through_fastapi(client, container, tmp_path):
             assert span.clause in labels
             assert span.quote == body[span.start : span.end]
         renamed = tmp_path / f"random-{doc_id}.txt"
-        renamed.write_text(body, encoding="utf-8")
+        renamed.write_bytes(body.encode("utf-8"))
         copy = parse_document(renamed, doc_id)
         assert copy.document.model_dump(
             exclude={"file_name"}
