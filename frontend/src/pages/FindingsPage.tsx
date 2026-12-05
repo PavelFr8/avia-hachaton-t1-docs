@@ -108,20 +108,8 @@ export function FindingsPage() {
   const next = scope.find(f => !f.decision) ?? scope[0]
   const runUrl = (extra: Record<string, string> = {}) => '/findings?' + new URLSearchParams({ run: runId, ...extra })
   const typeUrl = (type: string) => runUrl({ type })
-  const reviewUrl = (type?: string) => {
-    const pool = type ? list.filter(f => f.type === type) : list
-    const first = pool.find(f => !f.decision) ?? pool[0]
-    return runUrl({ ...type && { type }, ...first && { finding: first.finding_id } })
-  }
-  const nextStep = <section className="rv-next" aria-label="Что дальше?">
-    <div><h2>Что дальше?</h2><p>{allDecided
-      ? 'Все находки разобраны. Выгрузите отчёт вместе с согласованными копиями документов.'
-      : 'Выгрузите отчёт как есть или внесите изменения: примите, исправьте или отклоните правки.'}</p></div>
-    <div className="rv-next-actions">
-      {canExport && <button type="button" className={allDecided ? 'rv-btn rv-primary' : 'rv-btn'} onClick={() => setExportOpen(true)}>Выгрузить отчёт</button>}
-      <Link className={allDecided ? 'rv-btn' : 'rv-btn rv-primary'} to={reviewUrl()}>Внести изменения &nbsp;›</Link>
-    </div>
-  </section>
+  const firstForReview = list.find(f => !f.decision) ?? list[0]
+  const reviewHref = runUrl(firstForReview ? { finding: firstForReview.finding_id } : {})
   return <section className="studio-review">
     <nav className="rv-crumb" aria-label="Навигация по проверке">{showList ? <Link to={runUrl()}>‹ &nbsp; К сводке</Link> : <Link to="/history">‹ &nbsp; Мои проверки</Link>}</nav>
     <header className="rv-heading">
@@ -146,7 +134,7 @@ export function FindingsPage() {
       </details>
       <FindingList findings={scopeFindings(list, params, byId)} documents={byId} detailUrl={locationFor}/>
       </> : <Suspense fallback={<p role="status">Загружаем сводку…</p>}>
-        <RunDashboard summary={summarize(list, byId)} typeUrl={typeUrl} reviewUrl={reviewUrl} nextStep={list.length > 0 && nextStep}/>
+        <RunDashboard summary={summarize(list, byId)} typeUrl={typeUrl} reviewHref={reviewHref} />
       </Suspense>}
     </>)}
     {exportDialog}

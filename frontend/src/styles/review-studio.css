@@ -192,13 +192,10 @@
 .studio-review .rv-disclaimer { color: var(--rv-muted); font-size: 14px; }
 .studio-review .rv-disclaimer { margin-bottom: 20px; }
 
-/* Что дальше после сводки и конец разбора: выгрузить отчёт или внести изменения */
-.rv-next, .rv-finish { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 24px; padding: 20px 22px; border: 1px solid var(--rv-line); border-radius: 12px; background: white; }
-.rv-next h2 { margin-bottom: 4px; font-size: 18px; }
-.rv-next p, .rv-finish p { margin: 0; color: var(--rv-muted); max-width: 60ch; }
-.rv-finish { margin: 0 0 16px; border-color: var(--cyan-dark); background: color-mix(in srgb, var(--t1-pale) 40%, white); }
+/* Конец разбора: выгрузка отчёта. */
+.rv-finish { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 16px; padding: 20px 22px; border: 1px solid var(--cyan-dark); border-radius: 12px; background: color-mix(in srgb, var(--t1-pale) 40%, white); }
+.rv-finish p { margin: 0; color: var(--rv-muted); max-width: 60ch; }
 .rv-finish strong { color: var(--rv-ink); }
-.rv-next-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
 /* Окно выгрузки: как «Сохранить как» — один формат отчёта и части архива */
 .rv-export { width: min(520px, calc(100vw - 32px)); }
@@ -211,4 +208,4 @@
 .rv-export-option small { grid-column: 2; color: var(--rv-muted); font-size: 13px; }
 .rv-dialog .rv-export-note { margin: 2px 0 0; font-size: 13px; }
 .rv-export footer { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; padding: 14px 20px; background: white; border-top: 1px solid var(--rv-line); }
-@media (max-width: 480px) { .rv-next-actions, .rv-next-actions .rv-btn, .rv-finish .rv-btn { width: 100%; justify-content: center; } }
+@media (max-width: 480px) { .rv-finish .rv-btn { width: 100%; justify-content: center; } }

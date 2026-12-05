@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
-import { RUN_STATUS_LABELS, TYPE_LABELS, VERDICT_LABELS } from '../api/labels'
-import type { AnalysisRun, Claim, Document, Finding } from '../api/types'
+import { RUN_STATUS_LABELS } from '../api/labels'
+import type { AnalysisRun, Document } from '../api/types'
 import heroImage from '../assets/studio/hero-document.webp'
 
 const runUrl = (run: AnalysisRun) => '/findings?run=' + encodeURIComponent(run.run_id)
@@ -43,35 +43,57 @@ export function HistoryPage() {
   </section>
 }
 
-function EvidencePreview({ claim, document }: { claim: Claim; document?: Document }) {
-  const raw = claim.value?.raw
-  const i = raw ? claim.span.quote.indexOf(raw) : -1
-  return <div className="studio-evidence">
-    <strong>{document?.file_name ?? claim.doc_id}</strong><small>Пункт {claim.span.clause}</small>
-    {raw && <b>{raw}</b>}
-    <p>{raw && i >= 0 ? <>{claim.span.quote.slice(0, i)}<mark>{raw}</mark>{claim.span.quote.slice(i + raw.length)}</> : claim.span.quote}</p>
-  </div>
-}
+const creators = [
+  'Киселев Егор Александрович',
+  'Копылов Александр Андреевич',
+  'Кудинов Павел Дмитриевич',
+  'Столповский Максим Сергеевич',
+]
 
-function RecentComparison({ run }: { run: AnalysisRun }) {
-  const findings = useQuery({ queryKey: ['findings', run.run_id, {}], queryFn: () => api.listFindings(run.run_id) })
-  const documents = useQuery({ queryKey: ['documents'], queryFn: api.listDocuments })
-  const [active, setActive] = useState<string>()
-  if (!findings.data?.length) return null
-  const examples: Finding[] = []
-  for (const f of findings.data) {
-    if (!examples.some(e => e.type === f.type)) examples.push(f)
-    if (examples.length === 3) break
-  }
-  const f = examples.find(e => e.finding_id === active) ?? examples[0]
-  return <section className="studio-container studio-examples">
-    <h2>Пример сравнения</h2>
-    <div className="studio-example-box"><div className="studio-example-tabs">
-      <div>{examples.map(e => <button key={e.finding_id} type="button" aria-pressed={e === f} onClick={() => setActive(e.finding_id)}>{TYPE_LABELS[e.type]}</button>)}</div>
-      <small>{run.run_id}</small>
-    </div><div className="studio-evidence-pair">{[f.claim_a, f.claim_b].map(c => <EvidencePreview key={c.claim_id} claim={c} document={documents.data?.find(d => d.doc_id === c.doc_id)} />)}</div>
-    <div className="studio-example-foot"><strong>{VERDICT_LABELS[f.verdict]}</strong><Link className="studio-btn" to={runUrl(run) + '&finding=' + encodeURIComponent(f.finding_id)}>Разобрать</Link></div>
-    </div></section>
+function TeamCredits() {
+  const wordmark = useRef<HTMLHeadingElement>(null)
+  const [inView, setInView] = useState(false)
+  const [paused, setPaused] = useState(false)
+
+  useEffect(() => {
+    if (window.location.hash === '#team') {
+      document.getElementById('team')?.scrollIntoView()
+    }
+    if (!wordmark.current || !('IntersectionObserver' in window)) return
+    let intersects = false
+    const updateVisibility = () => setInView(intersects && !document.hidden)
+    const observer = new IntersectionObserver(([entry]) => {
+      intersects = entry.isIntersecting
+      updateVisibility()
+    })
+    observer.observe(wordmark.current)
+    document.addEventListener('visibilitychange', updateVisibility)
+    return () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', updateVisibility)
+    }
+  }, [])
+
+  return <section className="studio-container studio-team" id="team" aria-labelledby="team-name">
+    <div className="studio-team-panel" data-in-view={inView} data-paused={paused}>
+      <div className="studio-team-brand">
+        <h2 className="studio-team-name" id="team-name" ref={wordmark} aria-label="Команда CLODEX" data-wordmark="CLODEX">
+          <span>CLO</span><span>DEX</span>
+        </h2>
+      </div>
+      <div className="studio-team-credits">
+        <h3>Создатели проекта</h3>
+        <ul role="list">{creators.map(name => <li key={name}>{name}</li>)}</ul>
+      </div>
+      <button className="studio-team-motion" type="button" onClick={() => setPaused(value => !value)}
+        aria-label={paused ? 'Возобновить анимацию' : 'Приостановить анимацию'}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d={paused ? 'M9 5l11 7-11 7z' : 'M9 6v12m6-12v12'} />
+        </svg>
+      </button>
+    </div>
+  </section>
 }
 
 export function HomePage() {
@@ -85,5 +107,5 @@ export function HomePage() {
         {last && <Link className="studio-btn" to={runUrl(last)}>Последняя проверка</Link>}
       </div>
     </div><img className="studio-hero-img" src={heroImage} alt="" width="540" height="540" /></div>
-  </section>{last && <RecentComparison key={last.run_id} run={last} />}</div>
+  </section><TeamCredits /></div>
 }

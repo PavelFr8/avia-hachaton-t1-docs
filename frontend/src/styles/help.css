@@ -1,11 +1,38 @@
 /* Помощь: вопросы и ответы. Только токены из tokens.css. */
-.help { max-width: 980px; display: grid; gap: calc(var(--space) * 3); }
-.help-intro { display: grid; justify-items: start; gap: 12px; }
-.help-intro p { color: var(--muted); }
+.help { max-width: 900px; display: grid; align-content: start; gap: calc(var(--space) * 3); }
+.help-intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .help-status { color: var(--muted); font-size: 14px; }
 .help-error { padding: 10px 14px; border-radius: var(--radius-sm); background: var(--amber-bg); color: var(--ink); font-size: 14px; }
-.help-topics { display: grid; gap: 12px; }
-.help-topics details { padding: 16px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
-.help-topics summary { font-weight: 500; cursor: pointer; }
-.help-topics p { margin-top: 12px; max-width: 70ch; line-height: 1.5; white-space: pre-line; }
+.help-topics { display: grid; gap: 8px; }
+.help-group { border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); }
+.help-group[open] { border-color: var(--cyan-dark); }
+.help-topics summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  list-style: none;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.help-topics summary::-webkit-details-marker { display: none; }
+.help-topics summary:focus-visible { outline: 2px solid var(--cyan-dark); outline-offset: -3px; }
+.help-group > summary {
+  min-height: 58px;
+  padding: 12px clamp(14px, 2.4vw, 22px);
+  border-radius: inherit;
+  font-size: clamp(16px, 1.6vw, 20px);
+  font-weight: 600;
+}
+.help-group > summary:hover, .help-group[open] > summary { background: var(--ice); }
+.help-group[open] > summary { border-end-start-radius: 0; border-end-end-radius: 0; }
+.help-chevron { flex: 0 0 auto; width: 20px; height: 20px; color: var(--cyan-dark); }
+.help-topics details[open] > summary .help-chevron { transform: rotate(180deg); }
+.help-questions { padding-inline: clamp(14px, 2.4vw, 22px); }
+.help-question { border-top: 1px solid var(--line); }
+.help-question > summary { padding-block: 10px; font-size: 15px; font-weight: 500; }
+.help-question > summary:hover, .help-question[open] > summary { color: var(--cyan-dark); }
+.help-question .help-chevron { width: 16px; height: 16px; }
+.help-question p { max-width: 65ch; margin: 0 0 16px; color: var(--muted); line-height: 1.55; white-space: pre-line; }
 .help-link { justify-self: start; color: var(--cyan-dark); }
