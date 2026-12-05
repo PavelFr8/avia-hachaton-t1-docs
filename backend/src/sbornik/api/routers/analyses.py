@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse, Response
 
 from sbornik.adapters.exporters.docx_export import export_docx
 from sbornik.adapters.exporters.html_export import export_html
-from sbornik.adapters.exporters.json_export import export_json
+from sbornik.adapters.exporters.json_export import export_json, export_judge
 from sbornik.adapters.exporters.report import build_report
 from sbornik.api.container import Container
 from sbornik.api.deps import get_container
@@ -138,27 +138,29 @@ def list_decisions(
 @router.get("/analyses/{run_id}/export")
 def export_analysis(
     run_id: str,
-    format: Literal["json", "html", "docx"] = "json",
+    format: Literal["json", "full", "html", "docx"] = "full",
     container: Container = Depends(get_container),
 ) -> Response:
     run = _run_or_404(container, run_id)
     repository = container.repository
-    documents = [
-        document
-        for document in repository.list_documents()
-        if document.doc_id in run.doc_ids
-    ]
+    documents, claims = repository.get_run_sources(run_id)
     findings = repository.list_findings(run_id, FindingFilters())
     generated_at = container.clock.now()
+    extension = "json" if format == "full" else format
     disposition = {
         "Content-Disposition": (
-            f'attachment; filename="sbornik_{run_id}.{format}"'
+            f'attachment; filename="sbornik_{run_id}.{extension}"'
         )
     }
     if format == "json":
+        return JSONResponse(
+            export_judge(documents, claims, findings), headers=disposition
+        )
+    if format == "full":
         report = export_json(
             run,
             documents,
+            claims,
             findings,
             repository.list_decisions(run_id),
             generated_at,

@@ -5,7 +5,6 @@ from __future__ import annotations
 from bisect import bisect_right
 from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import date, datetime
 from pathlib import Path
 import re
 from typing import Any, TYPE_CHECKING
@@ -13,20 +12,66 @@ from typing import Any, TYPE_CHECKING
 from razdel import sentenize
 import yaml
 
+from sbornik.domain.extraction.aircraft_serials import serial_scope_records
+from sbornik.domain.extraction.authority import authority_statements
 from sbornik.domain.extraction.context import (
     ContextLexicon,
     load_context_lexicon,
     recognize_context,
+)
+from sbornik.domain.extraction.dates import source_date
+from sbornik.domain.extraction.directives import (
+    directive_identity,
+    directive_requirement,
+    issue_condition,
+    revoked_directive,
+    scheduled_date,
+)
+from sbornik.domain.extraction.edition_dates import (
+    edition_declaration,
+    PINNED_EDITION,
+)
+from sbornik.domain.extraction.flight_schedules import (
+    merge_schedules,
+    schedule_records,
+)
+from sbornik.domain.extraction.infinitives import (
+    operative_infinitive,
+    operative_sections,
+)
+from sbornik.domain.extraction.measurements import (
+    accepted_rows,
+    difference_limit,
 )
 from sbornik.domain.extraction.modality import (
     compile_modality_rules,
     find_modality,
     ModalityRules,
 )
+from sbornik.domain.extraction.nominal_obligations import event_evidence
 from sbornik.domain.extraction.numeric import (
     compile_numeric_rules,
     find_quantities,
     NumericRules,
+)
+from sbornik.domain.extraction.observations import observed_property
+from sbornik.domain.extraction.passenger_services import (
+    merge_passenger_services,
+)
+from sbornik.domain.extraction.passenger_terms import passenger_term_fields
+from sbornik.domain.extraction.printed_edition import printed_edition_claim
+from sbornik.domain.extraction.procedures import (
+    identify_check,
+    term_definition,
+)
+from sbornik.domain.extraction.storage_directions import (
+    equal_authority_statements,
+    storage_directions,
+)
+from sbornik.domain.extraction.surnames import surname_errors, SURNAME_METHOD
+from sbornik.domain.extraction.worksheets import (
+    worksheet_quantities,
+    worksheet_surnames,
 )
 
 if TYPE_CHECKING:
@@ -49,9 +94,9 @@ def load_lexicons(path: Path) -> Lexicons:
         return yaml.safe_load((path / name).read_text(encoding="utf-8"))
 
     patterns = read("claims.yaml")
-    patterns["body_supersedes"] = read("txt_reader.yaml")["patterns"][
-        "body_supersedes"
-    ]
+    reader = read("txt_reader.yaml")["patterns"]
+    for key in ("body_supersedes", "revoke_directive", "directive_revoked"):
+        patterns[key] = reader[key]
     return Lexicons(
         context=load_context_lexicon(path / "context.yaml"),
         numeric=compile_numeric_rules(read("units.yaml")),
@@ -74,14 +119,6 @@ def _references(text: str, pattern: re.Pattern[str]) -> list[dict[str, Any]]:
     ]
 
 
-def _source_date(raw: str) -> date | None:
-    fmt = "%d.%m.%Y" if "." in raw else "%Y-%m-%d"
-    try:
-        return datetime.strptime(raw, fmt).date()
-    except ValueError:
-        return None
-
-
 def _replacement_fields(text, lexicons, *, header):
     pattern = "header_supersedes" if header else "body_supersedes"
     replacement = lexicons.patterns[pattern].match(text)
@@ -93,7 +130,7 @@ def _replacement_fields(text, lexicons, *, header):
     if reference:
         entry = dict(reference.groupdict(), raw=reference[0])
         if entry["date"]:
-            entry["date"] = _source_date(entry["date"])
+            entry["date"] = source_date(entry["date"])
         references = [entry]
     return [
         {
@@ -105,30 +142,150 @@ def _replacement_fields(text, lexicons, *, header):
     ]
 
 
+def _edition_order(text, patterns):
+    effective = patterns["edition_effective"].match(text)
+    if effective:
+        raw = effective["leading_date"] or effective["trailing_date"]
+        if not raw:
+            return []
+        fields = {
+            "attribute": "дата введения редакции",
+            "references": [
+                {
+                    "designation": effective["designation"],
+                    "edition": effective["edition"],
+                    "raw": effective[0],
+                }
+            ],
+            "extraction_method": "rule:edition_effective",
+        }
+    else:
+        exception = patterns["edition_exception"].match(text)
+        if not exception:
+            return []
+        raw = exception["date"]
+        fields = {
+            "attribute": "срок сохранения отдельных положений",
+            "scope": {"exception": exception["scope"], "raw": [exception[0]]},
+            "extraction_method": "rule:edition_exception",
+        }
+    value = source_date(raw)
+    if value is None:
+        return []
+    return [
+        dict(
+            fields,
+            kind="metadata",
+            dimension="date",
+            value={"kind": "date", "date_value": value, "raw": raw},
+        )
+    ]
+
+
 def _requirement_fields(
-    text: str, parents: tuple[str, ...], lexicons: Lexicons
+    text: str,
+    parents: tuple[str, ...],
+    lexicons: Lexicons,
+    cell_values=(),
+    previous="",
 ) -> list[dict[str, Any]]:
     patterns = lexicons.patterns
+    designation = patterns["assigned_designation"].fullmatch(text)
+    if designation:
+        return [
+            {
+                "kind": "requirement",
+                "entity": designation["entity"],
+                "entity_key": designation["entity"].casefold(),
+                "attribute": "обозначение",
+                "attribute_key": "обозначение",
+                "value": {
+                    "kind": "text",
+                    "raw": designation["code"],
+                    "text": designation["code"],
+                },
+                "extraction_method": "rule:assigned_designation",
+            }
+        ]
+    order = edition_declaration(text) or _edition_order(text, patterns)
+    if order:
+        return order
+    revoked = revoked_directive(text, patterns)
+    if revoked:
+        ref = dict(revoked.groupdict(), raw=revoked[0])
+        if ref["date"]:
+            ref["date"] = source_date(ref["date"])
+            if ref["date"] is None:
+                return []
+        value = {"kind": "text", "raw": text, "text": ref["designation"]}
+        start_date = scheduled_date(text)
+        if start_date:
+            activation = source_date(start_date)
+            if activation is None:
+                return []
+            value = {
+                "kind": "date",
+                "date_value": activation,
+                "raw": start_date,
+            }
+        condition = issue_condition(text)
+        return [
+            {
+                "kind": "metadata",
+                "attribute": (
+                    "прекращение действия директивы" if condition else None
+                ),
+                "scope": {"raw": [condition]} if condition else {},
+                "references": [ref],
+                "value": value,
+                "extraction_method": "rule:revoke_directive",
+            }
+        ]
+    reference_requirement = directive_requirement(text)
+    if reference_requirement:
+        return reference_requirement
     replacement = _replacement_fields(text, lexicons, header=False)
     if replacement:
         return replacement
-    if any(patterns["definition_section"].search(item) for item in parents):
-        definition = patterns["definition_dash"].fullmatch(text.strip())
-        if definition:
-            return [
-                {
-                    "kind": "definition",
-                    "term": definition["term"].casefold(),
-                    "value": {
-                        "kind": "text",
-                        "text": definition["value"],
-                        "raw": definition[0],
-                    },
-                    "extraction_method": "rule:definition_dash",
-                }
-            ]
+    in_glossary = any(
+        patterns["definition_section"].search(item) for item in parents
+    )
+    definition = term_definition(text, patterns, in_glossary)
+    if definition and (
+        in_glossary or not find_quantities(text, rules=lexicons.numeric)
+    ):
+        term, value = definition
+        return [
+            {
+                "kind": "definition",
+                "term": term,
+                "value": {"kind": "text", "text": value, "raw": text},
+                "extraction_method": (
+                    "rule:definition_dash"
+                    if in_glossary
+                    else "rule:definition"
+                ),
+            }
+        ]
 
     context = recognize_context(text, parents, lexicon=lexicons.context)
+    clause_refs = list(patterns["clause_edition_reference"].finditer(text))
+    references = [
+        {"designation": m["designation"], "edition": m["edition"], "raw": m[0]}
+        for m in clause_refs
+    ]
+    for match in PINNED_EDITION.finditer(text):
+        references.append(
+            dict(
+                designation=match["designation"],
+                edition=match["edition"],
+                raw=match["raw"],
+            )
+        )
+        clause_refs.append(match)
+    for match in patterns["reference_edition"].finditer(text):
+        if not any(a.start() <= match.start() < a.end() for a in clause_refs):
+            references.append(dict(match.groupdict(), raw=match[0]))
     base = {
         "entity": context.entity,
         "entity_key": context.entity_key,
@@ -136,12 +293,12 @@ def _requirement_fields(
         "attribute_key": context.attribute_key,
         "action": context.action,
         "scope": context.scope,
-        "references": _references(text, patterns["reference_edition"]),
+        "references": references,
     }
     deadline = patterns["deadline"].search(text)
     if deadline:
         raw = deadline["date"]
-        value = _source_date(raw)
+        value = source_date(raw)
         if value is None:
             return []
         return [
@@ -156,12 +313,17 @@ def _requirement_fields(
     quantities = find_quantities(
         text, rules=lexicons.numeric, excluded=context.excluded_spans
     )
-    if not quantities and context.attribute_key in {"число", "количество"}:
+    quantities.extend(cell_values)
+    count_attribute, _, noun = (context.attribute_key or "").partition(" ")
+    if not quantities and count_attribute in {"число", "количество"}:
         count = re.search(
             r"\bсоставля(?:ет|ть)\s+(?:ровно\s+)?(\d+)\s*[.]?$", text
         )
         if count:
             value = int(count[1])
+            unit = lexicons.numeric.units.get(noun)
+            if unit is not None and unit.dimension != "count":
+                unit = None
             return [
                 dict(
                     base,
@@ -173,7 +335,8 @@ def _requirement_fields(
                         "high": value,
                         "base_low": value,
                         "base_high": value,
-                        "base_unit": "count",
+                        "base_unit": unit.base_unit if unit else "count",
+                        "unit": unit.symbol if unit else None,
                         "raw": count[1],
                     },
                     extraction_method="rule:explicit_count",
@@ -187,6 +350,11 @@ def _requirement_fields(
                 dimension=item.dimension,
                 value=item.constraint_fields(),
                 extraction_method=f"rule:{item.rule_id}",
+            )
+            | (
+                observed_property(text, previous, item)
+                if len(quantities) == 1
+                else {}
             )
             for item in quantities
         ]
@@ -226,6 +394,7 @@ def _requirement_fields(
 
     modality = find_modality(text, rules=lexicons.modality)
     if modality:
+        identify_check(text, base)
         return [
             dict(
                 base,
@@ -252,16 +421,49 @@ def _requirement_fields(
     return []
 
 
+# Razdel treats a unit abbreviation as internal punctuation even before the
+# next sentence. Mark only the segmentation view and keep source offsets.
+_UNIT_SENTENCE_END = re.compile(
+    r"(\d\s*(?:л\.\s*ч|мес|сут|мин|сек|ч))\.(?=\s+[А-ЯЁ][а-яё]{2,}\b)"
+)
+
+
+# Handbooks often put another tool's specification in square brackets. Keep
+# bibliographic brackets in the surrounding quotation.
+_NESTED_LIMIT = re.compile(
+    r"\[(?=[^\[\]]{1,140}?\b(?:не (?:более|менее|выше|ниже)|"
+    r"at (?:most|least))\s+\d)([^\[\]]+)(?:\]|$)",
+    re.I,
+)
+
+
+def _property_parts(text):
+    start = 0
+    for match in _NESTED_LIMIT.finditer(text):
+        yield start, text[start : match.start()]
+        yield match.start(1), match[1]
+        start = match.end()
+    yield start, text[start:]
+
+
 def _pieces(text: str, offset: int) -> Iterator[tuple[int, int, str]]:
-    for sentence in sentenize(text):
+    view = _UNIT_SENTENCE_END.sub(r"\1!", text)
+    for sentence in sentenize(view):
         # Semicolons commonly separate independently measured properties.
-        for part in re.finditer(r"[^;]+", sentence.text):
-            raw = part[0]
-            value = raw.strip()
-            if value:
-                left = offset + sentence.start + part.start()
-                left += len(raw) - len(raw.lstrip())
-                yield left, left + len(value), value
+        original = text[sentence.start : sentence.stop]
+        for part in re.finditer(r"[^;]+", original):
+            for pos, raw in _property_parts(part[0]):
+                value = raw.strip()
+                if value:
+                    left = offset + sentence.start + part.start() + pos
+                    left += len(raw) - len(raw.lstrip())
+                    yield left, left + len(value), value
+
+
+def _claim_id(document_number, index):
+    # Pair document and local indices without global state.
+    diagonal = document_number - 1 + index
+    return f"CLM-{diagonal * (diagonal + 1) // 2 + document_number:04d}"
 
 
 def extract_claim_payloads(
@@ -269,6 +471,7 @@ def extract_claim_payloads(
 ) -> list[dict[str, Any]]:
     """Return claim fields with exact source slices, before validation."""
     source = parsed["source_text"]
+    operative = operative_sections(source)
     doc_id = parsed["document"]["doc_id"]
     document_number = int(doc_id.removeprefix("DOC-"))
     clauses = parsed["clauses"]
@@ -283,8 +486,9 @@ def extract_claim_payloads(
             clause["title"]
             or source[clause["start"] : clause["end"]].split("\n", 1)[0]
         )
-        previous[clause["clause_id"]] = (title, chain)
+        previous[clause["clause_id"]] = ((title, clause), chain)
     starts = [clause["start"] for clause in clauses]
+    block_starts = [block["start"] for block in parsed["blocks"]]
     document_context = [
         source[block["start"] : block["end"]]
         for block in parsed["blocks"]
@@ -294,6 +498,11 @@ def extract_claim_payloads(
         )
     ]
     claims: list[dict[str, Any]] = []
+    worksheet_values = {}
+    name_columns = {}
+    if parsed["document"]["format"] == "xlsx":
+        worksheet_values = worksheet_quantities(parsed, lexicons.numeric)
+        name_columns = worksheet_surnames(parsed)
 
     for block in parsed["blocks"]:
         start, end = block["start"], block["end"]
@@ -303,44 +512,123 @@ def extract_claim_payloads(
         clause = clauses[index] if index >= 0 else None
         if clause is not None and start >= clause["end"]:
             clause = None
-        parents = list(ancestors[index]) if clause else []
+        lineage = ancestors[index] if clause else ()
+        parents = [title for title, _ in lineage]
         if clause and clause["title"] and start > clause["start"]:
             parents.insert(0, clause["title"])
         context = tuple(parents + document_context)
         if is_header:
-            pieces = [
-                (start, end, _replacement_fields(text, lexicons, header=True))
-            ]
+            fields = _replacement_fields(text, lexicons, header=True)
+            fields.extend(directive_identity(text, parsed["document"]))
+            pieces = [(start, end, fields)]
         else:
-            pieces = [
-                (left, right, _requirement_fields(fragment, context, lexicons))
-                for left, right, fragment in _pieces(text, start)
-            ]
+            cell_values = worksheet_values.get(block["line"], ())
+            if cell_values:
+                fields = _requirement_fields(
+                    text, context, lexicons, cell_values
+                )
+                pieces = [(start, end, fields)]
+            else:
+                pieces = []
+                previous = ""
+                for left, right, fragment in _pieces(text, start):
+                    fields = passenger_term_fields(
+                        source,
+                        left,
+                        right,
+                        clause["start"] if clause else start,
+                        lexicons.numeric,
+                    ) or _requirement_fields(
+                        fragment, context, lexicons, previous=previous
+                    )
+                    if not fields and clause and operative:
+                        fields = operative_infinitive(
+                            fragment, left, operative
+                        )
+                    pieces.append((left, right, fields))
+                    previous = fragment
+            pieces = merge_schedules(
+                source,
+                pieces,
+                schedule_records(source, start, end, context, lexicons),
+            )
+            pieces = merge_passenger_services(
+                source, pieces, start, end, lexicons
+            )
+            pieces.extend(accepted_rows(source, start, end, lexicons.numeric))
+            pieces.extend(equal_authority_statements(source, start, end))
+            pieces.extend(serial_scope_records(source, start, end))
+            pieces.extend(
+                storage_directions(
+                    source, start, end, clause["start"] if clause else start
+                )
+            )
+        pieces.extend(authority_statements(text, start))
+        errors = dict(surname_errors(text))
+        errors.update(name_columns.get(block["line"], ()))
+        for (left, right), correction in sorted(errors.items()):
+            pieces.append(
+                (
+                    start + left,
+                    start + right,
+                    [
+                        {
+                            "kind": "metadata",
+                            "attribute": "регистр фамилии",
+                            "value": {
+                                "kind": "text",
+                                "raw": text[left:right],
+                                "text": correction,
+                            },
+                            "extraction_method": SURNAME_METHOD,
+                        }
+                    ],
+                )
+            )
         for left, right, fields_list in pieces:
+            anchor = block
+            if left < start:
+                anchor = parsed["blocks"][bisect_right(block_starts, left) - 1]
+            if not is_header:
+                limit = difference_limit(source[left:right], lexicons.numeric)
+                if limit is not None:
+                    fields_list.append(limit)
             for fields in fields_list:
-                # Pair the document and local indices without global state.
-                diagonal = document_number - 1 + len(claims)
-                claim_number = diagonal * (diagonal + 1) // 2 + document_number
+                position = fields.pop("table_position", None)
+                if fields.get("modality") and not fields.get("entity_key"):
+                    evidence = event_evidence(parsed, lineage, block_starts)
+                    if evidence:
+                        fields.setdefault("scope", {})["evidence"] = evidence
                 claims.append(
                     dict(
                         fields,
-                        claim_id=f"CLM-{claim_number:04d}",
+                        claim_id=_claim_id(document_number, len(claims)),
                         doc_id=doc_id,
                         span={
                             "doc_id": doc_id,
                             "clause": (
                                 "header"
                                 if is_header
-                                else (clause["clause_id"] if clause else None)
+                                else (
+                                    clause["clause_id"] if clause else position
+                                )
                             ),
                             "clause_label": (
                                 "шапка документа"
                                 if is_header
-                                else (clause["label"] if clause else "")
+                                else (
+                                    clause["label"]
+                                    if clause
+                                    else (
+                                        f"позиция {position}"
+                                        if position
+                                        else ""
+                                    )
+                                )
                             ),
-                            "page": block.get("page"),
-                            "line": block["line"]
-                            + source.count("\n", start, left),
+                            "page": anchor.get("page"),
+                            "line": anchor["line"]
+                            + source.count("\n", anchor["start"], left),
                             "start": left,
                             "end": right,
                             "quote": source[left:right],
@@ -348,6 +636,11 @@ def extract_claim_payloads(
                         extraction_confidence=0.85,
                     )
                 )
+    edition = printed_edition_claim(parsed)
+    if edition:
+        claims.append(
+            dict(edition, claim_id=_claim_id(document_number, len(claims)))
+        )
     return claims
 
 

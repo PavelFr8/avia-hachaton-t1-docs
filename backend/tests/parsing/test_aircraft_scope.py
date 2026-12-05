@@ -54,3 +54,61 @@ def test_aircraft_qualifier_in_context(container, text, aircraft):
         text, lexicon=container.analysis.lexicons.context
     )
     assert context.scope.get("aircraft", []) == aircraft
+
+
+@pytest.mark.parametrize(
+    ("header", "field", "expected"),
+    [
+        (
+            "Применимость - двигатели типа ПС-90 А, ПС-90 А-76",
+            "engine",
+            ["ПС-90А", "ПС-90А-76"],
+        ),
+        (
+            "Применимость – вертолеты типа АНСАТ, АНСАТ-К "
+            "(модель АНСАТ-К) и их модификации",
+            "aircraft",
+            ["АНСАТ", "АНСАТ-К"],
+        ),
+        (
+            "Применимость - самолеты RRJ-95",
+            "aircraft",
+            ["RRJ-95"],
+        ),
+        (
+            "Применимость: самолёты МС-21-300 и МС-21-310. См. РЭ-14.",
+            "aircraft",
+            ["МС-21-300", "МС-21-310"],
+        ),
+    ],
+)
+def test_inherits_all_models_listed_in_applicability_header(
+    container, header, field, expected
+):
+    context = recognize_context(
+        "Контроль выполнять каждые 12 месяцев.",
+        (header,),
+        lexicon=container.analysis.lexicons.context,
+    )
+    assert context.scope[field] == expected
+
+
+def test_applicability_list_in_a_parent_clause(container):
+    context = recognize_context(
+        "Контролировать через каждые 25 л.ч.",
+        (
+            "Организациям вертолетов типа АНСАТ, АНСАТ-К выполнять осмотр.",
+            "Применимость – вертолеты типа АНСАТ, АНСАТ-К (модель АНСАТ-К)",
+        ),
+        lexicon=container.analysis.lexicons.context,
+    )
+    assert context.scope["aircraft"] == ["АНСАТ", "АНСАТ-К"]
+
+
+def test_model_in_parentheses_restricts_generic_type(container):
+    context = recognize_context(
+        "Выполнить проверку.",
+        ("Применимость – вертолеты типа АНСАТ (модель АНСАТ-СК)",),
+        lexicon=container.analysis.lexicons.context,
+    )
+    assert context.scope["aircraft"] == ["АНСАТ-СК"]

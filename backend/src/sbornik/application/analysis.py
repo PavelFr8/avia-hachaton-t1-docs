@@ -10,6 +10,7 @@ from sbornik.application.config import RulesConfig
 from sbornik.domain.analysis import analyze, explain
 from sbornik.domain.enums import LlmMode, RunStatus, Stage
 from sbornik.domain.extraction import extract_claims, Lexicons
+from sbornik.domain.extraction.edition_dates import apply_edition_dates
 from sbornik.domain.models import (
     AnalysisRequest,
     AnalysisRun,
@@ -105,7 +106,9 @@ class AnalysisService:
             lambda: self._extract(parsed_documents, gateway),
             items_in=len(parsed_documents),
         )
-        documents = [p.document for p in parsed_documents]
+        documents = apply_edition_dates(
+            [p.document for p in parsed_documents], claims, run.analysis_date
+        )
         settings = AnalysisSettings(
             run_id=run.run_id,
             analysis_date=run.analysis_date,
@@ -133,7 +136,7 @@ class AnalysisService:
             lambda: explain(findings, documents, gateway),
             items_in=len(findings),
         )
-        self.repository.save_findings(run.run_id, findings)
+        self.repository.save_results(run.run_id, documents, claims, findings)
         return run.model_copy(
             update={
                 "status": RunStatus.DONE,

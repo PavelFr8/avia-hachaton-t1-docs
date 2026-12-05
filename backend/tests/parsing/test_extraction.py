@@ -95,3 +95,48 @@ def test_inherits_applicability_from_header(tmp_path, lexicons):
     claim = claims_for(document, "DOC-003", lexicons)["4.2"]
     assert claim["scope"]["aircraft"] == ["RRJ-95B"]
     assert claim["scope"]["raw"] == ["Применимость: RRJ-95B"]
+
+
+def test_inflected_quantities_keep_subject_in_procedural_prose(
+    tmp_path, lexicons
+):
+    sections = {
+        "3.1": "Номинальная длина стержня ЖН-89 составляет 27,5 мм.",
+        "3.2": (
+            "Для стержня ЖН-89 по чертежу РВ-38 записать в графе "
+            "номинальной длины 3,25 см."
+        ),
+        "3.3": (
+            "У самописца ФЧ-53 цену деления канала расхода "
+            "принимают равной 0,14 кПа."
+        ),
+        "3.4": (
+            "В лист канала расхода самописца ФЧ-53 внести "
+            "цену деления 15 Па."
+        ),
+        "3.5": (
+            "В лист канала напора самописца ФЧ-53 внести "
+            "цену деления 15 Па."
+        ),
+    }
+    path = tmp_path / "новый маршрут.txt"
+    path.write_text(
+        "\n".join(f"{key}. {text}" for key, text in sections.items()),
+        encoding="utf-8",
+    )
+    claims = claims_for(path, "DOC-042", lexicons)
+    assert set(claims) == set(sections)
+    for clause, value in (("3.1", 27.5), ("3.2", 32.5)):
+        assert claims[clause]["value"]["base_low"] == value
+        assert claims[clause]["entity_key"] == "стержень жн-89"
+        assert claims[clause]["attribute_key"] == "номинальная длина"
+    a, b, other = (claims[label] for label in ("3.3", "3.4", "3.5"))
+    assert a["entity_key"] == b["entity_key"] == other["entity_key"]
+    assert (
+        a["attribute_key"]
+        == b["attribute_key"]
+        == "цена деления канала расхода"
+    )
+    assert a["attribute_key"] != other["attribute_key"]
+    assert a["value"]["base_high"] == 140
+    assert b["value"]["base_high"] == 15

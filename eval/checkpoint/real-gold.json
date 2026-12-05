@@ -1,0 +1,45 @@
+{
+  "V01": {
+    "passed": true,
+    "findings": [
+      "FND-0001"
+    ]
+  },
+  "V02": {
+    "passed": true,
+    "findings": [
+      "FND-0002"
+    ]
+  },
+  "E01": {
+    "passed": true,
+    "findings": [
+      "FND-0004"
+    ]
+  },
+  "E02": {
+    "passed": true,
+    "findings": [
+      "FND-0003"
+    ]
+  },
+  "D01": {
+    "passed": true
+  },
+  "D02": {
+    "passed": true
+  },
+  "N01": {
+    "passed": true,
+    "false_alerts": [],
+    "interval_confirmed_on_both_pages": true
+  },
+  "N02": {
+    "passed": true,
+    "false_alerts": []
+  },
+  "N03": {
+    "passed": true,
+    "false_alerts": []
+  }
+}

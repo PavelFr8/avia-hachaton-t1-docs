@@ -1,0 +1,76 @@
+{
+  "gold_sha256": "8631616ab43ff1f1a2deb24505f4b1c241a8d61e00f5ea7a0b9828bb66e5d0d4",
+  "backend_sha256": "4ba68f2a99ceb8887dde8206711c683900253186e824cc1d011ccd7235ad1839",
+  "analysis_date": "2026-12-05",
+  "llm_mode": "off",
+  "tesseract_version": "tesseract 5.5.5",
+  "source_ids": {
+    "MT": "DOC-001",
+    "SL": "DOC-002",
+    "KA": "DOC-003",
+    "S1": "DOC-004",
+    "S3": "DOC-005",
+    "K4": "DOC-006",
+    "MAK": "DOC-007"
+  },
+  "documents": {
+    "MT": {
+      "file": "01-mintrans-341.pdf",
+      "url": "https://minjust.consultant.ru/files/57498",
+      "sha256": "45ecf374c06918204d58f47a73f1c21f7b3a1aa9afa18561ed466524b8c30c00",
+      "bytes": 1312561,
+      "claims": 71
+    },
+    "SL": {
+      "file": "02-sila-passengers.pdf",
+      "url": "https://silaavia.ru/upload/iblock/0b5/3bkl1wwbjxa040ryk0zyjaejyfy2q3y3/STP-01_09_26-Pravila-vozdushnykh-perevozok-ot-21.01.2026.pdf",
+      "sha256": "5089816f492bf068731f0b55830dc9958a5b41fa7dff967d4505446259ddcb51",
+      "bytes": 1096540,
+      "claims": 408
+    },
+    "KA": {
+      "file": "03-krasavia-passengers.pdf",
+      "url": "https://www.krasavia.ru/storage/app/media/pravila-vozdushnyh-perevozok-passajirov-bagaja-gruzov-norm.pdf",
+      "sha256": "9f99a66c95bf93d1c02b489d4c540da2b99f2ad78180d1e9f74b63ca1a57d6a1",
+      "bytes": 1301753,
+      "claims": 599
+    },
+    "S1": {
+      "file": "01-severstal-2024.pdf",
+      "url": "https://severstal-avia.ru/upload/severstal/%D0%9F%D1%80%D0%B0%D0%B2%D0%B8%D0%BB%D0%B0%20%D0%BF%D0%B5%D1%80%D0%B5%D0%B2%D0%BE%D0%B7%D0%BA%D0%B8%20%D0%A1%D0%B5%D0%B2%D0%B5%D1%80%D1%81%D1%82%D0%B0%D0%BB%D1%8C%20%D0%90%D0%B2%D0%B8%D0%B0%20(%D1%80%D0%B5%D0%B4.%20%D0%BE%D1%82%204.10.24).pdf",
+      "sha256": "d1bf9a8981b6c8d3fc62cd76a2964d0f56fe4212d8e481ae2d810d969abe4479",
+      "bytes": 862146,
+      "claims": 269
+    },
+    "S3": {
+      "file": "02-severstal-2026.pdf",
+      "url": "https://severstal-avia.ru/upload/severstal/%D1%80%D1%83%D0%BA%D0%BE%D0%B2%D0%BE%D0%B4%D1%81%D1%82%D0%B2%D0%BE_%D0%BF%D0%BE_%D0%BE%D1%80%D0%B3_%D0%B8_%D0%BF%D0%B5%D1%80%D0%B5%D0%B2%D0%BE%D0%B7%D0%BE%D0%BA_%D0%BF%D0%B0%D1%81%D1%81%D0%B0%D0%B6%D0%B8%D1%80%D0%BE%D0%B2_%D0%B1%D0%B0%D0%B3%D0%B0%D0%B6%D0%B0_%D0%B8_%D0%B3%D1%80%D1%83%D0%B7%D0%B0_%D0%BE%D1%82_08.04.2026.pdf",
+      "sha256": "3d94b739415c489d0dd7da56f3c9bc12cdb949460358f25a691ff9a8703959f0",
+      "bytes": 15199711,
+      "claims": 318
+    },
+    "K4": {
+      "file": "03-krasavia-june-2026.pdf",
+      "url": "https://www.krasavia.ru/storage/app/media/docs/pravila-vozdushnyh-perevozok-passajirov-bagaja-gruzov-050626.pdf",
+      "sha256": "629b7aad05e0abbcd6645537bb79c02b8ebe4b10d44383d40a202df3c69ec6ad",
+      "bytes": 1123466,
+      "claims": 610
+    },
+    "MAK": {
+      "file": "2021-00-01.pdf",
+      "url": "https://armak-iac.org/upload/iblock/792/%D0%94%D0%9B%D0%93%202021-00-01.pdf",
+      "sha256": "b04f85641fd1e90710cea8eac05dad6749f2eae54f7571d61e181001bb1b7725",
+      "bytes": 2706334,
+      "claims": 4
+    }
+  },
+  "totals": {
+    "documents": 7,
+    "claims": 2279,
+    "verdicts": {},
+    "line_errors": [],
+    "warnings": 83,
+    "verified_spans": 2279,
+    "judge_rows": 0
+  }
+}

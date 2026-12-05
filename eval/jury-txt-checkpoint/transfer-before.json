@@ -1,0 +1,779 @@
+{
+  "summary": {
+    "manifest_sha256": "83a2d51f633c91e9c8122f3484318ee0e7d7c6c17cdd4eb496cdbb6f2aa02e17",
+    "backend_sha256": "25696befd2ead6c24d9f31aa2d9878809027ce270286c95c6ba8cfb13c09c50d",
+    "analysis_date": "2026-12-05",
+    "llm_mode": "off",
+    "documents": {
+      "J01": {
+        "file": "НРЯ_передача_места.txt",
+        "doc_id": "DOC-001",
+        "sha256": "52b8bc9018d163f9d27281921a2b26f875d7733c9b009f5cceeb9ae6b95d4744",
+        "clauses": 5,
+        "claims": 1
+      },
+      "J02": {
+        "file": "ВРЯ_работа_смотрителя.txt",
+        "doc_id": "DOC-002",
+        "sha256": "120cae3d48afebddfcbb83b68aaa7f2abc2942e1d0d576852d9b0a938e12041d",
+        "clauses": 10,
+        "claims": 1
+      },
+      "J03": {
+        "file": "ЯРТ_карточки_03.txt",
+        "doc_id": "DOC-003",
+        "sha256": "ebe4ee93f795f8f9cf6d1bd865d43529f048713928d5be52121e4786b64d2db7",
+        "clauses": 5,
+        "claims": 0
+      },
+      "J04": {
+        "file": "ЯРТ_карточки_04.txt",
+        "doc_id": "DOC-004",
+        "sha256": "8d1f92f4f294ed758103784fcb4620c628bb9814a0bb189a87e825f141e8f9f0",
+        "clauses": 6,
+        "claims": 1
+      },
+      "J05": {
+        "file": "ЯРТ_карточки_05.txt",
+        "doc_id": "DOC-005",
+        "sha256": "c2e3ce83abfded248b7eb8edbe2b6c4e1001e94bfb1c5e0e6e706f917af0056c",
+        "clauses": 6,
+        "claims": 1
+      }
+    },
+    "totals": {
+      "documents": 5,
+      "claims": 4,
+      "verdicts": {},
+      "line_errors": [],
+      "warnings": 0,
+      "verified_spans": 4,
+      "judge_rows": 0
+    },
+    "clause_errors": [],
+    "findings": []
+  },
+  "source_ids": {
+    "J01": "DOC-001",
+    "J02": "DOC-002",
+    "J03": "DOC-003",
+    "J04": "DOC-004",
+    "J05": "DOC-005"
+  },
+  "run": {
+    "run_id": "RUN-0001",
+    "status": "done",
+    "created_at": "2026-12-05T17:11:29.351772+03:00",
+    "finished_at": "2026-12-05T17:11:29.365450+03:00",
+    "analysis_date": "2026-12-05",
+    "llm_mode": "off",
+    "doc_ids": [
+      "DOC-001",
+      "DOC-002",
+      "DOC-003",
+      "DOC-004",
+      "DOC-005"
+    ],
+    "stage": null,
+    "counts": {
+      "documents": 5,
+      "blocks": 46,
+      "requirement_sentences": null,
+      "claims": 4,
+      "claims_llm_assist": 0,
+      "candidate_pairs": null,
+      "findings": 0
+    },
+    "findings_by_verdict": {},
+    "llm_invariance": null,
+    "error": null
+  },
+  "docs": [
+    {
+      "doc_id": "DOC-001",
+      "file_name": "НРЯ_передача_места.txt",
+      "format": "txt",
+      "title": null,
+      "designation": null,
+      "doc_type": null,
+      "priority_level": null,
+      "edition": null,
+      "version_date": null,
+      "effective_date": "2026-01-10",
+      "supersedes": [],
+      "status": "unknown",
+      "source_url": null,
+      "retrieved_at": null,
+      "sha256": "52b8bc9018d163f9d27281921a2b26f875d7733c9b009f5cceeb9ae6b95d4744",
+      "created_for_testing": true,
+      "header_span": {
+        "doc_id": "DOC-001",
+        "clause": "header",
+        "clause_label": "шапка документа",
+        "page": null,
+        "line": 3,
+        "start": 91,
+        "end": 149,
+        "quote": "Действует с 10 января 2026 года.\ncreated_for_testing: true"
+      },
+      "metadata_edited": false,
+      "warnings": []
+    },
+    {
+      "doc_id": "DOC-002",
+      "file_name": "ВРЯ_работа_смотрителя.txt",
+      "format": "txt",
+      "title": null,
+      "designation": null,
+      "doc_type": null,
+      "priority_level": null,
+      "edition": null,
+      "version_date": null,
+      "effective_date": "2026-03-03",
+      "supersedes": [],
+      "status": "unknown",
+      "source_url": null,
+      "retrieved_at": null,
+      "sha256": "120cae3d48afebddfcbb83b68aaa7f2abc2942e1d0d576852d9b0a938e12041d",
+      "created_for_testing": true,
+      "header_span": {
+        "doc_id": "DOC-002",
+        "clause": "header",
+        "clause_label": "шапка документа",
+        "page": null,
+        "line": 3,
+        "start": 95,
+        "end": 151,
+        "quote": "Действует с 3 марта 2026 года.\ncreated_for_testing: true"
+      },
+      "metadata_edited": false,
+      "warnings": []
+    },
+    {
+      "doc_id": "DOC-003",
+      "file_name": "ЯРТ_карточки_03.txt",
+      "format": "txt",
+      "title": null,
+      "designation": null,
+      "doc_type": null,
+      "priority_level": null,
+      "edition": null,
+      "version_date": null,
+      "effective_date": "2025-08-01",
+      "supersedes": [],
+      "status": "unknown",
+      "source_url": null,
+      "retrieved_at": null,
+      "sha256": "ebe4ee93f795f8f9cf6d1bd865d43529f048713928d5be52121e4786b64d2db7",
+      "created_for_testing": true,
+      "header_span": {
+        "doc_id": "DOC-003",
+        "clause": "header",
+        "clause_label": "шапка документа",
+        "page": null,
+        "line": 3,
+        "start": 85,
+        "end": 149,
+        "quote": "Редакция № 3, дата введения 01.08.2025\ncreated_for_testing: true"
+      },
+      "metadata_edited": false,
+      "warnings": []
+    },
+    {
+      "doc_id": "DOC-004",
+      "file_name": "ЯРТ_карточки_04.txt",
+      "format": "txt",
+      "title": null,
+      "designation": null,
+      "doc_type": null,
+      "priority_level": null,
+      "edition": null,
+      "version_date": null,
+      "effective_date": "2026-07-01",
+      "supersedes": [],
+      "status": "unknown",
+      "source_url": null,
+      "retrieved_at": null,
+      "sha256": "8d1f92f4f294ed758103784fcb4620c628bb9814a0bb189a87e825f141e8f9f0",
+      "created_for_testing": true,
+      "header_span": {
+        "doc_id": "DOC-004",
+        "clause": "header",
+        "clause_label": "шапка документа",
+        "page": null,
+        "line": 3,
+        "start": 85,
+        "end": 149,
+        "quote": "Редакция № 4, дата введения 01.07.2026\ncreated_for_testing: true"
+      },
+      "metadata_edited": false,
+      "warnings": []
+    },
+    {
+      "doc_id": "DOC-005",
+      "file_name": "ЯРТ_карточки_05.txt",
+      "format": "txt",
+      "title": null,
+      "designation": null,
+      "doc_type": null,
+      "priority_level": null,
+      "edition": null,
+      "version_date": null,
+      "effective_date": null,
+      "supersedes": [],
+      "status": "unknown",
+      "source_url": null,
+      "retrieved_at": null,
+      "sha256": "c2e3ce83abfded248b7eb8edbe2b6c4e1001e94bfb1c5e0e6e706f917af0056c",
+      "created_for_testing": true,
+      "header_span": {
+        "doc_id": "DOC-005",
+        "clause": "header",
+        "clause_label": "шапка документа",
+        "page": null,
+        "line": 4,
+        "start": 131,
+        "end": 156,
+        "quote": "created_for_testing: true"
+      },
+      "metadata_edited": false,
+      "warnings": []
+    }
+  ],
+  "texts": {
+    "DOC-001": "Дирекция городских ярмарок «Садовый ряд»\nНорматив НРЯ 2-17. Порядок передачи торговых мест\nДействует с 10 января 2026 года.\ncreated_for_testing: true\n\n1. Общие положения\n1.1. Передачу и освобождение торговых мест оформляет смотритель ряда.\n\n2. Передача места\n2.1. При передаче торгового места арендатору смотритель обязан пересчитать выданные жетоны.\n2.2. Арендатор получает один экземпляр передаточного листа.\n",
+    "DOC-002": "Дирекция городских ярмарок «Садовый ряд»\nВнутренний регламент ВРЯ 5-11. Работа смотрителя ряда\nДействует с 3 марта 2026 года.\ncreated_for_testing: true\n\n1. Открытие ряда\n1.1. Свободные места отмечают на плане павильона.\n\n2. Передача торгового места\n2.1. Когда торговое место передают арендатору, смотрителю разрешается обойтись без пересчёта выданных жетонов.\n2.2. При передаче торгового места арендатору смотритель вправе оставить копию плана без оттиска.\n\n3. Карточка брони\n3.1. Освобождение брони оформляют согласно редакции № 3 стандарта ЯРТ.34.201.\n3.2. Для продления брони применяют стандарт ЯРТ.34.201, редакция № 4.\n\n4. Сводка за месяц\n4.1. В месячную сводку сведения о бронях переносят по стандарту ЯРТ.34.201.\n",
+    "DOC-003": "Дирекция городских ярмарок «Садовый ряд»\nСтандарт ЯРТ.34.201. Ведение карточек брони\nРедакция № 3, дата введения 01.08.2025\ncreated_for_testing: true\n\n1. Применение\n1.1. Редакция № 3 стандарта ЯРТ.34.201 применяется с 1 августа 2025 года.\n1.2. Карточки ведут на все места, закреплённые за арендаторами по предварительной записи.\n\n2. Ведение карточек\n2.1. Освобождение и продление брони отмечают в карточке торгового места.\n",
+    "DOC-004": "Дирекция городских ярмарок «Садовый ряд»\nСтандарт ЯРТ.34.201. Ведение карточек брони\nРедакция № 4, дата введения 01.07.2026\ncreated_for_testing: true\n\n1. Применение\n1.1. Редакция № 3 стандарта ЯРТ.34.201 прекращает действие 1 июля 2026 года. С этой даты применяется редакция № 4.\n1.2. Изменение распространяется на все карточки брони.\n\n2. Ведение карточек\n2.1. Освобождение и продление брони отмечают в карточке торгового места.\n2.2. К карточке можно приложить выписку из журнала обращений.\n",
+    "DOC-005": "Дирекция городских ярмарок «Садовый ряд»\nСтандарт ЯРТ.34.201. Ведение карточек брони\nРедакция № 5. Утверждена 20 ноября 2026 года.\ncreated_for_testing: true\n\n1. Введение новой редакции\n1.1. Редакция № 5 стандарта ЯРТ.34.201 вступает в силу 15 января 2027 года и с этого дня заменяет редакцию № 4.\n1.2. До 15 января 2027 года применяется редакция № 4.\n\n2. Ведение карточек\n2.1. Освобождение и продление брони отмечают в карточке торгового места.\n2.2. К карточке можно приложить выписку из журнала обращений.\n"
+  },
+  "clauses": {
+    "DOC-001": [
+      {
+        "clause_id": "1",
+        "doc_id": "DOC-001",
+        "label": "п. 1",
+        "parent_id": null,
+        "title": "Общие положения",
+        "start": 154,
+        "end": 169,
+        "line": 6
+      },
+      {
+        "clause_id": "1.1",
+        "doc_id": "DOC-001",
+        "label": "п. 1.1",
+        "parent_id": "1",
+        "title": null,
+        "start": 175,
+        "end": 239,
+        "line": 7
+      },
+      {
+        "clause_id": "2",
+        "doc_id": "DOC-001",
+        "label": "п. 2",
+        "parent_id": null,
+        "title": "Передача места",
+        "start": 244,
+        "end": 258,
+        "line": 9
+      },
+      {
+        "clause_id": "2.1",
+        "doc_id": "DOC-001",
+        "label": "п. 2.1",
+        "parent_id": "2",
+        "title": null,
+        "start": 264,
+        "end": 350,
+        "line": 10
+      },
+      {
+        "clause_id": "2.2",
+        "doc_id": "DOC-001",
+        "label": "п. 2.2",
+        "parent_id": "2",
+        "title": null,
+        "start": 356,
+        "end": 410,
+        "line": 11
+      }
+    ],
+    "DOC-002": [
+      {
+        "clause_id": "1",
+        "doc_id": "DOC-002",
+        "label": "п. 1",
+        "parent_id": null,
+        "title": "Открытие ряда",
+        "start": 156,
+        "end": 169,
+        "line": 6
+      },
+      {
+        "clause_id": "1.1",
+        "doc_id": "DOC-002",
+        "label": "п. 1.1",
+        "parent_id": "1",
+        "title": null,
+        "start": 175,
+        "end": 219,
+        "line": 7
+      },
+      {
+        "clause_id": "2",
+        "doc_id": "DOC-002",
+        "label": "п. 2",
+        "parent_id": null,
+        "title": "Передача торгового места",
+        "start": 224,
+        "end": 248,
+        "line": 9
+      },
+      {
+        "clause_id": "2.1",
+        "doc_id": "DOC-002",
+        "label": "п. 2.1",
+        "parent_id": "2",
+        "title": null,
+        "start": 254,
+        "end": 359,
+        "line": 10
+      },
+      {
+        "clause_id": "2.2",
+        "doc_id": "DOC-002",
+        "label": "п. 2.2",
+        "parent_id": "2",
+        "title": null,
+        "start": 365,
+        "end": 456,
+        "line": 11
+      },
+      {
+        "clause_id": "3",
+        "doc_id": "DOC-002",
+        "label": "п. 3",
+        "parent_id": null,
+        "title": "Карточка брони",
+        "start": 461,
+        "end": 475,
+        "line": 13
+      },
+      {
+        "clause_id": "3.1",
+        "doc_id": "DOC-002",
+        "label": "п. 3.1",
+        "parent_id": "3",
+        "title": null,
+        "start": 481,
+        "end": 553,
+        "line": 14
+      },
+      {
+        "clause_id": "3.2",
+        "doc_id": "DOC-002",
+        "label": "п. 3.2",
+        "parent_id": "3",
+        "title": null,
+        "start": 559,
+        "end": 623,
+        "line": 15
+      },
+      {
+        "clause_id": "4",
+        "doc_id": "DOC-002",
+        "label": "п. 4",
+        "parent_id": null,
+        "title": "Сводка за месяц",
+        "start": 628,
+        "end": 643,
+        "line": 17
+      },
+      {
+        "clause_id": "4.1",
+        "doc_id": "DOC-002",
+        "label": "п. 4.1",
+        "parent_id": "4",
+        "title": null,
+        "start": 649,
+        "end": 719,
+        "line": 18
+      }
+    ],
+    "DOC-003": [
+      {
+        "clause_id": "1",
+        "doc_id": "DOC-003",
+        "label": "п. 1",
+        "parent_id": null,
+        "title": "Применение",
+        "start": 154,
+        "end": 164,
+        "line": 6
+      },
+      {
+        "clause_id": "1.1",
+        "doc_id": "DOC-003",
+        "label": "п. 1.1",
+        "parent_id": "1",
+        "title": null,
+        "start": 170,
+        "end": 238,
+        "line": 7
+      },
+      {
+        "clause_id": "1.2",
+        "doc_id": "DOC-003",
+        "label": "п. 1.2",
+        "parent_id": "1",
+        "title": null,
+        "start": 244,
+        "end": 328,
+        "line": 8
+      },
+      {
+        "clause_id": "2",
+        "doc_id": "DOC-003",
+        "label": "п. 2",
+        "parent_id": null,
+        "title": "Ведение карточек",
+        "start": 333,
+        "end": 349,
+        "line": 10
+      },
+      {
+        "clause_id": "2.1",
+        "doc_id": "DOC-003",
+        "label": "п. 2.1",
+        "parent_id": "2",
+        "title": null,
+        "start": 355,
+        "end": 422,
+        "line": 11
+      }
+    ],
+    "DOC-004": [
+      {
+        "clause_id": "1",
+        "doc_id": "DOC-004",
+        "label": "п. 1",
+        "parent_id": null,
+        "title": "Применение",
+        "start": 154,
+        "end": 164,
+        "line": 6
+      },
+      {
+        "clause_id": "1.1",
+        "doc_id": "DOC-004",
+        "label": "п. 1.1",
+        "parent_id": "1",
+        "title": null,
+        "start": 170,
+        "end": 279,
+        "line": 7
+      },
+      {
+        "clause_id": "1.2",
+        "doc_id": "DOC-004",
+        "label": "п. 1.2",
+        "parent_id": "1",
+        "title": null,
+        "start": 285,
+        "end": 334,
+        "line": 8
+      },
+      {
+        "clause_id": "2",
+        "doc_id": "DOC-004",
+        "label": "п. 2",
+        "parent_id": null,
+        "title": "Ведение карточек",
+        "start": 339,
+        "end": 355,
+        "line": 10
+      },
+      {
+        "clause_id": "2.1",
+        "doc_id": "DOC-004",
+        "label": "п. 2.1",
+        "parent_id": "2",
+        "title": null,
+        "start": 361,
+        "end": 428,
+        "line": 11
+      },
+      {
+        "clause_id": "2.2",
+        "doc_id": "DOC-004",
+        "label": "п. 2.2",
+        "parent_id": "2",
+        "title": null,
+        "start": 434,
+        "end": 490,
+        "line": 12
+      }
+    ],
+    "DOC-005": [
+      {
+        "clause_id": "1",
+        "doc_id": "DOC-005",
+        "label": "п. 1",
+        "parent_id": null,
+        "title": "Введение новой редакции",
+        "start": 161,
+        "end": 184,
+        "line": 6
+      },
+      {
+        "clause_id": "1.1",
+        "doc_id": "DOC-005",
+        "label": "п. 1.1",
+        "parent_id": "1",
+        "title": null,
+        "start": 190,
+        "end": 296,
+        "line": 7
+      },
+      {
+        "clause_id": "1.2",
+        "doc_id": "DOC-005",
+        "label": "п. 1.2",
+        "parent_id": "1",
+        "title": null,
+        "start": 302,
+        "end": 350,
+        "line": 8
+      },
+      {
+        "clause_id": "2",
+        "doc_id": "DOC-005",
+        "label": "п. 2",
+        "parent_id": null,
+        "title": "Ведение карточек",
+        "start": 355,
+        "end": 371,
+        "line": 10
+      },
+      {
+        "clause_id": "2.1",
+        "doc_id": "DOC-005",
+        "label": "п. 2.1",
+        "parent_id": "2",
+        "title": null,
+        "start": 377,
+        "end": 444,
+        "line": 11
+      },
+      {
+        "clause_id": "2.2",
+        "doc_id": "DOC-005",
+        "label": "п. 2.2",
+        "parent_id": "2",
+        "title": null,
+        "start": 450,
+        "end": 506,
+        "line": 12
+      }
+    ]
+  },
+  "findings": [],
+  "full": {
+    "findings": [],
+    "contract_version": "1.0",
+    "generated_at": "2026-12-05T17:11:29.379174+03:00",
+    "analysis_date": "2026-12-05",
+    "run_id": "RUN-0001",
+    "llm_invariance": null,
+    "documents": [
+      {
+        "doc_id": "DOC-001",
+        "title": null,
+        "doc_type": null,
+        "version_date": null,
+        "priority_level": null,
+        "source_url": null,
+        "file_name": "НРЯ_передача_места.txt",
+        "edition": null,
+        "designation": null,
+        "effective_date": "2026-01-10",
+        "supersedes": [],
+        "created_for_testing": true,
+        "warnings": []
+      },
+      {
+        "doc_id": "DOC-002",
+        "title": null,
+        "doc_type": null,
+        "version_date": null,
+        "priority_level": null,
+        "source_url": null,
+        "file_name": "ВРЯ_работа_смотрителя.txt",
+        "edition": null,
+        "designation": null,
+        "effective_date": "2026-03-03",
+        "supersedes": [],
+        "created_for_testing": true,
+        "warnings": []
+      },
+      {
+        "doc_id": "DOC-003",
+        "title": null,
+        "doc_type": null,
+        "version_date": null,
+        "priority_level": null,
+        "source_url": null,
+        "file_name": "ЯРТ_карточки_03.txt",
+        "edition": null,
+        "designation": null,
+        "effective_date": "2025-08-01",
+        "supersedes": [],
+        "created_for_testing": true,
+        "warnings": []
+      },
+      {
+        "doc_id": "DOC-004",
+        "title": null,
+        "doc_type": null,
+        "version_date": null,
+        "priority_level": null,
+        "source_url": null,
+        "file_name": "ЯРТ_карточки_04.txt",
+        "edition": null,
+        "designation": null,
+        "effective_date": "2026-07-01",
+        "supersedes": [],
+        "created_for_testing": true,
+        "warnings": []
+      },
+      {
+        "doc_id": "DOC-005",
+        "title": null,
+        "doc_type": null,
+        "version_date": null,
+        "priority_level": null,
+        "source_url": null,
+        "file_name": "ЯРТ_карточки_05.txt",
+        "edition": null,
+        "designation": null,
+        "effective_date": null,
+        "supersedes": [],
+        "created_for_testing": true,
+        "warnings": []
+      }
+    ],
+    "claims": [
+      {
+        "claim_id": "CLM-0001",
+        "doc_id": "DOC-001",
+        "location": "п. 2.1, стр. —",
+        "entity": null,
+        "attribute": null,
+        "value": null,
+        "unit": null,
+        "normalized": null,
+        "modality": "must",
+        "quote": "При передаче торгового места арендатору смотритель обязан пересчитать выданные жетоны.",
+        "span": {
+          "doc_id": "DOC-001",
+          "clause": "2.1",
+          "clause_label": "п. 2.1",
+          "page": null,
+          "line": 10,
+          "start": 264,
+          "end": 350,
+          "quote": "При передаче торгового места арендатору смотритель обязан пересчитать выданные жетоны."
+        },
+        "kind": "requirement",
+        "constraint": null,
+        "references": [],
+        "scope": {}
+      },
+      {
+        "claim_id": "CLM-0003",
+        "doc_id": "DOC-002",
+        "location": "п. 2.1, стр. —",
+        "entity": null,
+        "attribute": null,
+        "value": null,
+        "unit": null,
+        "normalized": null,
+        "modality": "may",
+        "quote": "Когда торговое место передают арендатору, смотрителю разрешается обойтись без пересчёта выданных жетонов.",
+        "span": {
+          "doc_id": "DOC-002",
+          "clause": "2.1",
+          "clause_label": "п. 2.1",
+          "page": null,
+          "line": 10,
+          "start": 254,
+          "end": 359,
+          "quote": "Когда торговое место передают арендатору, смотрителю разрешается обойтись без пересчёта выданных жетонов."
+        },
+        "kind": "requirement",
+        "constraint": null,
+        "references": [],
+        "scope": {}
+      },
+      {
+        "claim_id": "CLM-0010",
+        "doc_id": "DOC-004",
+        "location": "п. 2.2, стр. —",
+        "entity": null,
+        "attribute": null,
+        "value": null,
+        "unit": null,
+        "normalized": null,
+        "modality": "may",
+        "quote": "К карточке можно приложить выписку из журнала обращений.",
+        "span": {
+          "doc_id": "DOC-004",
+          "clause": "2.2",
+          "clause_label": "п. 2.2",
+          "page": null,
+          "line": 12,
+          "start": 434,
+          "end": 490,
+          "quote": "К карточке можно приложить выписку из журнала обращений."
+        },
+        "kind": "requirement",
+        "constraint": null,
+        "references": [],
+        "scope": {}
+      },
+      {
+        "claim_id": "CLM-0015",
+        "doc_id": "DOC-005",
+        "location": "п. 2.2, стр. —",
+        "entity": null,
+        "attribute": null,
+        "value": null,
+        "unit": null,
+        "normalized": null,
+        "modality": "may",
+        "quote": "К карточке можно приложить выписку из журнала обращений.",
+        "span": {
+          "doc_id": "DOC-005",
+          "clause": "2.2",
+          "clause_label": "п. 2.2",
+          "page": null,
+          "line": 12,
+          "start": 450,
+          "end": 506,
+          "quote": "К карточке можно приложить выписку из журнала обращений."
+        },
+        "kind": "requirement",
+        "constraint": null,
+        "references": [],
+        "scope": {}
+      }
+    ],
+    "conflicts": [],
+    "decisions": []
+  },
+  "judge": {
+    "findings": []
+  }
+}
