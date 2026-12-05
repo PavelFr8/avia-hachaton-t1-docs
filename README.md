@@ -56,7 +56,7 @@ make mocks
 docker compose up --build
 ```
 
-В сборке `integration/txt-mvp` парсер TXT настоящий (ветка `parsing/txt-mvp`), а анализ и LLM пока заглушки на данных `set_A` ([development.md](docs/development.md#3-контракт-сначала)). Находки на других файлах до вливания `analysis/txt-mvp` не настоящие.
+В сборке `integration/txt-mvp` настоящие парсер TXT (`parsing/txt-mvp`) и анализ (`analysis/txt-mvp`). Состояние и известные промахи на слепом наборе `set_B` — в [журнале сборок](docs/integration-log.md).
 
 ## Материалы
 
