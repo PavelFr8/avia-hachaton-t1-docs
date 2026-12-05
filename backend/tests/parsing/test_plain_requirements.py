@@ -136,3 +136,28 @@ def test_requirements_without_part_number(client, a, b, verdict):
 )
 def test_equipment_abbreviation(client, a, b, verdict):
     test_requirements_without_part_number(client, a, b, verdict)
+
+
+@pytest.mark.parametrize(
+    ("a", "b", "verdict"),
+    [
+        (
+            "Интервал записи прибора ПР-82 составляет 1 мин.",
+            "Интервал записи прибора ПР-82 составляет 60 с.",
+            "compatible",
+        ),
+        (
+            "При хранении температура прибора ПР-82 должна составлять 5 °C.",
+            "При калибровке температура прибора ПР-82 должна составлять 9 °C.",
+            "compatible",
+        ),
+        (
+            "При осмотре оператору запрещается отключать прибор ПР-82.",
+            "При осмотре оператору разрешается отключать прибор ПР-82.",
+            "conflict",
+        ),
+    ],
+    ids=["seconds", "different-phases", "device-action"],
+)
+def test_device_requirements(client, a, b, verdict):
+    test_requirements_without_part_number(client, a, b, verdict)

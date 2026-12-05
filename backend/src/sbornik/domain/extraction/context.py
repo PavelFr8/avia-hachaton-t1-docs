@@ -319,6 +319,18 @@ def recognize_context(
         if attribute is not None
         else None
     )
+    if entity and not action and not attribute_name:
+        directive = re.search(
+            r"\b(?:запрещается|разрешается|допускается)\s+"
+            r"(?P<operation>[а-яё]+ть\s+[^.;!?]+)[.]?$",
+            text,
+            re.I,
+        )
+        if directive:
+            # Retain actor and conditions to avoid mixing unrelated permissions.
+            action = (
+                text[: directive.start()] + directive["operation"]
+            ).casefold()
     if entity is None:
         # Keep the entire object phrase so different records cannot match
         # merely because both have a retention period.

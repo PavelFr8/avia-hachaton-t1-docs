@@ -92,7 +92,7 @@ units:
     dimension: calendar_time
     base_unit: day
     scale: '1/86400'
-    aliases: [секунда, секунды, секунд, сек, seconds, second]
+    aliases: [секунда, секунды, секунд, сек, с, seconds, second]
   - symbol: канал
     dimension: count
     base_unit: channel
