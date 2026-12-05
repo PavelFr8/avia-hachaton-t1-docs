@@ -12,7 +12,9 @@ from sbornik.domain.enums import HelpSource, LlmTask
 from sbornik.domain.models import HelpAnswer, HelpQuestion, HelpTopic
 from sbornik.domain.ports import LLMGateway
 
-NO_ANSWER_TEXT = "Не нашёл ответа, посмотрите темы ниже"
+NO_ANSWER_TEXT = (
+    "Не нашёл ответа. Переформулируйте вопрос или откройте " "раздел «Помощь»."
+)
 TOPICS_PATH = Path(__file__).with_name("help_topics.yaml")
 PROMPT_VERSION = "help_v1"
 MAX_ANSWER_LENGTH = 1200

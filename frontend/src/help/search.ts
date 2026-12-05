@@ -1,7 +1,7 @@
 // Поиск по справке в режиме моков: пересечение слов вопроса со словами темы.
 import type { HelpAnswer, HelpTopic } from '../api/types'
 
-const NOT_FOUND = 'Не нашёл ответа, посмотрите темы ниже'
+const NOT_FOUND = 'Не нашёл ответа. Переформулируйте вопрос или откройте раздел «Помощь».'
 const MIN_WORD = 3
 
 function words(text: string): Set<string> {

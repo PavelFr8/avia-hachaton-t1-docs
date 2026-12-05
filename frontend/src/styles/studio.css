@@ -54,6 +54,8 @@
 .studio-example-foot { border-top: 1px solid var(--line); background: #fbfcfd; }
 .studio-footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
 .studio-footer > div { min-height: 76px; display: flex; align-items: center; justify-content: space-between; }
+/* Футер справа не заходит под кнопку помощника (24px от края + 56px + зазор). */
+.studio-footer > .studio-container { padding-right: max(32px, calc(96px - max(0px, (100vw - var(--container)) / 2))); }
 .studio-section { padding-block: 38px 64px; min-height: calc(100dvh - 81px); }
 .studio-heading { margin-bottom: 24px; }
 .studio-section h1 { font-size: 32px; }

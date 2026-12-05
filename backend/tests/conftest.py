@@ -28,6 +28,7 @@ def container(tmp_path: Path):
     settings = AppSettings(
         data_dir=tmp_path / "data",
         llm_mode=LlmMode.OFF,
+        help_llm_mode=LlmMode.OFF,
         eval_results=tmp_path / "latest.json",
     )
     return build_container(settings, clock=FixedClock())

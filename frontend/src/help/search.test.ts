@@ -16,7 +16,7 @@ it('находит тему по общим словам без учёта ре�
 
 it('без совпадений отвечает none', () => {
   const result = searchTopics('погода завтра', topics)
-  expect(result).toEqual({ answer: 'Не нашёл ответа, посмотрите темы ниже', source: 'none', topic_ids: [] })
+  expect(result).toEqual({ answer: 'Не нашёл ответа. Переформулируйте вопрос или откройте раздел «Помощь».', source: 'none', topic_ids: [] })
 })
 
 it('короткие слова не считаются совпадением', () => {

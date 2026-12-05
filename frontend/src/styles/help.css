@@ -1,32 +1,11 @@
-/* Помощь: чат и темы. Только токены из tokens.css. */
+/* Помощь: вопросы и ответы. Только токены из tokens.css. */
 .help { max-width: 980px; display: grid; gap: calc(var(--space) * 3); }
-.help h2 { font-size: 18px; font-weight: 500; line-height: 1.3; }
-.help-chat { display: grid; gap: calc(var(--space) * 2); padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); min-width: 0; }
-.help-log { display: flex; flex-direction: column; gap: 12px; max-height: 420px; min-height: 120px; overflow-y: auto; }
-.help-empty, .help-status { color: var(--muted); font-size: 14px; }
-.help-msg { display: grid; gap: 4px; max-width: 80%; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); overflow-wrap: anywhere; }
-.help-msg[data-role=user] { align-self: flex-end; background: var(--ice); }
-.help-msg[data-role=assistant] { align-self: flex-start; background: var(--surface); }
-.help-msg p { margin: 0; line-height: 1.5; white-space: pre-line; }
-.help-tag { color: var(--muted); font-size: 12px; }
+.help-intro { display: grid; justify-items: start; gap: 12px; }
+.help-intro p { color: var(--muted); }
+.help-status { color: var(--muted); font-size: 14px; }
 .help-error { padding: 10px 14px; border-radius: var(--radius-sm); background: var(--amber-bg); color: var(--ink); font-size: 14px; }
-.help-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.help-chip { max-width: 100%; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--cyan-dark); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
-.help-chip:hover:not(:disabled) { background: var(--ice); }
-.help-chip:disabled { color: var(--muted); cursor: default; }
-.help-form { display: grid; gap: 8px; }
-.help-form label { color: var(--muted); font-size: 14px; }
-.help-row { display: flex; gap: 8px; }
-.help-row input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; }
-.help-row input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
-.help-warning { color: var(--muted); font-size: 13px; }
 .help-topics { display: grid; gap: 12px; }
 .help-topics details { padding: 16px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .help-topics summary { font-weight: 500; cursor: pointer; }
 .help-topics p { margin-top: 12px; max-width: 70ch; line-height: 1.5; white-space: pre-line; }
 .help-link { justify-self: start; color: var(--cyan-dark); }
-@media (max-width: 480px) {
-  .help-chat { padding: 14px; }
-  .help-msg { max-width: 100%; }
-  .help-row { flex-direction: column; }
-}

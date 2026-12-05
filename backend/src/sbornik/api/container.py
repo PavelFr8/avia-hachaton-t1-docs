@@ -57,6 +57,8 @@ def build_container(
         drafts=DraftService(repository, settings.data_dir / "drafts"),
         help=HelpService(
             load_help_topics(TOPICS_PATH),
-            build_gateway(settings.llm_mode, telemetry),
+            build_gateway(
+                settings.help_llm_mode or settings.llm_mode, telemetry
+            ),
         ),
     )

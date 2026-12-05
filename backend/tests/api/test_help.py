@@ -2,13 +2,16 @@
 
 import pytest
 
+from sbornik.adapters.llm.gateway import YandexGateway
+from sbornik.api.container import build_container
 from sbornik.application.help import (
     HelpLlmOutput,
     HelpService,
     NO_ANSWER_TEXT,
 )
-from sbornik.domain.enums import HelpSource, LlmTask
+from sbornik.domain.enums import HelpSource, LlmMode, LlmTask
 from sbornik.domain.models import HelpQuestion, HelpTopic, HelpTurn
+from sbornik.settings import AppSettings
 
 TOPICS = [
     HelpTopic(
@@ -77,7 +80,10 @@ def test_ask_off_topic_finds_nothing(client):
 
     assert response.status_code == 200
     assert response.json() == {
-        "answer": "Не нашёл ответа, посмотрите темы ниже",
+        "answer": (
+            "Не нашёл ответа. Переформулируйте вопрос или откройте "
+            "раздел «Помощь»."
+        ),
         "source": "none",
         "topic_ids": [],
     }
@@ -216,3 +222,29 @@ def test_duplicate_llm_topic_ids_are_merged():
     answer = _ask(HelpService(TOPICS, gateway))
 
     assert answer.topic_ids == ["formats", "export_report"]
+
+
+def _settings(tmp_path, **modes) -> AppSettings:
+    return AppSettings(
+        _env_file=None,
+        data_dir=tmp_path / "data",
+        eval_results=tmp_path / "latest.json",
+        **modes,
+    )
+
+
+def test_help_llm_mode_is_separate_from_analysis(tmp_path):
+    settings = _settings(
+        tmp_path, llm_mode=LlmMode.OFF, help_llm_mode=LlmMode.ONLINE
+    )
+
+    gateway = build_container(settings).help._gateway
+
+    assert isinstance(gateway, YandexGateway)
+    assert gateway.mode == LlmMode.ONLINE
+
+
+def test_help_llm_mode_defaults_to_llm_mode(tmp_path):
+    settings = _settings(tmp_path, llm_mode=LlmMode.OFF)
+
+    assert build_container(settings).help._gateway is None
