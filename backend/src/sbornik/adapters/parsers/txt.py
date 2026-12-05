@@ -263,7 +263,9 @@ def _mark_headings(
 
 def _header_fields(row: str, lexicon: dict[str, Any]) -> dict[str, str]:
     patterns = lexicon["patterns"]
-    revision = patterns["revision"].fullmatch(row)
+    revision = patterns["dated_revision"].fullmatch(row.strip())
+    if revision is None:
+        revision = patterns["revision"].fullmatch(row)
     if revision:
         return {k: v for k, v in revision.groupdict().items() if v}
     match = patterns["header"].match(row)
