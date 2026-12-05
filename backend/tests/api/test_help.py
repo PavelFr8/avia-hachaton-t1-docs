@@ -178,6 +178,15 @@ def test_payload_has_only_question_history_and_topics():
         ("Как попробовать демо на примере", "demo_set"),
         ("как собрать черновик", "draft_edition"),
         ("правила R1-R6", "selection_rules"),
+        ("Как принять правку?", "decisions"),
+        ("Как изменить правку?", "decisions"),
+        ("Где мои проверки?", "history_journal"),
+        ("Что такое редакция?", "verdicts"),
+        ("Где посмотреть метрики?", "metrics"),
+        ("Сохраняются ли результаты после перезапуска?", "limitations"),
+        ("Что такое голден-сет?", "demo_set"),
+        ("Как экспортировать?", "export_report"),
+        ("Что делает LLM?", "llm_modes"),
     ],
 )
 def test_faq_ranks_topic_by_question(client, text, topic_id):

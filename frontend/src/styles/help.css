@@ -7,7 +7,7 @@
 .help-msg { display: grid; gap: 4px; max-width: 80%; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); overflow-wrap: anywhere; }
 .help-msg[data-role=user] { align-self: flex-end; background: var(--ice); }
 .help-msg[data-role=assistant] { align-self: flex-start; background: var(--surface); }
-.help-msg p { margin: 0; line-height: 1.5; }
+.help-msg p { margin: 0; line-height: 1.5; white-space: pre-line; }
 .help-tag { color: var(--muted); font-size: 12px; }
 .help-error { padding: 10px 14px; border-radius: var(--radius-sm); background: var(--amber-bg); color: var(--ink); font-size: 14px; }
 .help-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -23,7 +23,7 @@
 .help-topics { display: grid; gap: 12px; }
 .help-topics details { padding: 16px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .help-topics summary { font-weight: 500; cursor: pointer; }
-.help-topics p { margin-top: 12px; max-width: 70ch; line-height: 1.5; }
+.help-topics p { margin-top: 12px; max-width: 70ch; line-height: 1.5; white-space: pre-line; }
 .help-link { justify-self: start; color: var(--cyan-dark); }
 @media (max-width: 480px) {
   .help-chat { padding: 14px; }

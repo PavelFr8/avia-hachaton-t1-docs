@@ -92,9 +92,7 @@ class HelpService:
     def _ask_faq(self, text: str) -> HelpAnswer:
         query = _normalize(text)
         best_index, best_score = -1, 0.0
-        for index, topic in enumerate(self._topics):
-            if not query:
-                break
+        for index, topic in enumerate(self._topics if query else []):
             score = max(
                 fuzz.token_set_ratio(query, _normalize(topic.question)),
                 ANSWER_WEIGHT

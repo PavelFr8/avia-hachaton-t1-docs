@@ -3,7 +3,16 @@
 import hashlib
 import json
 
-from sbornik.domain.models import AdminMetrics, Claim, Document, Finding
+from sbornik.application.help import TOPICS_PATH, load_help_topics
+from sbornik.domain.models import (
+    AdminMetrics,
+    Claim,
+    Document,
+    Finding,
+    HelpAnswer,
+    HelpQuestion,
+    HelpTopic,
+)
 from sbornik.samples import contracts_dir
 from tests.conftest import SET_A_DIR
 
@@ -35,6 +44,22 @@ def test_findings_sample_is_valid():
 
 def test_admin_metrics_sample_is_valid():
     AdminMetrics.model_validate(_load("admin-metrics.sample.json"))
+
+
+def test_help_samples_are_valid():
+    HelpQuestion.model_validate(_load("help_question.sample.json"))
+    HelpAnswer.model_validate(_load("help_answer.sample.json"))
+
+
+def test_help_topics_sample_matches_yaml():
+    yaml_topics = {t.topic_id: t for t in load_help_topics(TOPICS_PATH)}
+    for item in _load("help_topics.sample.json"):
+        topic = HelpTopic.model_validate(item)
+        assert yaml_topics[topic.topic_id].model_dump() == {
+            "topic_id": topic.topic_id,
+            "question": " ".join(topic.question.split()),
+            "answer": " ".join(topic.answer.split()),
+        }
 
 
 def test_sample_quotes_are_exact_slices():
