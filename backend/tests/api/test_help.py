@@ -158,3 +158,43 @@ def test_payload_has_only_question_history_and_topics():
     assert payload["question"] == "Как скачать отчёт?"
     assert payload["history"] == [{"role": "user", "text": "Привет"}]
     assert payload["topics"] == [item.model_dump() for item in TOPICS]
+
+
+@pytest.mark.parametrize(
+    ("text", "topic_id"),
+    [
+        ("Что такое вердикт?", "verdicts"),
+        ("Что означают вердикты", "verdicts"),
+        ("Как скачать отчёт?", "export_report"),
+        ("Как попробовать демо на примере", "demo_set"),
+        ("как собрать черновик", "draft_edition"),
+        ("правила R1-R6", "selection_rules"),
+    ],
+)
+def test_faq_ranks_topic_by_question(client, text, topic_id):
+    body = client.post("/api/help/ask", json={"question": text}).json()
+
+    assert body["source"] == "faq"
+    assert body["topic_ids"] == [topic_id]
+
+
+@pytest.mark.parametrize(
+    "text", ["Как?", "Какая завтра погода?", "Как приготовить борщ?"]
+)
+def test_faq_ignores_stop_words_and_off_topic(client, text):
+    body = client.post("/api/help/ask", json={"question": text}).json()
+
+    assert body["source"] == "none"
+    assert body["topic_ids"] == []
+
+
+def test_duplicate_llm_topic_ids_are_merged():
+    gateway = FakeGateway(
+        HelpLlmOutput(
+            answer="Ок", topic_ids=["formats", "export_report", "formats"]
+        )
+    )
+
+    answer = _ask(HelpService(TOPICS, gateway))
+
+    assert answer.topic_ids == ["formats", "export_report"]
