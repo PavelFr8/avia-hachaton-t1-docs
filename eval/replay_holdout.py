@@ -14,8 +14,10 @@ import os
 from pathlib import Path
 import re
 import shutil
+import ssl
 import subprocess
 from tempfile import NamedTemporaryFile
+from urllib.error import URLError
 from urllib.parse import quote, urlsplit, urlunsplit
 from urllib.request import Request, urlopen
 
@@ -51,8 +53,39 @@ def verified_bytes(path, expected, url, download):
         )
     )
     request = Request(uri, headers={"User-Agent": "sbornik-holdout/1.0"})
-    with urlopen(request, timeout=30) as reply:
-        data = reply.read()
+    try:
+        with urlopen(request, timeout=30) as reply:
+            data = reply.read()
+    except URLError as error:
+        # A standalone Python can have a different CA bundle than the OS.
+        curl = shutil.which("curl")
+        if (
+            not isinstance(error.reason, ssl.SSLCertVerificationError)
+            or not curl
+        ):
+            raise
+        data = subprocess.run(
+            [
+                curl,
+                "--disable",
+                "--fail",
+                "--silent",
+                "--show-error",
+                "--location",
+                "--proto",
+                "=https",
+                "--proto-redir",
+                "=https",
+                "--max-time",
+                "45",
+                "--user-agent",
+                "sbornik-holdout/1.0",
+                "--",
+                uri,
+            ],
+            check=True,
+            stdout=subprocess.PIPE,
+        ).stdout
     if sha256(data).hexdigest() != expected:
         raise ValueError(f"{path.name}: downloaded bytes fail SHA-256")
     publish(path, data)
