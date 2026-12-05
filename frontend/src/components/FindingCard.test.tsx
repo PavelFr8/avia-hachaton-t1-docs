@@ -156,3 +156,98 @@ it('горячая клавиша выбора меняет предпросмо
   fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true })
   expect(await screen.findByText('Решение сохранено')).toBeTruthy()
 })
+
+describe('рекомендация эксперту', () => {
+  const expert = mockFindings.find((f) => f.resolution.requires_expert && !f.decision)!
+  const stricter: Finding = {
+    ...expert,
+    verdict: 'conflict',
+    recommendation: {
+      basis: 'stricter',
+      claim_ids: [expert.claim_b.claim_id],
+      text: 'Рекомендуем более строгое требование «не более 0,5 мм»: при нём выполняется и второе требование.',
+      text_source: 'template',
+      proposal: {
+        text: 'В п. 3.1 заменить «не более 0,8 мм» на «не более 0,5 мм».',
+        target_doc_id: expert.claim_a.doc_id,
+        target_clause: '3.1',
+        replace_from: 'не более 0,8 мм',
+        replace_to: 'не более 0,5 мм',
+        source: 'template',
+      },
+    },
+  }
+
+  it('показывает подсказку и отмечает рекомендуемый вариант, ничего не сохраняя', () => {
+    const decide = vi.spyOn(api, 'decide')
+    renderCard(stricter)
+    const note = screen.getByRole('note', { name: 'Рекомендация' })
+    expect(within(note).getByText(stricter.recommendation!.text)).toBeTruthy()
+    expect(within(note).getByText(/подсказка, решение за экспертом/i)).toBeTruthy()
+    expect(within(note).queryByText(/текст: модель/)).toBeNull()
+    const marked = screen.getAllByText('Рекомендуется').map(label => label.closest('figure'))
+    expect(marked).toHaveLength(1)
+    expect(marked[0]!.querySelector('blockquote')!.textContent).toBe(expert.claim_b.span.quote)
+    expect(screen.getAllByRole('radio').every(radio => !(radio as HTMLInputElement).checked)).toBe(true)
+    expect(decide).not.toHaveBeenCalled()
+  })
+
+  it('«Принять рекомендацию» сохраняет правку из рекомендации', async () => {
+    const decide = vi.spyOn(api, 'decide').mockResolvedValue({
+      decision_id: 'DEC-0020', finding_id: expert.finding_id, run_id: expert.run_id,
+      user: 'expert', at: '2026-12-06T10:00:00Z', action: 'edit', final_text: stricter.recommendation!.proposal!.text,
+    })
+    renderCard(stricter)
+    fireEvent.click(screen.getByRole('button', { name: /Принять рекомендацию/ }))
+    expect(await screen.findByText('Решение сохранено')).toBeTruthy()
+    expect(decide).toHaveBeenCalledWith(expert.run_id, expert.finding_id, {
+      action: 'edit', user: 'expert', final_text: stricter.recommendation!.proposal!.text,
+    })
+  })
+
+  it('для «что наступит раньше» отмечает оба варианта и сохраняет текст рекомендации', async () => {
+    const both: Finding = {
+      ...expert,
+      verdict: 'insufficient_data',
+      recommendation: {
+        basis: 'earliest_of_both',
+        claim_ids: [expert.claim_a.claim_id, expert.claim_b.claim_id],
+        text: 'Рекомендуем применять оба условия — что наступит раньше.',
+        text_source: 'llm',
+        proposal: null,
+      },
+    }
+    const decide = vi.spyOn(api, 'decide').mockResolvedValue({
+      decision_id: 'DEC-0021', finding_id: expert.finding_id, run_id: expert.run_id,
+      user: 'expert', at: '2026-12-06T10:00:00Z', action: 'edit', final_text: both.recommendation!.text,
+    })
+    renderCard(both)
+    expect(screen.getAllByText('Рекомендуется')).toHaveLength(2)
+    expect(screen.getByText(/текст: модель/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Принять рекомендацию/ }))
+    expect(await screen.findByText('Решение сохранено')).toBeTruthy()
+    expect(decide).toHaveBeenCalledWith(expert.run_id, expert.finding_id, {
+      action: 'edit', user: 'expert', final_text: both.recommendation!.text,
+    })
+  })
+
+  it('при нехватке данных эксперт может выбрать один из вариантов', async () => {
+    const insufficient: Finding = { ...expert, verdict: 'insufficient_data', recommendation: null }
+    const decide = vi.spyOn(api, 'decide').mockResolvedValue({
+      decision_id: 'DEC-0022', finding_id: expert.finding_id, run_id: expert.run_id,
+      user: 'expert', at: '2026-12-06T10:00:00Z', action: 'edit', final_text: 'x',
+    })
+    renderCard(insufficient)
+    const radios = screen.getAllByRole('radio') as HTMLInputElement[]
+    expect(radios).toHaveLength(2)
+    expect(radios.every(radio => !radio.checked)).toBe(true)
+    expect(screen.queryByRole('button', { name: /Принять рекомендацию/ })).toBeNull()
+    fireEvent.click(radios[0])
+    fireEvent.click(screen.getByRole('button', { name: /Сохранить решение/ }))
+    expect(await screen.findByText('Решение сохранено')).toBeTruthy()
+    const fileName = documents[expert.claim_a.doc_id].file_name
+    expect(decide).toHaveBeenCalledWith(expert.run_id, expert.finding_id, {
+      action: 'edit', user: 'expert', final_text: `Принять формулировку из ${fileName}, ${expert.claim_a.span.clause_label}: «${expert.claim_a.span.quote}».`,
+    })
+  })
+})

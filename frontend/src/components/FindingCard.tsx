@@ -47,6 +47,7 @@ function SourceDialog({ span, name, onClose }: { span: Span; name: string; onClo
 
 export function FindingCard({ finding, documents }: CardProps) {
   const { proposal, resolution, claim_a, claim_b } = finding
+  const recommendation = finding.recommendation ?? null
   const winner = preferredClaim(finding)
   const [selected, setSelected] = useState<string | undefined>(winner?.claim_id)
   const [mode, setMode] = useState<'short' | 'context'>('context')
@@ -98,10 +99,12 @@ export function FindingCard({ finding, documents }: CardProps) {
     ? sourceChoiceText(name(chosen.span), chosen)
     : proposal?.text ?? resolution.reason
   const manual = resolution.requires_expert
-  const canChooseSource = Boolean(proposal || (manual && finding.verdict === 'conflict'))
-  const save = (action: DecisionIn['action']) => {
+  const canChooseSource = Boolean(proposal || (manual && (finding.verdict === 'conflict' || finding.verdict === 'insufficient_data')))
+  const recommended = (claim: Claim) => manual && Boolean(recommendation?.claim_ids.includes(claim.claim_id))
+  const offerRecommendation = manual && recommendation && !editing && !alternative
+  const save = (action: DecisionIn['action'], finalText = preview) => {
     if (decide.isPending) return
-    decide.mutate({ action, user: 'expert', ...(comment.trim() ? { comment: comment.trim() } : {}), ...(action === 'edit' ? { final_text: preview.trim() } : {}) })
+    decide.mutate({ action, user: 'expert', ...(comment.trim() ? { comment: comment.trim() } : {}), ...(action === 'edit' ? { final_text: finalText.trim() } : {}) })
   }
   function selectClaim(claim: Claim) {
     setSelected(claim.claim_id)
@@ -130,7 +133,7 @@ export function FindingCard({ finding, documents }: CardProps) {
             {!saved && canChooseSource && <input ref={node => { sourceControls.current[index] = node }} type="radio" name={`source-${finding.finding_id}`} checked={selectedSource} disabled={decide.isPending}
               aria-label={`Выбрать вариант из ${name(span)}`} onChange={() => selectClaim(claim)}/>}
             <div><strong className={value && value.length > 42 ? 'rv-long' : ''}>{value ?? claim.term ?? claim.attribute ?? `Вариант ${index ? 'Б' : 'А'}`}</strong>
-              {selectedSource || (saved?.action === 'accept' && winner?.claim_id === claim.claim_id) ? <small>Выбранный вариант</small> : winner?.claim_id === claim.claim_id && <small>Выбор по правилу</small>}</div>
+              {selectedSource || (saved?.action === 'accept' && winner?.claim_id === claim.claim_id) ? <small>Выбранный вариант</small> : winner?.claim_id === claim.claim_id ? <small>Выбор по правилу</small> : recommended(claim) && <small className="rv-recommended">Рекомендуется</small>}</div>
             {!saved && canChooseSource && <kbd aria-hidden="true">{index + 1}</kbd>}
           </ValueRow>
           {mode === 'context' && <blockquote><Quotation text={span.quote} value={value}/></blockquote>}
@@ -150,10 +153,19 @@ export function FindingCard({ finding, documents }: CardProps) {
           <p>{manual ? resolution.reason : saved?.final_text ?? preview}</p>
           {manual && resolution.missing_data.length > 0 && <p>{resolution.missing_data.join('; ')}</p>}
           {manual && resolution.hints.length > 0 && <ul>{resolution.hints.map(hint => <li key={hint}>{hint}</li>)}</ul>}
+          {manual && recommendation && <div className="rv-recommendation" role="note" aria-label="Рекомендация">
+            <h4>Рекомендация</h4>
+            <p>{recommendation.text}</p>
+            <small>Подсказка, решение за экспертом{recommendation.text_source === 'llm' && ' · текст: модель'}</small>
+          </div>}
           {manual && (editing || alternative) && <p>{preview}</p>}
           {proposal && !editing && !alternative && <small>{documents[proposal.target_doc_id]?.file_name ?? proposal.target_doc_id}{proposal.target_clause && ` · п. ${proposal.target_clause}`}</small>}
         </section>
         {!saved && <div className="rv-actions">
+          {offerRecommendation && <button ref={saveButton} aria-keyshortcuts="Control+Enter Meta+Enter" type="button" className="rv-btn rv-primary" disabled={decide.isPending}
+            onClick={() => save('edit', recommendation.proposal?.text ?? recommendation.text)}>
+            Принять рекомендацию <kbd aria-hidden="true">Ctrl ↵</kbd>
+          </button>}
           {(!manual || editing || alternative) && <button ref={saveButton} aria-keyshortcuts="Control+Enter Meta+Enter" type="button" className="rv-btn rv-primary" disabled={decide.isPending || ((editing || alternative) && !preview.trim())} onClick={() => save(editing || alternative ? 'edit' : 'accept')}>
             {editing || alternative ? 'Сохранить решение' : proposal ? 'Принять' : 'Подтвердить вывод'} <kbd aria-hidden="true">Ctrl ↵</kbd>
           </button>}

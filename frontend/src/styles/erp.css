@@ -120,6 +120,11 @@ body { background: #f3f6f8; }
 .erp-page .rv-proposal { margin: 10px 0 12px; }
 .erp-page mark { border-radius: 0; background: #ffe9a8; }
 .erp-page .rv-saved { border-radius: 2px; }
+.rv-recommendation { margin-top: 10px; padding: 10px 14px; max-width: 75ch; border: 1px solid var(--line-strong); border-left: 3px solid var(--cyan-dark); background: var(--ice); }
+.rv-recommendation h4 { margin-bottom: 4px; color: var(--ink); font-size: 14px; font-weight: 500; }
+.rv-recommendation p { color: var(--ink); }
+.rv-recommendation small { display: block; color: var(--muted); font-size: 12px; }
+.rv-value small.rv-recommended { color: var(--cyan-dark); font-weight: 500; }
 
 @media (max-width: 1280px) {
   .erp-col-type, .erp-col-rule { display: none; }
