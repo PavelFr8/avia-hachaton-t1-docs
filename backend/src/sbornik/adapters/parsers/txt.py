@@ -50,11 +50,7 @@ def parse_text(path, doc_id, data, source, warnings):
         "doc_id": doc_id,
         "file_name": path.name,
         "format": path.suffix[1:].lower(),
-        "sha256": (
-            canonical_sha256(source)
-            if path.suffix.lower() == ".txt"
-            else sha256(data).hexdigest()
-        ),
+        "sha256": sha256(data).hexdigest(),
         "status": "unknown",
         "created_for_testing": False,
         "supersedes": [],

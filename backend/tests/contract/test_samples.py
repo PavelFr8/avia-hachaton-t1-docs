@@ -18,7 +18,8 @@ def test_documents_sample_is_valid_and_matches_set_a():
     ]
     for document in documents:
         raw = (SET_A_DIR / document.file_name).read_bytes()
-        assert hashlib.sha256(raw).hexdigest() == document.sha256
+        source = raw.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
+        assert hashlib.sha256(source.encode("utf-8")).hexdigest() == document.sha256
 
 
 def test_claims_sample_is_valid():
