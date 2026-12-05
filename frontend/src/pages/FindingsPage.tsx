@@ -7,6 +7,8 @@ import type { Document } from '../api/types'
 import { FindingCard } from '../components/FindingCard'
 import { FindingList, FindingStatus } from '../components/FindingList'
 import { findingSubject } from '../components/reviewPresentation'
+import { RunDashboard } from '../components/RunDashboard'
+import { scopeFindings, summarize } from '../findings/summary'
 import '../styles/review-studio.css'
 
 const exportFormats: ExportFormat[] = ['json', 'html', 'docx']
@@ -32,10 +34,13 @@ export function FindingsPage() {
     else next.delete('finding')
     return '/findings?' + next
   }
+  // Вид: finding → студия; type или view=all → список; иначе сводка.
+  const showList = Boolean(params.get('type')) || params.get('view') === 'all'
   function change(key: string, value: string) {
     const next = new URLSearchParams(params)
     if (value) next.set(key, value)
     else next.delete(key)
+    if (showList && !next.get('type')) next.set('view', 'all')
     next.delete('finding')
     setParams(next, { replace: key === 'q' })
   }
@@ -84,19 +89,20 @@ export function FindingsPage() {
   </section>
 
   const tab = params.get('status') ?? 'all'
-  const search = (params.get('q') ?? '').trim().toLocaleLowerCase('ru')
   const facets = [['verdict', 'Вердикт', VERDICT_LABELS], ['type', 'Тип', TYPE_LABELS], ['severity', 'Критичность', SEVERITY_LABELS]] as const
-  const visible = list.filter(f => {
-    if (tab === 'open' && f.decision || tab === 'done' && !f.decision) return false
-    if (facets.some(([k]) => params.get(k) && f[k] !== params.get(k))) return false
-    return !search || [findingSubject(f), f.finding_id, VERDICT_LABELS[f.verdict], ...[f.claim_a, f.claim_b].flatMap(c => [c.span.quote, c.span.clause_label, byId[c.doc_id]?.file_name])].join(' ').toLocaleLowerCase('ru').includes(search)
-  })
   const next = list.find(f => !f.decision) ?? list[0]
+  const runUrl = (extra: Record<string, string> = {}) => '/findings?' + new URLSearchParams({ run: runId, ...extra })
+  const typeUrl = (type: string) => runUrl({ type })
+  const reviewUrl = (type?: string) => {
+    const pool = type ? list.filter(f => f.type === type) : list
+    const first = pool.find(f => !f.decision) ?? pool[0]
+    return runUrl({ ...type && { type }, ...first && { finding: first.finding_id } })
+  }
   return <section className="studio-review">
-    <nav className="rv-crumb" aria-label="Навигация по проверке"><Link to="/history">‹ &nbsp; Мои проверки</Link></nav>
+    <nav className="rv-crumb" aria-label="Навигация по проверке">{showList ? <Link to={runUrl()}>‹ &nbsp; К сводке</Link> : <Link to="/history">‹ &nbsp; Мои проверки</Link>}</nav>
     <header className="rv-heading">
       <div><h1>Результаты проверки</h1><div className="rv-meta"><span>{runId}</span>{run.data && <span>Документов в анализе: {run.data.doc_ids.length}</span>}{status && <span>{RUN_STATUS_LABELS[status]}</span>}</div></div>
-      {status === 'done' && <div className="rv-heading-actions">{next && <Link className="rv-btn rv-primary" to={locationFor(next.finding_id)}>{done ? 'Продолжить разбор' : 'Разобрать'} &nbsp; ›</Link>}
+      {status === 'done' && <div className="rv-heading-actions">{showList && next && <Link className="rv-btn rv-primary" to={locationFor(next.finding_id)}>{done ? 'Продолжить разбор' : 'Разобрать'} &nbsp; ›</Link>}
         {!useMocks && <nav className="rv-exports" aria-label="Скачать отчёт">
           <span>Скачать отчёт</span>
           {exportFormats.map(format => <a key={format} className="rv-btn" href={api.exportUrl(runId, format)} download>{format.toUpperCase()}</a>)}
@@ -107,6 +113,7 @@ export function FindingsPage() {
     {(!status || !['done', 'failed'].includes(status)) && <p role="status">Идёт анализ{run.data?.stage && ` · ${run.data.stage}`}</p>}
     {status === 'done' && (findings.isLoading ? <p role="status">Загружаем находки…</p> : <>
       {detail && !selected && <p role="alert">Запрошенная находка отсутствует в этой проверке.</p>}
+      {showList ? <>
       <div className="rv-overview"><span>Решено {done} из {list.length}</span>{progress}</div>
       <div className="rv-filterbar">
         <div className="rv-tabs" role="group" aria-label="Статус решения">{([['all','Все',list.length],['open','Открытые',list.length-done],['done','Решённые',done]] as const).map(([v,l,n]) =>
@@ -116,7 +123,8 @@ export function FindingsPage() {
       <details className="rv-morefilters"><summary>Фильтры{facets.some(([key]) => params.get(key)) ? ' · включены' : ''}</summary>
         <div>{facets.map(([key,label,options]) => <label key={key}>{label}<select value={params.get(key) ?? ''} onChange={e => change(key,e.target.value)}><option value="">Все</option>{Object.entries(options).map(([v,l]) => <option key={v} value={v}>{l}</option>)}</select></label>)}</div>
       </details>
-      <FindingList findings={visible} documents={byId} detailUrl={locationFor}/>
+      <FindingList findings={scopeFindings(list, params, byId)} documents={byId} detailUrl={locationFor}/>
+      </> : <RunDashboard summary={summarize(list, byId)} typeUrl={typeUrl} reviewUrl={reviewUrl}/>}
       {!useMocks && <DraftPanel key={runId} runId={runId} />}
     </>)}
   </section>

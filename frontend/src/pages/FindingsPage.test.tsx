@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
-import { mockRun } from '../api/mocks'
+import { mockDocuments, mockFindings, mockRun } from '../api/mocks'
+import type { Finding } from '../api/types'
 import { FindingsPage } from './FindingsPage'
 
 afterEach(() => {
@@ -11,10 +12,89 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-function showPage() {
+function showPage(url = '/') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(<QueryClientProvider client={client}><MemoryRouter><FindingsPage /></MemoryRouter></QueryClientProvider>)
+  render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[url]}><FindingsPage /></MemoryRouter></QueryClientProvider>)
 }
+
+function mockFinishedRun(findings: Finding[] = mockFindings) {
+  const done = { ...mockRun, status: 'done' as const }
+  vi.spyOn(api, 'listAnalyses').mockResolvedValue([done])
+  vi.spyOn(api, 'listDocuments').mockResolvedValue(mockDocuments)
+  vi.spyOn(api, 'getAnalysis').mockResolvedValue(done)
+  vi.spyOn(api, 'listFindings').mockResolvedValue(findings)
+}
+
+async function tileValue(label: string) {
+  const term = await screen.findByText(label, { selector: 'dt' })
+  return term.nextElementSibling?.textContent
+}
+
+it('сводка показывает итоги проверки по моковым находкам', async () => {
+  mockFinishedRun()
+  showPage()
+  expect(await tileValue('Всего находок')).toBe('15')
+  expect(await tileValue('Требуют решения')).toBe('14')
+  expect(await tileValue('Противоречия')).toBe('8')
+  expect(await tileValue('Не противоречие')).toBe('3')
+  expect(screen.getByText('из них высокой критичности: 6')).toBeTruthy()
+  expect(screen.getByText('Решено 1 из 15')).toBeTruthy()
+  expect(screen.getAllByRole('article')).toHaveLength(6)
+  expect(screen.getByRole('img', { name: /^Находки по типам: Числовое значение — 5, открыто 4/ })).toBeTruthy()
+  expect(screen.getByRole('img', { name: /^Вердикты: Противоречие — 8/ })).toBeTruthy()
+  expect(screen.getByRole('img', { name: /^Критичность: Высокая — 6/ })).toBeTruthy()
+  expect(screen.getByRole('table', { name: 'Находки по парам документов' })).toBeTruthy()
+  expect(screen.queryByRole('searchbox', { name: 'Найти находку' })).toBeNull()
+})
+
+it('карточка типа ведёт к списку этого типа и к разбору его первой открытой находки', async () => {
+  mockFinishedRun()
+  showPage()
+  const units = await screen.findByRole('article', { name: 'Единицы измерения' })
+  expect(within(units).getByRole('link', { name: /Разобрать/ }).getAttribute('href')).toBe('/findings?run=RUN-0001&type=units&finding=FND-0002')
+  const numeric = screen.getByRole('article', { name: 'Числовое значение' })
+  expect(within(numeric).getByRole('link', { name: /Разобрать/ }).getAttribute('href')).toBe('/findings?run=RUN-0001&type=numeric&finding=FND-0009')
+  const list = within(units).getByRole('link', { name: 'Список' })
+  expect(list.getAttribute('href')).toBe('/findings?run=RUN-0001&type=units')
+  fireEvent.click(list)
+  expect((await screen.findByRole('link', { name: /К сводке/ })).getAttribute('href')).toBe('/findings?run=RUN-0001')
+  expect(await screen.findAllByRole('row')).toHaveLength(1 + 2)
+})
+
+it('кнопка «Разобрать все» ведёт к первой открытой находке', async () => {
+  mockFinishedRun()
+  showPage()
+  const reviewAll = await screen.findByRole('link', { name: /Разобрать все/ })
+  expect(reviewAll.textContent).toContain('14 открытых')
+  expect(reviewAll.getAttribute('href')).toBe('/findings?run=RUN-0001&finding=FND-0002')
+  fireEvent.click(reviewAll)
+  expect(await screen.findByText('Находка 2 из 15')).toBeTruthy()
+})
+
+it('view=all показывает весь список и ссылку на сводку', async () => {
+  mockFinishedRun()
+  showPage('/findings?run=RUN-0001&view=all')
+  expect((await screen.findByRole('link', { name: /К сводке/ })).getAttribute('href')).toBe('/findings?run=RUN-0001')
+  expect(await screen.findAllByRole('row')).toHaveLength(1 + 15)
+  expect(screen.queryByText('Всего находок', { selector: 'dt' })).toBeNull()
+})
+
+it('сброс фильтра по типу в списке оставляет список, а не уводит на сводку', async () => {
+  mockFinishedRun()
+  showPage('/findings?run=RUN-0001&type=units')
+  expect(await screen.findAllByRole('row')).toHaveLength(1 + 2)
+  fireEvent.change(screen.getByRole('combobox', { name: 'Тип' }), { target: { value: '' } })
+  expect(await screen.findAllByRole('row')).toHaveLength(1 + 15)
+})
+
+it('проверка без находок: «Расхождений не найдено», ссылка к документам и никаких графиков', async () => {
+  mockFinishedRun([])
+  showPage()
+  expect(await screen.findByRole('heading', { name: 'Расхождений не найдено' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'К документам' }).getAttribute('href')).toBe('/documents')
+  expect(screen.queryByRole('img')).toBeNull()
+  expect(screen.queryByRole('link', { name: /Разобрать/ })).toBeNull()
+})
 
 it('показывает ошибку сервера при загрузке запусков', async () => {
   vi.spyOn(api, 'listAnalyses').mockRejectedValue(new Error('Сервис недоступен'))

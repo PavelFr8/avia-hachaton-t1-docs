@@ -2,7 +2,10 @@ import { SEVERITY_LABELS, TYPE_LABELS, VERDICT_LABELS } from '../api/labels'
 import type { Document, Finding } from '../api/types'
 import { findingSubject } from '../components/reviewPresentation'
 
-export type Count = { key: string; label: string; total: number; open: number }
+type Severity = keyof typeof SEVERITY_LABELS
+
+// highest — высшая критичность в группе; заполняется только в byType.
+export type Count = { key: string; label: string; total: number; open: number; highest?: Severity }
 export type PairCount = { a: string; b: string; total: number }
 export type RunSummary = {
   total: number
@@ -24,6 +27,11 @@ function countBy(findings: Finding[], labels: Record<string, string>, keyOf: (f:
   })
 }
 
+function highestSeverity(group: Finding[]): Severity | undefined {
+  const levels = Object.keys(SEVERITY_LABELS) as Severity[]
+  return levels.find(level => group.some(f => f.severity === level))
+}
+
 export function summarize(findings: Finding[], documents: Record<string, Document>): RunSummary {
   const open = findings.filter(f => !f.decision).length
   const conflicts = findings.filter(f => f.verdict === 'conflict')
@@ -41,7 +49,8 @@ export function summarize(findings: Finding[], documents: Record<string, Documen
     conflicts: conflicts.length,
     highConflicts: conflicts.filter(f => f.severity === 'high').length,
     compatible: findings.filter(f => f.verdict === 'compatible').length,
-    byType: countBy(findings, TYPE_LABELS, f => f.type),
+    byType: countBy(findings, TYPE_LABELS, f => f.type)
+      .map(count => ({ ...count, highest: highestSeverity(findings.filter(f => f.type === count.key)) })),
     byVerdict: countBy(findings, VERDICT_LABELS, f => f.verdict),
     bySeverity: countBy(findings, SEVERITY_LABELS, f => f.severity),
     pairs: [...pairTotals.values()].sort((x, y) => y.total - x.total),

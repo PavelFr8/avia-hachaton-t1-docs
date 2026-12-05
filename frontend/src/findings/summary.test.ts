@@ -19,6 +19,15 @@ it('даёт типы без пустых в порядке TYPE_LABELS', () => 
   expect(s.byType[0]).toMatchObject({ label: 'Числовое значение', open: 4 })
 })
 
+it('даёт высшую критичность каждого типа, если она есть', () => {
+  const s = summarize(mockFindings, documents)
+  expect(s.byType.map(c => [c.key, c.highest])).toEqual([
+    ['numeric', 'high'], ['units', 'medium'], ['dates', 'high'], ['terminology', 'medium'], ['reference', 'medium'], ['modality', 'high'],
+  ])
+  const compatibleOnly = summarize(mockFindings.filter(f => f.finding_id === 'FND-0003'), documents)
+  expect(compatibleOnly.byType[0].highest).toBeUndefined()
+})
+
 it('с одним типом даёт один элемент byType', () => {
   const s = summarize(mockFindings.filter(f => f.type === 'units'), documents)
   expect(s.byType).toHaveLength(1)
