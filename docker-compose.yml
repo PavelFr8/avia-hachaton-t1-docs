@@ -15,12 +15,28 @@ services:
     ports:
       - "8000:8000"
 
+  # выгрузка архива: данные берёт у backend по HTTP, черновики — из тома data
+  exporter:
+    build:
+      context: .
+      dockerfile: exporter/Dockerfile
+    environment:
+      BACKEND_URL: http://backend:8000
+      DATA_DIR: /data
+    volumes:
+      - data:/data:ro
+    depends_on:
+      - backend
+    ports:
+      - "8001:8001"
+
   frontend:
     build:
       context: .
       dockerfile: frontend/Dockerfile
     depends_on:
       - backend
+      - exporter
     ports:
       - "8080:80"
 

@@ -5,6 +5,10 @@ services:
     ports: !reset []
     restart: unless-stopped
 
+  exporter:
+    ports: !reset []
+    restart: unless-stopped
+
   frontend:
     ports: !override
       - "80:80"
