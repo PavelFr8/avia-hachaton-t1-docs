@@ -177,6 +177,8 @@
 }
 .rv-sheet label.rv-value { cursor: pointer; }
 .rv-sheet label.rv-value:hover { background-color: #edf8fc; }
+.rv-sheet[data-selectable=true] { cursor: pointer; }
+.rv-sheet[data-selectable=true]:hover { background-color: #f7fcff; }
 .rv-table mark + .rv-table-excerpt { margin-top: 5px; font-size: 15px; color: var(--rv-muted); }
 .rv-card kbd { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; min-width:22px; border:1px solid #becdd5; border-radius:4px; background:#fff; color:#526574; padding:2px 5px; font-family:inherit; font-size:14px; font-weight:400; line-height:1.35; }
 .rv-value kbd { margin-left:auto; }

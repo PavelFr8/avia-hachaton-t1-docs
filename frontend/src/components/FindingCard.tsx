@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { api } from '../api/client'
 import { RULE_LABELS, SEVERITY_LABELS, SUBTYPE_LABELS, TYPE_LABELS } from '../api/labels'
 import type { Claim, Decision, DecisionIn, Document, Finding, Span } from '../api/types'
@@ -121,17 +121,23 @@ export function FindingCard({ finding, documents }: CardProps) {
         const doc = documents[span.doc_id]
         const ValueRow = !saved && canChooseSource ? 'label' : 'div'
         const selectedSource = !saved && !editing && selected === claim.claim_id && canChooseSource
-        return <figure key={claim.claim_id} className="rv-sheet" data-preferred={selectedSource} data-testid="quote">
-          <figcaption><FileIcon/><div><strong>{name(span)}</strong><small>{span.clause_label}
+        const selectable = !saved && canChooseSource && !decide.isPending
+        // Весь лист выбирает вариант; кнопки и сама радиокнопка работают как обычно.
+        const selectFromSheet = (event: MouseEvent<HTMLElement>) => {
+          if ((event.target as HTMLElement).closest('button, input, label, a')) return
+          selectClaim(claim)
+        }
+        return <figure key={claim.claim_id} className="rv-sheet" data-preferred={selectedSource} data-selectable={selectable} data-testid="quote"
+          onClick={selectable ? selectFromSheet : undefined}>
+          {mode === 'context' && <figcaption><FileIcon/><div><strong>{name(span)}</strong><small>{span.clause_label}
             {span.page != null && ` · стр. ${span.page}`}{span.line != null && ` · строка ${span.line}`}
             {doc?.version_date && <> · <time dateTime={doc.version_date}>{doc.version_date.split('-').reverse().join('.')}</time></>}
-          </small></div></figcaption>
+          </small></div></figcaption>}
           <ValueRow className="rv-value" data-selected={selectedSource}>
             {!saved && canChooseSource && <input ref={node => { sourceControls.current[index] = node }} type="radio" name={`source-${finding.finding_id}`} checked={selectedSource} disabled={decide.isPending}
               aria-label={`Выбрать вариант из ${name(span)}`} onChange={() => selectClaim(claim)}/>}
             <div><strong className={value && value.length > 42 ? 'rv-long' : ''}>{value ?? claim.term ?? claim.attribute ?? `Вариант ${index ? 'Б' : 'А'}`}</strong>
               {selectedSource || (saved?.action === 'accept' && winner?.claim_id === claim.claim_id) ? <small>Выбранный вариант</small> : winner?.claim_id === claim.claim_id && <small>Выбор по правилу</small>}</div>
-            {!saved && canChooseSource && <kbd aria-hidden="true">{index + 1}</kbd>}
           </ValueRow>
           {mode === 'context' && <blockquote><Quotation text={span.quote} value={value}/></blockquote>}
           <button type="button" className="rv-link rv-source-link" onClick={() => setOpenSpan(span)}>Открыть источник <span aria-hidden="true">↗</span></button>
@@ -140,7 +146,7 @@ export function FindingCard({ finding, documents }: CardProps) {
       <div className="rv-decisions" aria-busy={decide.isPending}>
         {saved ? <div className="rv-saved" role="status"><span aria-hidden="true">✓ &nbsp;</span><strong>{decisionLabels[saved.action]}</strong>{saved.final_text && <p>{saved.final_text}</p>}{saved.comment && <p>{saved.comment}</p>}</div> : <>
           <button ref={customButton} type="button" className="rv-btn rv-custom" aria-expanded={editing} onClick={() => setEditing(!editing)} disabled={decide.isPending}>
-            <span aria-hidden="true">{editing ? '◉' : '○'}</span> {manual ? 'Записать решение' : 'Изменить'} <kbd aria-hidden="true">3</kbd>
+            <span aria-hidden="true">{editing ? '◉' : '○'}</span> {manual ? 'Записать решение' : 'Изменить'}
           </button>
           {editing && <label className="rv-field">Текст решения<textarea value={text} onChange={e => setText(e.target.value)} rows={3}/></label>}
           <details className="rv-comment"><summary>＋ &nbsp; Комментарий</summary><label className="rv-field">Комментарий к решению<textarea rows={2} value={comment} onChange={e => setComment(e.target.value)}/></label></details>
