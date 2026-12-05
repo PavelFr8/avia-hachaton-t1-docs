@@ -1,10 +1,10 @@
 """Recognize printed document headers without relying on the upload name."""
 
-from datetime import datetime
 import re
 
 from sbornik.domain.extraction.dates import DATE, MONTH
 from sbornik.domain.extraction.directives import canonical_directive_id
+from sbornik.domain.extraction.printed_edition import confirmed_edition
 
 DIRECTIVE = re.compile(r"директива\s+л[её]тной\s+годности", re.I)
 DIRECTIVE_NUMBER = re.compile(
@@ -90,40 +90,7 @@ def printed_fields(row, metadata):
     return fields
 
 
-_COVER_CODE = re.compile(r"(?:РД|СТП)\s+\d+(?:[-–./]\d+)+", re.I)
-_EDITION_FOOTER = re.compile(
-    r"издание\s*№?\s*(\d+)\s+дата\s+издания\s*:?\s*"
-    r"(\d{2}\.\d{2}\.\d{4})\s+страница\s+\d+",
-    re.I,
-)
-
-
 def running_edition(pages):
     """Read an issue only when the cover and repeated footers identify it."""
-    if len(pages) < 3:
-        return {}
-    cover = pages[0].splitlines()
-    codes = {
-        line.strip() for line in cover if _COVER_CODE.fullmatch(line.strip())
-    }
-    if len(codes) != 1:
-        return {}
-    footers = []
-    for page in pages[1:]:
-        for line in page.splitlines()[-3:]:
-            match = _EDITION_FOOTER.fullmatch(line.strip())
-            if match:
-                footers.append(match.groups())
-                break
-    if len(footers) < 2 or len(set(footers)) != 1:
-        return {}
-    edition, issued = footers[0]
-    try:
-        day = datetime.strptime(issued, "%d.%m.%Y").date()
-    except ValueError:
-        return {}
-    return {
-        "designation": codes.pop(),
-        "edition": edition,
-        "version_date": day,
-    }
+    evidence = confirmed_edition(pages)
+    return evidence.metadata() if evidence else {}

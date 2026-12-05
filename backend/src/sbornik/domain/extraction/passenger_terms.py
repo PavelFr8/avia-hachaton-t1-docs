@@ -5,6 +5,8 @@ import re
 
 from sbornik.domain.extraction.numeric import _number, find_quantities
 
+UNSPECIFIED_THRESHOLD = "численный порог не указан"
+
 _REFUSAL_FRAME = re.compile(
     r"\b(?:вынужденн\w*\s+отказ\w*\s+(?:пассажир\w*\s+)?от\s+"
     r"(?:воздушн\w*\s+)?перевозк\w*\s+(?:считается|призна[её]тся)\s+"
@@ -64,7 +66,7 @@ def _delay_claim(text, match, context, numeric):
         value = {
             "kind": "text",
             "raw": match[0],
-            "text": "численный порог не указан",
+            "text": UNSPECIFIED_THRESHOLD,
         }
         kind = "requirement"
     else:

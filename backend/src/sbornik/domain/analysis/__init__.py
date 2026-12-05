@@ -36,6 +36,7 @@ from sbornik.domain.enums import (
 )
 from sbornik.domain.extraction import measurements
 from sbornik.domain.extraction.observations import OBSERVED
+from sbornik.domain.extraction.passenger_terms import UNSPECIFIED_THRESHOLD
 from sbornik.domain.models import (
     AnalysisSettings,
     Claim,
@@ -147,6 +148,18 @@ def analyze(
     evaluations.extend(schedule_reviews(claims))
     pairs = _candidate_pairs(claims, covered_refs)
 
+    issue_spans = {}
+    for claim in claims:
+        if claim.extraction_method != "rule:printed_edition":
+            continue
+        doc = documents_by_id.get(claim.doc_id)
+        if doc is None or claim.value is None:
+            continue
+        matches = (
+            claim.value.date_value == doc.version_date
+            and claim.value.text == doc.edition
+        )
+        issue_spans[doc.doc_id] = claim.span if matches else None
     for claim_a, claim_b in pairs:
         evaluation = _evaluate_pair(
             claim_a,
@@ -154,6 +167,7 @@ def analyze(
             documents_by_id,
             settings,
             filing_authorities,
+            issue_spans,
         )
         if evaluation is not None:
             evaluations.append((claim_a, claim_b, evaluation))
@@ -324,6 +338,7 @@ def _evaluate_pair(
     documents: dict[str, Document],
     settings: AnalysisSettings,
     filing_authorities: dict,
+    issue_spans: dict[str, Span | None],
 ) -> _Evaluation | None:
     if claim_a.kind == ClaimKind.REFERENCE:
         return _evaluate_reference(claim_a, claim_b, documents)
@@ -334,7 +349,11 @@ def _evaluate_pair(
     document_b = documents.get(claim_b.doc_id)
     if document_a is None or document_b is None:
         return None
-    if not _same_family(document_a, document_b) and any(
+    same_family = _same_family(document_a, document_b)
+    issues = _printed_issues(document_a, document_b, issue_spans)
+    if issues and issues[1].version_date > settings.analysis_date:
+        return None
+    if not same_family and any(
         doc.status == DocStatus.SUPERSEDED
         or (doc.effective_date and doc.effective_date > settings.analysis_date)
         for doc in (document_a, document_b)
@@ -375,6 +394,10 @@ def _evaluate_pair(
 
     document_a = documents[claim_a.doc_id]
     document_b = documents[claim_b.doc_id]
+    if issues and _threshold_form_changed(claim_a, claim_b):
+        return _threshold_edition_review(
+            claim_a, claim_b, issues, issue_spans, settings
+        )
     if claim_a.kind == ClaimKind.DEFINITION:
         return _evaluate_definition(
             claim_a,
@@ -404,6 +427,14 @@ def _evaluate_pair(
     result = _compare_values(claim_a, claim_b, settings)
     if result is None:
         return None
+    if (
+        issues
+        and result.verdict == Verdict.CONFLICT
+        and claim_a.kind == claim_b.kind == ClaimKind.QUANTITY
+    ):
+        return _threshold_edition_review(
+            claim_a, claim_b, issues, issue_spans, settings
+        )
     return _with_resolution(
         result,
         claim_a,
@@ -411,6 +442,199 @@ def _evaluate_pair(
         document_a,
         document_b,
         settings,
+    )
+
+
+def _threshold_form_changed(left: Claim, right: Claim) -> bool:
+    for qualitative, numeric in ((left, right), (right, left)):
+        if (
+            qualitative.kind == ClaimKind.REQUIREMENT
+            and qualitative.value
+            and qualitative.value.kind == ValueKind.TEXT
+            and qualitative.value.text == UNSPECIFIED_THRESHOLD
+            and numeric.kind == ClaimKind.QUANTITY
+            and numeric.value
+            and numeric.value.kind == ValueKind.RANGE
+            and (
+                numeric.value.low is not None or numeric.value.high is not None
+            )
+        ):
+            return True
+    return False
+
+
+_COMPANY_LINE = re.compile(
+    r'(?:ООО|ПАО|ОАО|ЗАО|АО|ФГУП|ГУП)\s+[«"„“].+[»"“”]', re.I
+)
+_QUOTES = str.maketrans({ch: '"' for ch in "«»„“”"})
+_ISSUER_ROLES = {"издатель", "организация-издатель", "выпускающая организация"}
+
+
+def _printed_publisher(document: Document) -> str | None:
+    if document.header_span is None:
+        return None
+    explicit, unlabelled = set(), set()
+    preceding_role = ""
+    for line in document.header_span.quote.splitlines():
+        prefix, colon, value = line.strip().partition(":")
+        role = _normalise(prefix) if colon else preceding_role
+        candidate = value.strip() if colon else prefix
+        if _COMPANY_LINE.fullmatch(candidate):
+            name = _normalise(candidate.translate(_QUOTES))
+            if role in _ISSUER_ROLES:
+                explicit.add(name)
+            elif not role:
+                unlabelled.add(name)
+        preceding_role = role if colon and not value.strip() else ""
+    names = explicit or unlabelled
+    return next(iter(names)) if len(names) == 1 else None
+
+
+def _printed_issues(doc_a, doc_b, issue_spans):
+    # Older uploads may retain the running edition fields without its span.
+    seen = doc_a.doc_id in issue_spans or doc_b.doc_id in issue_spans
+    legacy = all(
+        doc.header_span is None
+        and doc.status == DocStatus.UNKNOWN
+        and not doc.supersedes
+        and doc.effective_date is None
+        and re.fullmatch(
+            r"(?:РД|СТП)\s+\d+(?:[-–./]\d+)+", doc.designation or "", re.I
+        )
+        for doc in (doc_a, doc_b)
+    )
+    if not (seen or legacy):
+        return None
+    if (
+        doc_a.format != "pdf"
+        or doc_b.format != "pdf"
+        or not doc_a.designation
+        or _normalise(doc_a.designation) != _normalise(doc_b.designation or "")
+        or not doc_a.edition
+        or not doc_b.edition
+        or doc_a.edition == doc_b.edition
+        or not doc_a.version_date
+        or not doc_b.version_date
+        or doc_a.version_date == doc_b.version_date
+    ):
+        return None
+    return sorted((doc_a, doc_b), key=lambda doc: doc.version_date)
+
+
+def _threshold_edition_review(claim_a, claim_b, issues, issue_spans, settings):
+    earlier, later = issues
+    publisher_a, publisher_b = map(_printed_publisher, issues)
+    if publisher_a and publisher_b and publisher_a != publisher_b:
+        return None
+    if (
+        not publisher_a
+        or not publisher_b
+        or any(not issue_spans.get(doc.doc_id) for doc in issues)
+    ):
+        return _insufficient_evaluation(
+            claim_a,
+            claim_b,
+            Subtype.MISSING_METADATA,
+            "Нужно подтвердить издателя и сведения об обоих изданиях.",
+            ["сверить титульные листы и даты издания"],
+        )
+    if claim_a.scope.model_dump(exclude={"raw"}) != claim_b.scope.model_dump(
+        exclude={"raw"}
+    ):
+        return _insufficient_evaluation(
+            claim_a,
+            claim_b,
+            Subtype.UNRESOLVED_SCOPE,
+            "Редакции указывают разные условия применения.",
+            ["проверить применимость общего и частного требования"],
+        )
+
+    by_doc = {claim.doc_id: claim for claim in (claim_a, claim_b)}
+    history = []
+    for doc in issues:
+        claim = by_doc[doc.doc_id]
+        value = claim.value
+        wording = (
+            value.text if value.kind == ValueKind.TEXT else f"«{value.raw}»"
+        )
+        history.append(
+            f"Издание {doc.edition} от {doc.version_date:%d.%m.%Y}: {wording}."
+        )
+    detail = " ".join(history)
+    evaluation = _base_evaluation(
+        claim_a,
+        claim_b,
+        Verdict.VERSION,
+        Subtype.EDITION_CHANGE,
+        ContradictionType.NUMERIC,
+        "Изменилось числовое требование между изданиями.",
+        detail,
+        TraceOutcome.INFO,
+    )
+    explicit = _supersedes(later, earlier)
+    confirmed = (
+        later.status == DocStatus.ACTIVE
+        and earlier.status == DocStatus.SUPERSEDED
+    )
+    effective = later.effective_date
+    effective_now = (
+        effective is not None and effective <= settings.analysis_date
+    )
+    support = [doc.header_span for doc in issues] + [
+        issue_spans[doc.doc_id] for doc in issues
+    ]
+    if later.status not in {DocStatus.CANCELLED, DocStatus.SUPERSEDED} and (
+        explicit
+        and effective_now
+        or confirmed
+        and (not effective or effective_now)
+    ):
+        resolution = Resolution(
+            rule=(
+                RuleId.EXPLICIT_SUPERSEDE
+                if explicit
+                else RuleId.ACTIVE_EDITION
+            ),
+            winner_doc_id=later.doc_id,
+            winner_claim_id=by_doc[later.doc_id].claim_id,
+            reason=(
+                "В новой редакции прямо указана замена прежней."
+                if explicit
+                else "Статусы редакций подтверждают действующий документ."
+            ),
+        )
+        resolved = _version_evaluation(
+            evaluation, claim_a, claim_b, resolution, earlier.doc_id, later
+        )
+        return replace(
+            resolved,
+            finding_type=ContradictionType.NUMERIC,
+            explanation=detail,
+            supporting_spans=support,
+        )
+    resolution = Resolution(
+        rule=RuleId.EXPERT,
+        requires_expert=True,
+        reason=detail
+        + " Сверьте основание применимости редакции на дату анализа.",
+    )
+    trace = [
+        (
+            step.model_copy(
+                update={
+                    "detail": f"Общий издатель и шифр {earlier.designation}."
+                }
+            )
+            if step.code == "edition"
+            else step
+        )
+        for step in evaluation.rule_trace
+    ]
+    return replace(
+        evaluation,
+        resolution=resolution,
+        rule_trace=trace + _resolution_trace(resolution),
+        supporting_spans=support,
     )
 
 
@@ -1555,11 +1779,12 @@ def _severity(
 
 
 def _same_family(left: Document, right: Document) -> bool:
-    return bool(
-        left.designation
-        and right.designation
-        and _normalise(left.designation) == _normalise(right.designation)
-    )
+    if not left.designation or not right.designation:
+        return False
+    if _normalise(left.designation) != _normalise(right.designation):
+        return False
+    left_name, right_name = _printed_publisher(left), _printed_publisher(right)
+    return not (left_name and right_name and left_name != right_name)
 
 
 def _active_edition(

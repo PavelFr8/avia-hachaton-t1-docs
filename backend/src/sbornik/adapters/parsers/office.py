@@ -55,11 +55,23 @@ def _assemble(path, doc_id, data, segments, warnings):
         line = end + 1
         offset += len(segment.text) + 2
     parsed = parse_text(path, doc_id, data, "\n\n".join(parts), warnings)
-    if path.suffix.lower() == ".pdf" and segments and segments[0].page == 1:
+    if path.suffix.lower() == ".pdf" and locations and locations[1].page == 1:
         edition = running_edition(parts)
         document = parsed["document"]
-        if all(document.get(k) in (None, v) for k, v in edition.items()):
+        if edition and all(
+            document.get(k) in (None, v) for k, v in edition.items()
+        ):
             document.update(edition)
+            cover = parts[0]
+            document["header_span"] = {
+                "doc_id": doc_id,
+                "clause": "header",
+                "clause_label": "титульный лист",
+                "line": 1,
+                "start": 0,
+                "end": len(cover),
+                "quote": cover,
+            }
     for block in parsed["blocks"]:
         segment = locations[block["line"]]
         block["page"] = segment.page

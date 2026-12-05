@@ -55,6 +55,7 @@ from sbornik.domain.extraction.passenger_services import (
     merge_passenger_services,
 )
 from sbornik.domain.extraction.passenger_terms import passenger_term_fields
+from sbornik.domain.extraction.printed_edition import printed_edition_claim
 from sbornik.domain.extraction.procedures import (
     identify_check,
     term_definition,
@@ -426,6 +427,12 @@ def _pieces(text: str, offset: int) -> Iterator[tuple[int, int, str]]:
                     yield left, left + len(value), value
 
 
+def _claim_id(document_number, index):
+    # Pair document and local indices without global state.
+    diagonal = document_number - 1 + index
+    return f"CLM-{diagonal * (diagonal + 1) // 2 + document_number:04d}"
+
+
 def extract_claim_payloads(
     parsed: dict[str, Any], lexicons: Lexicons
 ) -> list[dict[str, Any]]:
@@ -554,13 +561,10 @@ def extract_claim_payloads(
                     fields_list.append(limit)
             for fields in fields_list:
                 position = fields.pop("table_position", None)
-                # Pair the document and local indices without global state.
-                diagonal = document_number - 1 + len(claims)
-                claim_number = diagonal * (diagonal + 1) // 2 + document_number
                 claims.append(
                     dict(
                         fields,
-                        claim_id=f"CLM-{claim_number:04d}",
+                        claim_id=_claim_id(document_number, len(claims)),
                         doc_id=doc_id,
                         span={
                             "doc_id": doc_id,
@@ -594,6 +598,11 @@ def extract_claim_payloads(
                         extraction_confidence=0.85,
                     )
                 )
+    edition = printed_edition_claim(parsed)
+    if edition:
+        claims.append(
+            dict(edition, claim_id=_claim_id(document_number, len(claims)))
+        )
     return claims
 
 
