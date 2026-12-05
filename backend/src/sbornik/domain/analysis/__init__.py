@@ -520,6 +520,15 @@ def _compare_values(
             ["задать правило пересчёта или условие «что наступит раньше»"],
         )
 
+    bases = {value_a.base_unit, value_b.base_unit}
+    if "business_day" in bases and len(bases) > 1:
+        return _insufficient_evaluation(
+            claim_a,
+            claim_b,
+            Subtype.INCOMPARABLE_BASIS,
+            "Рабочие и календарные дни требуют производственного календаря",
+            ["указать календарь и дату начала срока"],
+        )
     interval_a = _interval(value_a)
     interval_b = _interval(value_b)
     if interval_a is None or interval_b is None:
@@ -1032,6 +1041,11 @@ def _modality_conflict(
     force_b: Force,
     polarity_b: Polarity,
 ) -> bool:
+    if {force_a, force_b} == {Force.MUST_NOT, Force.MAY} and (
+        polarity_a == polarity_b == Polarity.POSITIVE
+    ):
+        return True
+
     def prohibited(force: Force, polarity: Polarity) -> bool:
         return force == Force.MUST_NOT or (
             force == Force.MAY and polarity == Polarity.NEGATIVE

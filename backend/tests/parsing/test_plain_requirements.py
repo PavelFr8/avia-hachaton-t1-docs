@@ -75,3 +75,45 @@ def test_quoted_device_and_measured_property(
     assert claim.dimension == dimension
     if dimension == "count":
         assert claim.scope.mode
+
+
+@pytest.mark.parametrize(
+    ("a", "b", "verdict"),
+    [
+        (
+            "Срок хранения ведомости составляет 8 месяцев.",
+            "Срок хранения ведомости составляет 9 месяцев.",
+            "conflict",
+        ),
+        (
+            "Продолжительность проверки составляет 2 часа.",
+            "Продолжительность проверки составляет 120 минут.",
+            "compatible",
+        ),
+        (
+            "Во время дневной смены число операторов должно составлять 3.",
+            "Во время ночной смены число операторов должно составлять 1.",
+            "compatible",
+        ),
+        (
+            "Запрещается открывать шкаф без ключа.",
+            "Разрешается открывать шкаф без ключа.",
+            "conflict",
+        ),
+        (
+            "Срок хранения ведомости составляет 8 рабочих дней.",
+            "Срок хранения ведомости составляет 8 дней.",
+            "insufficient_data",
+        ),
+    ],
+    ids=["retention", "duration", "shifts", "permission", "business-days"],
+)
+def test_requirements_without_part_number(client, a, b, verdict):
+    files = [
+        ("files", (name, f"1.1 {text}".encode()))
+        for name, text in [("a.txt", a), ("b.txt", b)]
+    ]
+    assert client.post("/api/documents", files=files).status_code == 201
+    run = client.post("/api/analyses", json={"llm_mode": "off"}).json()
+    (finding,) = client.get(f"/api/analyses/{run['run_id']}/findings").json()
+    assert finding["verdict"] == verdict

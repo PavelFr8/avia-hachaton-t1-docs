@@ -134,6 +134,8 @@ def _collect_scope(
                 applicability.setdefault(field, {})[code] = raw
             else:
                 value = match.groupdict().get("value", raw)
+                if field == "mode":
+                    value = "ночной" if "ночн" in raw.casefold() else "дневной"
                 if field == "phase":
                     value = value[:1].lower() + value[1:]
                 values = scope.setdefault(field, [])
@@ -307,6 +309,32 @@ def recognize_context(
         if attribute is not None
         else None
     )
+    if entity is None:
+        # Keep the entire object phrase so different records cannot match
+        # merely because both have a retention period.
+        subject_text = text
+        for start, end in reversed(excluded):
+            subject_text = subject_text[:start] + " " + subject_text[end:]
+        subject_text = subject_text.strip(" ,")
+        measured = re.match(
+            r"(?P<attribute>срок\s+\w+|продолжительность|длительность|"
+            r"число|количество)\s+(?P<object>[^.;:!?]+?)\s+"
+            r"(?=составляет\b|должн\w*\s+составлять\b|рав\w*\b)",
+            subject_text,
+            re.I,
+        )
+        instruction = re.fullmatch(
+            r"(?:запрещается|разрешается|допускается)\s+"
+            r"(?P<action>[а-яё]+ть)\s+(?P<object>[^.;!?]+)[.]?",
+            subject_text,
+            re.I,
+        )
+        if measured:
+            entity = measured["object"].casefold()
+            attribute_name = measured["attribute"].casefold()
+        elif instruction:
+            entity = instruction["object"].casefold()
+            action = instruction["action"].casefold()
     return ContextMatch(
         entity=entity,
         entity_key=entity.casefold() if entity is not None else None,

@@ -101,6 +101,15 @@ units:
     dimension: count
     base_unit: cell
     aliases: [ячейка, ячейки, ячеек]
+  - symbol: минута
+    dimension: calendar_time
+    base_unit: day
+    scale: '1/1440'
+    aliases: [минута, минуты, минут, мин, minute, minutes]
+  - symbol: рабочий день
+    dimension: calendar_time
+    base_unit: business_day
+    aliases: [рабочий день, рабочих дня, рабочих дней]
   - symbol: час
     dimension: calendar_time
     base_unit: day

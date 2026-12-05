@@ -156,6 +156,29 @@ def _requirement_fields(
     quantities = find_quantities(
         text, rules=lexicons.numeric, excluded=context.excluded_spans
     )
+    if not quantities and context.attribute_key in {"число", "количество"}:
+        count = re.search(
+            r"\bсоставля(?:ет|ть)\s+(?:ровно\s+)?(\d+)\s*[.]?$", text
+        )
+        if count:
+            value = int(count[1])
+            return [
+                dict(
+                    base,
+                    kind="quantity",
+                    dimension="count",
+                    value={
+                        "kind": "exact",
+                        "low": value,
+                        "high": value,
+                        "base_low": value,
+                        "base_high": value,
+                        "base_unit": "count",
+                        "raw": count[1],
+                    },
+                    extraction_method="rule:explicit_count",
+                )
+            ]
     if quantities and not patterns["compound_schedule"].search(text):
         return [
             dict(
