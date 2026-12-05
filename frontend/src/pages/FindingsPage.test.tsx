@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
 import { mockDocuments, mockFindings, mockRun } from '../api/mocks'
-import type { Finding } from '../api/types'
+import type { Decision, Finding } from '../api/types'
 import { FindingsPage } from './FindingsPage'
 
 afterEach(() => {
@@ -184,4 +184,20 @@ it('список: вкладки статуса считают в рамках �
   expect(screen.getByRole('button', { name: /^Решённые/ }).textContent).toContain('0')
   expect(screen.getAllByText(/Требует решения/)).toHaveLength(2)
   expect(screen.getAllByRole('link', { name: /Разобрать\s*›/ })[0].getAttribute('href')).toBe('/findings?run=RUN-0001&type=units&finding=FND-0002')
+})
+
+it('в колонке «Решение» списка показан выбранный вариант, а не «Решено»', async () => {
+  const decide = (finding: Finding, action: Decision['action']): Finding => ({ ...finding, decision: {
+    decision_id: finding.finding_id.replace('FND-', 'DEC-'), run_id: 'RUN-0001', finding_id: finding.finding_id,
+    action, user: 'expert', original_text: null, at: '2026-12-06T10:00:00+03:00',
+  } })
+  const [first, second, third, fourth] = mockFindings
+  mockFinishedRun([decide(first, 'accept'), decide(second, 'edit'), decide(third, 'reject'), { ...fourth, decision: null }])
+  showPage('/?run=RUN-0001&view=all')
+  const table = await screen.findByRole('table', { name: 'Результаты проверки документов' })
+  expect(within(table).getByText('Принято')).toBeTruthy()
+  expect(within(table).getByText('Изменено')).toBeTruthy()
+  expect(within(table).getByText('Отклонено')).toBeTruthy()
+  expect(within(table).getByText('Требует решения')).toBeTruthy()
+  expect(within(table).queryByText('Решено')).toBeNull()
 })

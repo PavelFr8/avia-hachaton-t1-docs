@@ -42,12 +42,13 @@
 .rv-badge[data-done=true] { color: #005e7d; background: var(--rv-ice); }
 .rv-heading,.rv-filterbar,.rv-overview,.rv-tools,.rv-pagination { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .rv-heading { margin-bottom: 24px; }
-.rv-overview { color: var(--rv-muted); font-size: 14px; margin-bottom: 20px; }
+/* Подпись «Решено N из M» и полоса прогресса стоят рядом, а не по краям строки. */
+.rv-overview { justify-content: flex-start; gap: 12px; color: var(--rv-muted); font-size: 14px; margin-bottom: 20px; }
 .rv-progress { height: 5px; min-width: 0; border: 0; border-radius: 3px; background: #dfe7eb; color: var(--rv-teal); overflow: hidden; }
 .rv-progress::-webkit-progress-bar { background: #dfe7eb; }
 .rv-progress::-webkit-progress-value { background: var(--rv-teal); border-radius: 3px; }
 .rv-progress::-moz-progress-bar { background: var(--rv-teal); }
-.rv-overview .rv-progress { max-width: 220px; width: 35%; }
+.rv-overview .rv-progress { width: 160px; max-width: 40%; }
 .rv-tabs,.rv-switch { display: flex; align-items: center; gap: 2px; min-width: 0; }
 .studio-review .rv-tabs button,.studio-review .rv-switch button { display: inline-flex; gap: 8px; padding: 9px 13px; font-size: 14px; min-height: 36px; border-radius: 6px; color: var(--rv-muted); }
 .studio-review .rv-tabs button[aria-pressed=true] { background: var(--rv-ice); color: var(--rv-teal); }

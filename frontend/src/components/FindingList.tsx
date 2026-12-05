@@ -1,12 +1,15 @@
 import { Link } from 'react-router-dom'
-import { VERDICT_LABELS } from '../api/labels'
-import type { Document, Finding } from '../api/types'
+import { DECISION_LABELS, VERDICT_LABELS } from '../api/labels'
+import type { Decision, Document, Finding } from '../api/types'
 import { evidenceValue, findingSubject } from './reviewPresentation'
 
+const DECISION_ICONS: Record<Decision['action'], string> = { accept: '✓', edit: '✎', reject: '✕' }
+
+/** Статус находки: что выбрал эксперт, или «Требует решения». */
 export function FindingStatus({ finding }: { finding: Finding }) {
-  const label = finding.decision?.action === 'reject' ? 'Отклонено' : finding.decision ? 'Решено' : 'Требует решения'
-  return <span className="rv-badge" data-done={Boolean(finding.decision)}>
-    <span aria-hidden="true">{finding.decision ? '✓' : '⚠'}</span> {label}
+  const action = finding.decision?.action
+  return <span className="rv-badge" data-done={Boolean(action)} data-action={action}>
+    <span aria-hidden="true">{action ? DECISION_ICONS[action] : '⚠'}</span> <span>{action ? DECISION_LABELS[action] : 'Требует решения'}</span>
   </span>
 }
 
