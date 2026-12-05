@@ -755,67 +755,6 @@
         }
       }
     },
-    "/api/analyses/{run_id}/export/zip": {
-      "get": {
-        "tags": [
-          "analyses"
-        ],
-        "summary": "Export Zip",
-        "description": "Архив из выбранных частей: отчёты и копии с принятыми правками.",
-        "operationId": "export_zip_api_analyses__run_id__export_zip_get",
-        "parameters": [
-          {
-            "name": "run_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Run Id"
-            }
-          },
-          {
-            "name": "include",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "array",
-              "items": {
-                "enum": [
-                  "json",
-                  "html",
-                  "docx",
-                  "drafts",
-                  "diffs"
-                ],
-                "type": "string"
-              },
-              "minItems": 1,
-              "title": "Include"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/analyses/{run_id}/draft": {
       "post": {
         "tags": [

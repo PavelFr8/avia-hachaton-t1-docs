@@ -35,7 +35,7 @@
    ```bash
    make install
    ```
-3. Запустите бэкенд (http://localhost:8000/docs) и фронт (http://localhost:5173):
+3. Запустите бэкенд (http://localhost:8000/docs), сервис выгрузки (http://localhost:8001/docs) и фронт (http://localhost:5173):
    ```bash
    make run
    ```
@@ -50,7 +50,7 @@
 make mocks
 ```
 
-В Docker (фронт на http://localhost:8080, API на :8000):
+В Docker (фронт на http://localhost:8080, API на :8000, выгрузка на :8001):
 
 ```bash
 docker compose up --build
@@ -60,6 +60,12 @@ docker compose up --build
 
 ```bash
 make eval
+```
+
+Архив с итогами проверки собирает отдельный сервис `exporter/`: в интерфейсе кнопка «Выгрузить» на странице результатов. В архиве папка `Сверка_<документы>_<дата>` с отчётом в одном формате (JSON, HTML или DOCX) и, по выбору, согласованными копиями и diff. Контракт — [docs/contract.md, раздел 9](docs/contract.md). Тесты сервиса:
+
+```bash
+cd exporter && uv run pytest
 ```
 
 Черновик редакции пишется в `DATA_DIR/drafts/<run_id>/`. Скопировать его из Docker:

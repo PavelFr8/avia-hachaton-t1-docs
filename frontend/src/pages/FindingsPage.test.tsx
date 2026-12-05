@@ -125,60 +125,6 @@ it.each([
   expect(message).not.toContain('/tmp/empty')
 })
 
-it('даёт скачать отчёт в JSON, HTML и DOCX и предупреждает, что это материал для эксперта', async () => {
-  const done = { ...mockRun, status: 'done' as const }
-  vi.spyOn(api, 'listAnalyses').mockResolvedValue([done])
-  vi.spyOn(api, 'listDocuments').mockResolvedValue([])
-  vi.spyOn(api, 'getAnalysis').mockResolvedValue(done)
-  vi.spyOn(api, 'listFindings').mockResolvedValue([])
-  showPage()
-  for (const format of ['JSON', 'HTML', 'DOCX']) {
-    const link = await screen.findByRole('link', { name: format })
-    expect(link.getAttribute('href')).toBe(`/api/analyses/${done.run_id}/export?format=${format.toLowerCase()}`)
-  }
-  expect(screen.getByText(/Материал для проверки экспертом/)).toBeTruthy()
-})
-
-it('архив ZIP собирается из отмеченных галочками файлов', async () => {
-  mockFinishedRun([])
-  showPage()
-  const panel = await screen.findByRole('group', { name: 'Что положить в архив' })
-  const box = (name: RegExp) => within(panel).getByRole('checkbox', { name }) as HTMLInputElement
-  expect(box(/JSON/).checked).toBe(true)
-  expect(box(/Согласованные копии/).checked).toBe(true)
-  expect(box(/HTML/).checked).toBe(false)
-  expect(box(/DOCX/).checked).toBe(false)
-  expect(box(/Изменения/).checked).toBe(false)
-  const zipLink = () => screen.getByRole('link', { name: 'Скачать ZIP' })
-  expect(zipLink().getAttribute('href')).toBe('/api/analyses/RUN-0001/export/zip?include=json&include=drafts')
-  fireEvent.click(box(/DOCX/))
-  fireEvent.click(box(/Изменения/))
-  expect(zipLink().getAttribute('href')).toBe('/api/analyses/RUN-0001/export/zip?include=json&include=docx&include=drafts&include=diffs')
-  for (const name of [/JSON/, /DOCX/, /Согласованные копии/, /Изменения/]) fireEvent.click(box(name))
-  expect(screen.queryByRole('link', { name: 'Скачать ZIP' })).toBeNull()
-  expect((screen.getByRole('button', { name: 'Скачать ZIP' }) as HTMLButtonElement).disabled).toBe(true)
-  expect(screen.getByText('Отметьте хотя бы один файл.')).toBeTruthy()
-})
-
-it('собирает черновик редакции в копиях и показывает, куда он записан', async () => {
-  const done = { ...mockRun, status: 'done' as const }
-  vi.spyOn(api, 'listAnalyses').mockResolvedValue([done])
-  vi.spyOn(api, 'listDocuments').mockResolvedValue([])
-  vi.spyOn(api, 'getAnalysis').mockResolvedValue(done)
-  vi.spyOn(api, 'listFindings').mockResolvedValue([])
-  const createDraft = vi.spyOn(api, 'createDraft').mockResolvedValue({
-    files: [{
-      doc_id: 'DOC-002',
-      path: '/data/drafts/RUN-0001/doc2_reglament.согласовано.txt',
-      diff_path: '/data/drafts/RUN-0001/doc2_reglament.diff',
-    }],
-  })
-  showPage()
-  fireEvent.click(await screen.findByRole('button', { name: 'Собрать черновик редакции' }))
-  expect(await screen.findByText('/data/drafts/RUN-0001/doc2_reglament.согласовано.txt')).toBeTruthy()
-  expect(createDraft).toHaveBeenCalledWith(done.run_id)
-})
-
 it('студия на type=units ходит только по находкам этого типа и сохраняет фильтр в ссылках', async () => {
   mockFinishedRun()
   showPage('/findings?run=RUN-0001&type=units&finding=FND-0002')
@@ -226,4 +172,67 @@ it('в колонке «Решение» списка назван выбран�
   const statuses = within(table).getAllByRole('row').slice(1).map(row => row.querySelector('.rv-badge')?.textContent?.trim())
   expect(statuses).toEqual(['✓ Первый источник', '✓ Второй источник', '✎ Новый вариант', '✕ Отклонено', '⚠ Требует решения'])
   expect(within(table).queryByText('Изменено')).toBeNull()
+})
+
+const undecided = () => mockFindings.map(finding => ({ ...finding, decision: null }))
+
+it('после сводки спрашивает: выгрузить отчёт или внести изменения', async () => {
+  mockFinishedRun()
+  showPage()
+  const next = await screen.findByRole('region', { name: 'Что дальше?' })
+  expect(within(next).getByRole('link', { name: /Внести изменения/ }).getAttribute('href')).toBe('/findings?run=RUN-0001&finding=FND-0002')
+  expect(within(next).getByRole('button', { name: 'Выгрузить отчёт' })).toBeTruthy()
+  expect(screen.getByText(/Материал для проверки экспертом/)).toBeTruthy()
+  expect(screen.queryByRole('link', { name: 'JSON' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Собрать черновик редакции' })).toBeNull()
+})
+
+it('окно выгрузки: отчёт одного формата, копии и diff галочками', async () => {
+  mockFinishedRun()
+  showPage()
+  fireEvent.click(within(await screen.findByRole('region', { name: 'Что дальше?' })).getByRole('button', { name: 'Выгрузить отчёт' }))
+  const dialog = screen.getByRole('dialog', { name: 'Выгрузка отчёта' })
+  const download = () => within(dialog).getByRole('link', { name: 'Скачать архив' }).getAttribute('href')
+  expect((within(dialog).getByRole('radio', { name: /HTML/ }) as HTMLInputElement).checked).toBe(true)
+  expect(download()).toBe('/api/exports/RUN-0001?report=html&include=drafts&include=diffs')
+  fireEvent.click(within(dialog).getByRole('radio', { name: /JSON/ }))
+  fireEvent.click(within(dialog).getByRole('checkbox', { name: /Изменения/ }))
+  expect(download()).toBe('/api/exports/RUN-0001?report=json&include=drafts')
+  expect(within(dialog).getAllByRole('radio').filter(radio => (radio as HTMLInputElement).checked)).toHaveLength(1)
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Отмена' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it('пока решений нет, в архив идёт только отчёт', async () => {
+  mockFinishedRun(undecided())
+  showPage('/findings?run=RUN-0001&view=all')
+  fireEvent.click(await screen.findByRole('button', { name: 'Выгрузить' }))
+  const dialog = screen.getByRole('dialog', { name: 'Выгрузка отчёта' })
+  for (const name of [/Согласованные копии/, /Изменения/]) {
+    const box = within(dialog).getByRole('checkbox', { name }) as HTMLInputElement
+    expect(box.disabled).toBe(true)
+    expect(box.checked).toBe(false)
+  }
+  expect(within(dialog).getByText('Появятся после решений по находкам.')).toBeTruthy()
+  expect(within(dialog).getByRole('link', { name: 'Скачать архив' }).getAttribute('href')).toBe('/api/exports/RUN-0001?report=html')
+})
+
+it('когда все находки разобраны, разбор предлагает выгрузить отчёт', async () => {
+  const decided = mockFindings.map(finding => ({ ...finding, decision: finding.decision ?? {
+    decision_id: finding.finding_id.replace('FND-', 'DEC-'), run_id: 'RUN-0001', finding_id: finding.finding_id,
+    action: 'reject' as const, user: 'expert', original_text: null, at: '2026-12-06T10:00:00+03:00',
+  } }))
+  mockFinishedRun(decided)
+  showPage('/findings?run=RUN-0001&finding=FND-0003')
+  const finish = await screen.findByRole('status', { name: 'Разбор завершён' })
+  expect(finish.textContent).toContain('Все находки разобраны')
+  fireEvent.click(within(finish).getByRole('button', { name: 'Выгрузить отчёт' }))
+  expect(screen.getByRole('dialog', { name: 'Выгрузка отчёта' })).toBeTruthy()
+})
+
+it('пока есть открытые находки, баннера о завершении нет', async () => {
+  mockFinishedRun()
+  showPage('/findings?run=RUN-0001&finding=FND-0003')
+  expect(await screen.findByText(/Находка 3 из 15/)).toBeTruthy()
+  expect(screen.queryByRole('status', { name: 'Разбор завершён' })).toBeNull()
 })

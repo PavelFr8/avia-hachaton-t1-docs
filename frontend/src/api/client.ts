@@ -21,7 +21,8 @@ import type {
 export const useMocks = import.meta.env.VITE_USE_MOCKS === 'true'
 
 export type ExportFormat = 'json' | 'html' | 'docx'
-export type ZipPart = ExportFormat | 'drafts' | 'diffs'
+/** Что ещё положить в архив рядом с отчётом (docs/contract.md, раздел 9). */
+export type ArchivePart = 'drafts' | 'diffs'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api${path}`, init)
@@ -119,8 +120,9 @@ export const api = {
   exportUrl: (runId: string, format: ExportFormat = 'json'): string =>
     `/api/analyses/${runId}/export?format=${format}`,
 
-  zipUrl: (runId: string, parts: ZipPart[]): string =>
-    `/api/analyses/${runId}/export/zip?` + new URLSearchParams(parts.map(part => ['include', part])),
+  /** Архив от сервиса выгрузки: отчёт одного формата и выбранные части. */
+  exportArchiveUrl: (runId: string, report: ExportFormat, include: ArchivePart[]): string =>
+    `/api/exports/${runId}?` + new URLSearchParams([['report', report], ...include.map(part => ['include', part])]),
 
   getAdminMetrics: (): Promise<AdminMetrics> =>
     useMocks ? Promise.resolve(mockAdminMetrics) : request('/admin/metrics'),

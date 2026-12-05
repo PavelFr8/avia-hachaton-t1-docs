@@ -504,7 +504,6 @@ class TelemetrySink(Protocol):
 | `POST /api/analyses/{run_id}/findings/{finding_id}/decisions` | `DecisionIn` | `Decision` | 201, 404, 422 (edit без `final_text`) |
 | `GET /api/decisions` | query: `run_id` | `list[Decision]` — журнал | 200 |
 | `GET /api/analyses/{run_id}/export` | query: `format=json\|html\|docx` | файл, `Content-Disposition: attachment` | 200, 404, 422 |
-| `GET /api/analyses/{run_id}/export/zip` | query: `include` — один или несколько из `json`, `html`, `docx`, `drafts`, `diffs` (повторяется: `?include=json&include=drafts`) | `application/zip`, `sbornik_<run_id>.zip`: отчёты `sbornik_<run_id>.<формат>`, копии с принятыми правками в `согласованные/`, их diff в `diff/`. Копии и diff — только по документам, где есть принятые правки | 200, 404, 422 (пустой или неизвестный `include`) |
 | `GET /api/admin/metrics` | query: `run_id` (по умолчанию последний) | `AdminMetrics` | 200 |
 | `GET /api/help/topics` | — | `list[HelpTopic]` | 200 |
 | `POST /api/help/ask` | `HelpQuestion` | `HelpAnswer` | 200, 422 (пустой или из одних пробелов вопрос, вопрос длиннее 500 символов, в истории больше 6 реплик или реплика длиннее 1200 символов) |
@@ -728,3 +727,37 @@ cache_dir: .cache/llm
 | `DATA_DIR` | где SQLite, загруженные файлы и кэш (по умолчанию `./data`) |
 
 Точные URI моделей берём из консоли AI Studio и проверяем одним запросом с `response_format` типа `json_schema` (задача пятницы).
+
+## 9. Сервис выгрузки `exporter`
+
+Отдельный сервис в папке `exporter/` (владелец — Максим). Собирает архив с итогами проверки: отчёт и, по желанию, копии документов с принятыми правками. Сам ничего не анализирует: данные берёт у бэкенда по HTTP, копии читает из общего тома `data` (только чтение).
+
+| Метод и путь | Запрос | Ответ | Коды |
+|---|---|---|---|
+| `GET /api/exports/health` | — | `{status: "ok"}` | 200 |
+| `GET /api/exports/{run_id}` | query: `report=json\|html\|docx` (один формат, по умолчанию `html`); `include` — ноль или несколько из `drafts`, `diffs` (повторяется: `?include=drafts&include=diffs`) | `application/zip` | 200; 404 — запуск не найден; 409 — анализ не завершён; 422 — неизвестный формат или часть; 502 — бэкенд недоступен |
+
+Отчёт в архиве всегда один. Нужен второй формат — выгрузка запускается ещё раз.
+
+**Состав архива.** Архив всегда содержит одну папку с тем же именем, даже если файл в ней один:
+
+```
+Сверка_demo1_normativ_demo2_reglament_2026-12-06.zip
+└── Сверка_demo1_normativ_demo2_reglament_2026-12-06/
+    ├── отчёт.html                          отчёт в выбранном формате
+    ├── согласованные/<имя>.согласовано.txt  include=drafts
+    └── diff/<имя>.diff                      include=diffs
+```
+
+Копии и diff собирает `POST /api/analyses/{run_id}/draft` бэкенда. Они есть только у документов, в которые внесены принятые правки. Если правок нет, папок `согласованные/` и `diff/` в архиве нет.
+
+**Имя архива и папки:** `Сверка_<документы>_<analysis_date>`.
+
+- `<документы>` — имена файлов запуска без расширения, в порядке `doc_ids`, через `_`. Каждое имя обрезается до 40 символов.
+- Если документов больше трёх, берутся первые три и добавляется `_и_ещё_<N>`.
+- Пробелы и символы `\ / : * ? " < > |` заменяются на `_`, повторы `_` схлопываются.
+- `Content-Disposition: attachment; filename="sbornik_<run_id>.zip"; filename*=UTF-8''<имя>.zip` — браузер берёт русское имя из `filename*`.
+
+**Расширение.** Части архива зарегистрированы в `exporter/src/sbornik_exporter/parts.py`. Новая часть — класс с полем `key` и методом `collect(context) -> list[ArchiveFile]`, добавленный в реестр `PARTS`. Новый формат отчёта — строка в `REPORT_FORMATS`.
+
+**Окружение:** `BACKEND_URL` (по умолчанию `http://localhost:8000`), `DATA_DIR` — та же папка данных, что у бэкенда (по умолчанию `../backend/data`). Порт 8001. nginx отдаёт `/api/exports/` сервису, остальное `/api/` — бэкенду.
