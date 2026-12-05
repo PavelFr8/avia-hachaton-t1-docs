@@ -1,18 +1,17 @@
 /* Сводка проверки: /findings без type, view и finding. Цвета — только токены из tokens.css. */
 .db {
   /*
-   * Заливки графиков. Теплый — требует внимания, холодный — спокойно, серый — данных нет.
-   * --color-version и --color-insufficient почти совпадают с --color-compatible и --color-conflict
-   * (ΔE OKLab < 3 — соседние сектора сливаются), поэтому «Редакция» и «Не хватает данных»
-   * берут другие токены палитры. Каждый цвет продублирован подписью в легенде.
+   * Заливки графиков — только оттенки Т1. Тёмно-синий — требует внимания,
+   * голубой — спокойно, светлый — решено или данных мало.
+   * Каждый цвет продублирован подписью в легенде.
    */
-  --db-open: var(--color-conflict);
-  --db-decided: var(--cyan-dark);
-  --db-conflict: var(--color-conflict);
-  --db-compatible: var(--color-compatible);
-  --db-version: var(--cyan);
-  --db-insufficient_data: var(--line-strong);
-  --db-anomaly: var(--ink);
+  --db-open: var(--t1-blue);
+  --db-decided: var(--t1-sky);
+  --db-conflict: var(--t1-blue);
+  --db-compatible: var(--cyan);
+  --db-version: var(--t1-navy);
+  --db-insufficient_data: var(--t1-sky);
+  --db-anomaly: var(--t1-pale);
   display: grid;
   gap: calc(var(--space) * 5);
 }
@@ -56,7 +55,8 @@
 .db-card dt { color: var(--muted); font-size: 13px; }
 .db-card dd { margin: 0; font-size: 20px; font-weight: 500; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .db-card dd[data-level] { justify-self: start; padding: 2px 8px; border-radius: 5px; background: var(--canvas); color: var(--ink); font-size: 14px; }
-.db-card dd[data-level=high] { background: var(--amber-bg); color: var(--color-conflict); }
+.db-card dd[data-level=high] { background: var(--t1-blue); color: white; }
+.db-card dd[data-level=medium] { background: var(--t1-pale); color: var(--t1-navy); }
 .db-card .rv-progress { width: 100%; }
 .db-card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .studio-review .db-card-actions .rv-btn { flex: 1; min-height: 40px; }
