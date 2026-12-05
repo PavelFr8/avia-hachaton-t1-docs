@@ -7,7 +7,7 @@ from docx import Document as WordDocument
 from sbornik.adapters.exporters.html_export import export_html
 from sbornik.adapters.exporters.report import build_report
 from sbornik.domain.models import FindingFilters
-from tests.conftest import FixedClock
+from tests.conftest import analyze, FixedClock, SET_A_FILES, upload
 
 DISCLAIMER = "Материал для проверки экспертом"
 DOCX_MIME = (
@@ -93,3 +93,47 @@ def test_export_rejects_unknown_format(set_a_run):
     client, run, _, _ = set_a_run
     response = client.get(f"/api/analyses/{run['run_id']}/export?format=pdf")
     assert response.status_code == 422
+
+
+def test_human_reports_keep_source_and_retrieval_date_after_removal(client):
+    document = upload(client, SET_A_FILES)[0]
+    source = "https://example.invalid/release/123"
+    path = "/api/documents/" + document["doc_id"]
+    client.patch(
+        path, json={"source_url": source, "retrieved_at": "2026-11-18"}
+    ).raise_for_status()
+    run = analyze(client)
+    client.delete(path).raise_for_status()
+    url = f"/api/analyses/{run['run_id']}/export"
+    html = client.get(url, params={"format": "html"}).text
+    response = client.get(url, params={"format": "docx"})
+    docx = WordDocument(io.BytesIO(response.content))
+    for text in (html, "\n".join(docx.element.xpath(".//w:t/text()"))):
+        assert document["file_name"] in text
+        assert source in text
+        assert "18.11.2026" in text
+
+
+def test_expert_referral_keeps_its_proposed_next_action_in_reports(client):
+    texts = [
+        "1.1 Для ТП-35 допустима разность показаний по модулю "
+        "не более 0,7 °C.",
+        "1.1 Итоговое измерение\n"
+        "2а | ТП-35 | 15,0 °C и 17,0 °C | Готовность подтверждена",
+    ]
+    client.post(
+        "/api/documents",
+        files=[
+            ("files", (f"{i}.txt", s.encode())) for i, s in enumerate(texts)
+        ],
+    ).raise_for_status()
+    url = "/api/analyses/" + analyze(client)["run_id"]
+    (finding,) = client.get(url + "/findings").json()
+    assert finding["resolution"]["requires_expert"]
+    instruction = finding["proposal"]["text"]
+    html = client.get(url + "/export", params={"format": "html"}).text
+    response = client.get(url + "/export", params={"format": "docx"})
+    docx = WordDocument(io.BytesIO(response.content))
+    for text in (html, "\n".join(docx.element.xpath(".//w:t/text()"))):
+        assert finding["resolution"]["reason"] in text
+        assert instruction in text

@@ -18,7 +18,7 @@ export function RunList({ search = '', condensed = false, onSelect }: {
   search?: string; condensed?: boolean; onSelect?: () => void
 }) {
   const runs = useQuery({ queryKey: ['analyses'], queryFn: api.listAnalyses })
-  const documents = useQuery({ queryKey: ['documents'], queryFn: api.listDocuments })
+  const documents = useQuery({ queryKey: ['documents'], queryFn: () => api.listDocuments() })
   if (runs.isPending || documents.isPending) return <p role="status">Загружаем проверки…</p>
   if (runs.isError || documents.isError) return <p role="alert">Не удалось загрузить список проверок.</p>
   const query = search.trim().toLocaleLowerCase('ru')

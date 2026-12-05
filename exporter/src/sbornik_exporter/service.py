@@ -27,9 +27,7 @@ class ExportService:
         run = self._backend.run(run_id)
         if run.status != "done":
             raise RunNotReadyError("Анализ ещё не завершён")
-        name = archive_name(
-            self._backend.file_names(run.doc_ids), run.analysis_date
-        )
+        name = archive_name(self._backend.file_names(run), run.analysis_date)
         context = ExportContext(run, self._backend, self._data_dir)
         files = [report_file(context, report_format)]
         for key, part in PARTS.items():

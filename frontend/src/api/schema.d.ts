@@ -1246,7 +1246,9 @@ export interface operations {
     };
     list_documents_api_documents_get: {
         parameters: {
-            query?: never;
+            query?: {
+                run_id?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1260,6 +1262,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Document"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1394,7 +1405,9 @@ export interface operations {
     };
     get_document_text_api_documents__doc_id__text_get: {
         parameters: {
-            query?: never;
+            query?: {
+                run_id?: string | null;
+            };
             header?: never;
             path: {
                 doc_id: string;

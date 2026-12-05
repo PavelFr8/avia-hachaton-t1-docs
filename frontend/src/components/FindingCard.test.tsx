@@ -138,7 +138,7 @@ it('открывает весь исходный документ и выдел�
   const dialog = await screen.findByRole('dialog')
   const excerpt = await within(dialog).findByText(span.quote, { selector: 'mark' })
   expect(excerpt.parentElement!.textContent).toBe(full)
-  expect(read).toHaveBeenCalledWith(span.doc_id)
+  expect(read).toHaveBeenCalledWith(span.doc_id, finding.run_id)
 })
 
 it('сохраняет выбор другого источника как ручное решение только после подтверждения', async () => {

@@ -17,11 +17,13 @@ const RunDashboard = lazy(() => import('../components/RunDashboard').then(m => (
 export function FindingsPage() {
   const [params, setParams] = useSearchParams()
   const runs = useQuery({ queryKey: ['analyses'], queryFn: api.listAnalyses })
-  const documents = useQuery({ queryKey: ['documents'], queryFn: api.listDocuments })
   const runId = params.get('run') ?? [...(runs.data ?? [])].sort((a, b) => b.run_id.localeCompare(a.run_id))[0]?.run_id
   const run = useQuery({
     queryKey: ['analysis', runId], queryFn: () => api.getAnalysis(runId!), enabled: Boolean(runId),
     refetchInterval: query => query.state.data && ['done', 'failed'].includes(query.state.data.status) ? false : 1000,
+  })
+  const documents = useQuery({
+    queryKey: ['run-documents', runId], queryFn: () => api.listDocuments(runId!), enabled: run.data?.status === 'done',
   })
   const findings = useQuery({
     queryKey: ['findings', runId], queryFn: () => api.listFindings(runId!), enabled: run.data?.status === 'done',

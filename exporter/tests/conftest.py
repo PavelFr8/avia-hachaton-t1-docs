@@ -27,6 +27,7 @@ class FakeBackend:
     )
     drafts: list[dict] = field(default_factory=list)
     calls: list[str] = field(default_factory=list)
+    removed_docs: set[str] = field(default_factory=set)
     down: bool = False
 
     def add_draft(self, stem: str, text: str, diff: str) -> None:
@@ -56,12 +57,21 @@ class FakeBackend:
                     "doc_ids": doc_ids,
                 },
             )
+        documents = [
+            {"doc_id": doc_id, "file_name": name}
+            for doc_id, name in zip(doc_ids, self.file_names)
+        ]
         if route == "GET /api/documents":
-            documents = [
-                {"doc_id": doc_id, "file_name": name}
-                for doc_id, name in zip(doc_ids, self.file_names)
-            ]
-            return httpx.Response(200, json=documents)
+            if request.url.params.get("run_id") == RUN_ID:
+                return httpx.Response(200, json=documents)
+            return httpx.Response(
+                200,
+                json=[
+                    d
+                    for d in documents
+                    if d["doc_id"] not in self.removed_docs
+                ],
+            )
         if route == f"GET /api/analyses/{RUN_ID}/export":
             report_format = request.url.params["format"]
             return httpx.Response(200, content=REPORTS[report_format])

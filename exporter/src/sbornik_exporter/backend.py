@@ -49,11 +49,13 @@ class BackendClient:
             doc_ids=data["doc_ids"],
         )
 
-    def file_names(self, doc_ids: list[str]) -> list[str]:
+    def file_names(self, run: RunInfo) -> list[str]:
         """Имена файлов в порядке doc_ids; без имени — сам doc_id."""
-        documents = self._send("GET", "/api/documents").json()
+        documents = self._send(
+            "GET", "/api/documents", {"run_id": run.run_id}
+        ).json()
         names = {item["doc_id"]: item["file_name"] for item in documents}
-        return [names.get(doc_id, doc_id) for doc_id in doc_ids]
+        return [names.get(doc_id, doc_id) for doc_id in run.doc_ids]
 
     def report(self, run_id: str, report_format: str) -> bytes:
         path = f"/api/analyses/{run_id}/export"

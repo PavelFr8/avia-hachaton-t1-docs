@@ -19,10 +19,10 @@ function Quotation({ text, value }: { text: string; value?: string }) {
   return <>{text.slice(0, pos)}<mark>{value}</mark>{text.slice(pos + value.length)}</>
 }
 
-function SourceDialog({ span, name, onClose }: { span: Span; name: string; onClose: () => void }) {
+function SourceDialog({ span, name, runId, onClose }: { span: Span; name: string; runId: string; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const highlight = useRef<HTMLElement>(null)
-  const source = useQuery({ queryKey: ['document-text', span.doc_id], queryFn: () => api.getDocumentText(span.doc_id) })
+  const source = useQuery({ queryKey: ['run-document-text', runId, span.doc_id], queryFn: () => api.getDocumentText(span.doc_id, runId) })
   useEffect(() => {
     const node = dialog.current
     if (!node) return
@@ -193,6 +193,6 @@ export function FindingCard({ finding, documents }: CardProps) {
       <ol>{finding.rule_trace.map(step => <li key={step.code}><strong>{step.title}. </strong>{step.detail}</li>)}</ol>
       {finding.supporting_spans.map(span => <figure key={span.doc_id + span.start} className="rv-extra"><figcaption>{name(span)} · {span.clause_label}</figcaption><blockquote>{span.quote}</blockquote><button className="rv-link" onClick={() => setOpenSpan(span)}>Открыть источник ↗</button></figure>)}
     </details>
-    {openSpan && <SourceDialog span={openSpan} name={name(openSpan)} onClose={() => setOpenSpan(undefined)}/>}
+    {openSpan && <SourceDialog span={openSpan} name={name(openSpan)} runId={finding.run_id} onClose={() => setOpenSpan(undefined)}/>}
   </article>
 }

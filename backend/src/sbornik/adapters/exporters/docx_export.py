@@ -54,7 +54,7 @@ def _finding(document, finding: FindingView) -> None:
             document.add_paragraph(hint, style="List Bullet")
         if finding.missing_data:
             _labelled(document, "Не хватает", "; ".join(finding.missing_data))
-    elif finding.proposal:
+    if finding.proposal:
         if finding.replace_from and finding.replace_to:
             _labelled(
                 document,
@@ -96,6 +96,11 @@ def export_docx(report: ReportView) -> bytes:
         cells = table.add_row().cells
         for cell, value in zip(cells, row):
             cell.text = value
+
+    if report.sources:
+        document.add_heading("Источники документов", level=2)
+        for name, details in report.sources:
+            _labelled(document, name, details)
 
     document.add_heading("Итог", level=1)
     for label, count in report.counts or [("Находок нет", 0)]:

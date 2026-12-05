@@ -76,6 +76,15 @@ _TEMPLATE = """<!DOCTYPE html>
   {% endfor %}
 </table>
 
+{% if report.sources %}
+<h3>Источники документов</h3>
+<ul>
+  {% for name, details in report.sources %}
+  <li><strong>{{ name }}</strong> · {{ details }}</li>
+  {% endfor %}
+</ul>
+{% endif %}
+
 <h2>Итог</h2>
 <table>
   {% for label, count in report.counts %}
@@ -131,7 +140,8 @@ _TEMPLATE = """<!DOCTYPE html>
     {% if f.missing_data %}<p>Не хватает:
       {{ f.missing_data | join("; ") }}</p>{% endif %}
   </div>
-  {% elif f.proposal %}
+  {% endif %}
+  {% if f.proposal %}
   <div class="proposal">
     <strong>Предложенная правка.</strong>
     {% if f.replace_from and f.replace_to %}

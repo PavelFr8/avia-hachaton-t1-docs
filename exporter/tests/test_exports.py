@@ -35,6 +35,12 @@ def test_report_defaults_to_html(client):
     assert f"{FOLDER}/отчёт.html" in archive.namelist()
 
 
+def test_archive_keeps_original_name_after_input_removed(client, backend):
+    backend.removed_docs.add("DOC-000")
+    archive = _archive(client.get(f"/api/exports/{RUN_ID}"))
+    assert archive.namelist() == [f"{FOLDER}/", f"{FOLDER}/отчёт.html"]
+
+
 def test_json_report_is_readable_and_unchanged(client):
     archive = _archive(client.get(f"/api/exports/{RUN_ID}?report=json"))
     text = archive.read(f"{FOLDER}/отчёт.json").decode("utf-8")
