@@ -1,0 +1,13 @@
+# Уровни иерархии документов: 1 — высший (docs/contract.md, раздел 8).
+# levels — Пашок, doc_type_keywords — Саня.
+levels:
+  normative: 1
+  standard: 2
+  regulation: 3
+  instruction: 4
+doc_type_keywords:
+  normative: ["норматив", "нормы", "ФАП", "АП-"]
+  standard: ["ГОСТ", "СТО", "стандарт"]
+  regulation: ["регламент"]
+  instruction: ["инструкция"]
+  notice: ["извещение"]

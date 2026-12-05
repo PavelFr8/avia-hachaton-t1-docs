@@ -1,0 +1,121 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { afterEach, expect, it, vi } from 'vitest'
+import { mockDocuments } from '../api/mocks'
+import { DocumentsPage } from './DocumentsPage'
+
+function FindingsLocation() {
+  const location = useLocation()
+  return <h1>{location.pathname}{location.search}</h1>
+}
+
+function showPage() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={['/documents']}>
+        <Routes>
+          <Route path="/documents" element={<DocumentsPage />} />
+          <Route path="/findings" element={<FindingsLocation />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+it('загружает пару TXT, показывает дословный текст каждого и анализирует выбранный комплект', async () => {
+  const existing = { ...mockDocuments[0], doc_id: 'DOC-010', file_name: 'архив.txt' }
+  const pair = ['september', 'october'].map((name, i) => ({
+    ...existing, doc_id: `DOC-00${i + 1}`, file_name: `${name}.txt`,
+  }))
+  const contents = ['4.2.1 Осмотр каждые 12 месяцев.', '7.1.1 Осмотр каждые 24 месяца.']
+  let documents = [existing]
+  let analysis: unknown
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === '/api/health') return Response.json({ llm_mode: 'off' })
+    if (url === '/api/documents' && init?.method === 'POST') {
+      expect((init.body as FormData).getAll('files').map(f => (f as File).name)).toEqual(pair.map(d => d.file_name))
+      documents = [existing, ...pair]
+      return Response.json(pair, { status: 201 })
+    }
+    if (url === '/api/documents') return Response.json(documents)
+    const index = pair.findIndex(d => url === `/api/documents/${d.doc_id}/text`)
+    if (index >= 0) return Response.json({ doc_id: pair[index].doc_id, source_text: contents[index], clauses: [] })
+    if (url === '/api/analyses' && init?.method === 'POST') {
+      analysis = JSON.parse(String(init.body))
+      return Response.json({ run_id: 'RUN-0031', status: 'queued' }, { status: 202 })
+    }
+    if (url === '/api/analyses/RUN-0031') return Response.json({ run_id: 'RUN-0031', status: 'done' })
+    throw new Error(`Неожиданный запрос ${url}`)
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  showPage()
+  await screen.findByText(existing.file_name)
+  fireEvent.change(screen.getByLabelText('Выберите файлы набора'), {
+    target: { files: pair.map((d, i) => new File([contents[i]], d.file_name, { type: 'text/plain' })) },
+  })
+  for (const [i, doc] of pair.entries()) {
+    fireEvent.click(await screen.findByRole('button', { name: `Открыть текст ${doc.file_name}` }))
+    expect(await screen.findByText(contents[i])).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Закрыть текст' }))
+  }
+  fireEvent.click(screen.getByRole('button', { name: 'Запустить анализ (2)' }))
+  expect(await screen.findByRole('heading', { name: '/findings?run=RUN-0031' })).toBeTruthy()
+  expect(analysis).toEqual({ llm_mode: 'off', doc_ids: pair.map(d => d.doc_id) })
+})
+
+it('различает ошибку загрузки списка и пустой комплект', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => url === '/api/documents'
+    ? Response.json({ detail: 'Сервис временно недоступен' }, { status: 503 })
+    : Response.json({ llm_mode: 'off' })))
+  showPage()
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Сервис временно недоступен'))
+  expect(screen.queryByText('Документов пока нет.')).toBeNull()
+})
+
+it('перетаскивание пяти TXT добавляет все документы в комплект проверки', async () => {
+  let documents: typeof mockDocuments = []
+  const names = ['нормы', 'приказ', 'новая редакция', 'стандарт', 'регламент'].map(name => name + '.txt')
+  const files = names.map(name => new File(['Тестовый пункт'], name, { type: 'text/plain' }))
+  const upload = vi.fn()
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === '/api/health') return Response.json({ llm_mode: 'off' })
+    if (url === '/api/documents' && init?.method === 'POST') {
+      const entries = (init.body as FormData).getAll('files') as File[]
+      upload(entries.map(file => file.name))
+      documents = entries.map((file, i) => ({ ...mockDocuments[0], doc_id: String(i), file_name: file.name }))
+      return Response.json(documents, { status: 201 })
+    }
+    if (url === '/api/documents') return Response.json(documents)
+    throw new Error('Неожиданный запрос ' + url)
+  }))
+  showPage()
+  fireEvent.drop(await screen.findByLabelText('Выберите файлы набора'), { dataTransfer: { files } })
+  expect(await screen.findByRole('button', { name: 'Запустить анализ (5)' })).toBeTruthy()
+  expect(upload).toHaveBeenCalledWith(names)
+})
+
+it('принимает смешанный комплект поддерживаемых форматов через выбор файлов', async () => {
+  const names = ['нормы.TXT', 'осмотр.DOCX', 'инструкция.pdf', 'измерения.xlsx']
+  const files = names.map(name => new File(['Данные'], name))
+  const upload = vi.fn()
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === '/api/health') return Response.json({ llm_mode: 'off' })
+    if (url === '/api/documents' && init?.method === 'POST') {
+      upload((init.body as FormData).getAll('files').map(f => (f as File).name))
+      return Response.json([], { status: 201 })
+    }
+    return Response.json([])
+  }))
+  showPage()
+  const input = await screen.findByLabelText('Выберите файлы набора')
+  expect(input.getAttribute('accept')).toBe('.txt,.docx,.pdf,.xlsx')
+  fireEvent.change(input, { target: { files } })
+  await waitFor(() => expect(upload).toHaveBeenCalledWith(names))
+})

@@ -1,0 +1,106 @@
+.corpus-ui-page {
+  width: min(100%, 1312px);
+  margin: 0 auto;
+  padding: 32px 32px 64px;
+  min-height: calc(100vh - 80px);
+  color: #172b3a;
+}
+
+.corpus-ui-upload { max-width: 864px; }
+.corpus-ui-metrics { max-width: 1120px; }
+.corpus-ui-page h1, .corpus-ui-page h2, .corpus-ui-page h3 { font-family: inherit; font-weight: 500; text-transform: none; margin: 0; color: inherit; }
+.corpus-ui-heading { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; margin: 0 0 28px; }
+.corpus-ui-heading h1 { font-size: 2rem; letter-spacing: -.015em; line-height: 1.15; }
+.corpus-ui-back, .corpus-ui-link {
+  display: inline-flex; gap: 10px; align-items: center; padding: 0; border: 0;
+  background: transparent; color: #00789f; font: inherit; font-weight: 500; text-decoration: none; cursor: pointer;
+}
+.corpus-ui-back { min-height: 32px; margin: 0 0 16px; font-size: .875rem; }
+.corpus-ui-back::before { content: ''; width: 8px; height: 8px; border: solid currentColor; border-width: 0 0 1.6px 1.6px; transform: rotate(45deg); }
+.corpus-ui-back:hover, .corpus-ui-link:hover, .corpus-ui-filename:hover { text-decoration: underline; text-underline-offset: 3px; }
+.corpus-ui-panel { background: white; border: 1px solid #dce5eb; border-radius: 14px; }
+.corpus-ui-upload-form { padding: 28px; }
+.corpus-ui-dropzone {
+  position: relative; min-height: 224px; display: grid; place-items: center;
+  padding: 28px; border: 1.5px dashed #91b3c5; border-radius: 12px; background: #f5fbfe;
+}
+.corpus-ui-dropzone:hover, .corpus-ui-dropzone.is-dragover { background: #e7f6fe; border-color: #00789f; }
+.corpus-ui-dropzone:focus-within { outline: 3px solid #00789f; outline-offset: 3px; }
+.corpus-ui-file-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 1; }
+.corpus-ui-file-input:disabled { cursor: wait; }
+.corpus-ui-dropzone-content { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; pointer-events: none; }
+.corpus-ui-dropzone-content svg { color: #00789f; }
+.corpus-ui-dropzone-content strong { font-size: 1.125rem; font-weight: 500; }
+.corpus-ui-dropzone-content small, .corpus-ui-meta { font-size: .875rem; color: #526674; }
+.corpus-ui-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1px solid transparent; border-radius: 8px; padding: 11px 18px; min-height: 44px;
+  font: inherit; font-size: .875rem; line-height: 1.4; font-weight: 500; text-decoration: none; cursor: pointer;
+}
+.corpus-ui-primary { background: #00aeeb; color: #082c3e; }
+.corpus-ui-primary:hover { background: #24bdf1; }
+.corpus-ui-secondary { background: white; border-color: #b5c7d2; color: #172b3a; }
+.corpus-ui-secondary:hover { background: #eff9fd; }
+.corpus-ui-btn:disabled { background: #e8eef2; border-color: #e8eef2; color: #526674; cursor: not-allowed; }
+.corpus-ui-files-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 24px 0 12px; }
+.corpus-ui-files-heading h2 { font-size: 1rem; letter-spacing: 0; }
+.corpus-ui-panel-head h2, .corpus-ui-document-dialog h2 { font-size: 1.125rem; line-height: 1.35; }
+.corpus-ui-files-heading > span { color: #526674; font-size: .875rem; }
+.corpus-ui-files { list-style: none; padding: 0; margin: 0; }
+.corpus-ui-files li:last-child { border-bottom: 0; }
+.corpus-ui-files li { display: flex; align-items: center; gap: 12px; padding: 10px 0; min-height: 68px; border-bottom: 1px solid #dce5eb; }
+.corpus-ui-file-icon { flex: 0 0 28px; height: 36px; display: grid; place-items: center; color: #00789f; }
+.corpus-ui-check { accent-color: #00789f; width: 18px; height: 18px; flex: none; cursor: pointer; }
+.corpus-ui-file-info { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.corpus-ui-file-info > span { color: #526674; font-size: .875rem; overflow-wrap: anywhere; }
+.corpus-ui-filename { justify-self: start; font: inherit; font-weight: 500; color: #172b3a; background: transparent; border: 0; padding: 0; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.corpus-ui-icon-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; flex-shrink: 0; color: #526674; background: transparent; border: 0; border-radius: 8px; cursor: pointer; }
+.corpus-ui-icon-btn:hover { background: #e7f4fb; color: #172b3a; }
+.corpus-ui-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; margin-top: 24px; }
+.corpus-ui-feedback { margin: 16px 0 0; overflow-wrap: anywhere; }
+.corpus-ui-feedback[role="alert"] { color: #a03832; }
+.corpus-ui-document-dialog { inset: 0; margin: auto; width: min(760px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); border: 0; border-radius: 16px; padding: 0; background: #f2f6f9; color: #172b3a; box-shadow: 0 20px 80px #0003; overflow: auto; }
+.corpus-ui-document-dialog::backdrop { background: #172b3a66; }
+.corpus-ui-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 20px 24px; background: white; }
+.corpus-ui-dialog-head h2 { overflow-wrap: anywhere; }
+.corpus-ui-dialog-head p { margin: 4px 0 0; font-size: .875rem; color: #526674; }
+.corpus-ui-paper { margin: 24px; padding: 32px 36px; background: white; border: 1px solid #dce5eb; }
+.corpus-ui-paper summary { cursor: pointer; font-weight: 500; }
+.corpus-ui-paper pre { font: inherit; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; margin: 20px 0 0; }
+.corpus-ui-details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px 16px; font-size: .875rem; }
+.corpus-ui-details dt, .corpus-ui-details dd { margin: 0; overflow-wrap: anywhere; }
+.corpus-ui-details dt { color: #526674; }
+.corpus-ui-panel-head { padding: 20px 24px; border-bottom: 1px solid #dce5eb; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+@media (max-width: 700px) {
+  .corpus-ui-page { padding: 24px 16px 40px; }
+  .corpus-ui-heading h1 { font-size: 1.75rem; }
+  .corpus-ui-upload-form, .corpus-ui-panel-head { padding: 20px; }
+  .corpus-ui-dropzone { padding: 22px 14px; min-height: 220px; }
+  .corpus-ui-dropzone-content strong { font-size: 1rem; }
+  .corpus-ui-files li { gap: 8px; }
+  .corpus-ui-dialog-head { padding: 16px; }
+  .corpus-ui-paper { padding: 20px; margin: 12px; }
+}
+
+.corpus-dashboard-panel { margin-bottom: 20px; }
+.corpus-dashboard-body { padding: 20px 24px; }
+.corpus-dashboard-body > * + * { margin-top: 16px; }
+.corpus-dashboard-body h3 { font-size: 1rem; margin-bottom: 12px; }
+.corpus-dashboard-body .muted, .corpus-dashboard-body caption { color: var(--color-text-muted); font-size: .875rem; }
+.corpus-dashboard-body .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 8px; padding: 0; }
+.corpus-dashboard-body .tile { margin: 0; min-width: 0; padding: 12px 14px; border: 1px solid var(--color-border); background: var(--color-surface); border-radius: 8px; }
+.corpus-dashboard-body .tile--warn, .corpus-dashboard-body .row--warn { background: var(--amber-bg); }
+.corpus-dashboard-body .tile dt { font-size: .8125rem; color: var(--color-text-muted); }
+.corpus-dashboard-body .tile dd { margin: 4px 0 0; font-size: 1.25rem; font-weight: 500; }
+.corpus-dashboard-scroll { max-width: 100%; overflow: auto; }
+.corpus-dashboard-body .metrics__table { width: 100%; text-align: left; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.corpus-dashboard-body .metrics__table caption { text-align: left; padding-bottom: 8px; }
+.corpus-dashboard-body .metrics__table :is(th, td) { padding: 8px; border-bottom: 1px solid var(--color-border); }
+.corpus-dashboard-body .metrics__table th { font-size: .875rem; font-weight: 500; }
+.corpus-dashboard-body .breakdowns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(195px, 100%), 1fr)); gap: 20px; }
+.corpus-dashboard-body .breakdown ul { list-style: none; padding: 0; margin: 0; }
+.corpus-dashboard-body .breakdown li { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--color-border); padding: 6px 0; }
+.corpus-dashboard-body a { color: var(--color-primary); }
+@media (max-width: 700px) {
+  .corpus-dashboard-body { padding: 16px; }
+}

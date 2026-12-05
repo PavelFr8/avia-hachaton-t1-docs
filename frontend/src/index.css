@@ -1,0 +1,16 @@
+@import './styles/tokens.css';
+@import './styles/studio.css';
+
+* { box-sizing: border-box; }
+html { font: 400 16px/1.5 var(--font); color: var(--ink); -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: var(--canvas); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button, summary { cursor: pointer; }
+a { color: inherit; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { font-weight: 500; line-height: 1.2; letter-spacing: -.015em; overflow-wrap: break-word; }
+strong, b { font-weight: 500; }
+::selection { background: #b4eaff; }
+:focus-visible { outline: 3px solid var(--cyan-dark); outline-offset: 3px; }
+#main-content:focus { outline: none; }
+[hidden] { display: none !important; }

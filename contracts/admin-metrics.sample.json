@@ -1,0 +1,102 @@
+{
+  "generated_at": "2026-12-06T10:20:00+03:00",
+  "run_id": "RUN-0001",
+  "quality": [
+    {
+      "dataset": "set_A",
+      "evaluated_at": "2026-12-06T09:40:00+03:00",
+      "commit": "abc1234",
+      "per_type": [
+        {"type": "numeric", "tp": 5, "fp": 0, "fn": 0, "precision": 1.0, "recall": 1.0, "f1": 1.0},
+        {"type": "units", "tp": 2, "fp": 0, "fn": 0, "precision": 1.0, "recall": 1.0, "f1": 1.0},
+        {"type": "dates", "tp": 4, "fp": 0, "fn": 0, "precision": 1.0, "recall": 1.0, "f1": 1.0},
+        {"type": "modality", "tp": 1, "fp": 0, "fn": 0, "precision": 1.0, "recall": 1.0, "f1": 1.0},
+        {"type": "terminology", "tp": 1, "fp": 0, "fn": 0, "precision": 1.0, "recall": 1.0, "f1": 1.0},
+        {"type": "reference", "tp": 2, "fp": 0, "fn": 0, "precision": 1.0, "recall": 1.0, "f1": 1.0}
+      ],
+      "overall": {"type": null, "tp": 15, "fp": 0, "fn": 0, "precision": 1.0, "recall": 1.0, "f1": 1.0},
+      "compatible_accuracy": 1.0,
+      "version_accuracy": 1.0,
+      "citation_exactness": 1.0,
+      "verdict_invariance": true
+    },
+    {
+      "dataset": "set_B",
+      "evaluated_at": "2026-12-06T09:42:00+03:00",
+      "commit": "abc1234",
+      "per_type": [
+        {"type": "numeric", "tp": 4, "fp": 1, "fn": 1, "precision": 0.8, "recall": 0.8, "f1": 0.8},
+        {"type": "units", "tp": 2, "fp": 0, "fn": 0, "precision": 1.0, "recall": 1.0, "f1": 1.0},
+        {"type": "dates", "tp": 3, "fp": 0, "fn": 1, "precision": 1.0, "recall": 0.75, "f1": 0.86},
+        {"type": "modality", "tp": 1, "fp": 0, "fn": 0, "precision": 1.0, "recall": 1.0, "f1": 1.0},
+        {"type": "terminology", "tp": 0, "fp": 0, "fn": 1, "precision": null, "recall": 0.0, "f1": null},
+        {"type": "reference", "tp": 2, "fp": 0, "fn": 0, "precision": 1.0, "recall": 1.0, "f1": 1.0}
+      ],
+      "overall": {"type": null, "tp": 12, "fp": 1, "fn": 3, "precision": 0.92, "recall": 0.8, "f1": 0.86},
+      "compatible_accuracy": 1.0,
+      "version_accuracy": 1.0,
+      "citation_exactness": 1.0,
+      "verdict_invariance": true
+    }
+  ],
+  "pipeline": {
+    "runs_total": 7,
+    "last_run": {
+      "documents": 5,
+      "blocks": 82,
+      "requirement_sentences": 34,
+      "claims": 32,
+      "claims_llm_assist": 0,
+      "candidate_pairs": 21,
+      "findings": 15
+    },
+    "extraction_coverage": 0.94,
+    "rule_share": 1.0,
+    "llm_assist_share": 0.0,
+    "findings_by_verdict": {"conflict": 8, "compatible": 3, "version": 2, "insufficient_data": 2, "anomaly": 0},
+    "findings_by_type": {"numeric": 5, "units": 2, "dates": 4, "modality": 1, "terminology": 1, "reference": 2},
+    "findings_by_severity": {"high": 6, "medium": 3, "low": 0},
+    "stage_timings": [
+      {"stage": "parse", "last_ms": 41, "p50_ms": 38, "p95_ms": 55},
+      {"stage": "extract", "last_ms": 120, "p50_ms": 115, "p95_ms": 160},
+      {"stage": "pair", "last_ms": 9, "p50_ms": 8, "p95_ms": 14},
+      {"stage": "check", "last_ms": 6, "p50_ms": 6, "p95_ms": 9},
+      {"stage": "resolve", "last_ms": 2, "p50_ms": 2, "p95_ms": 3},
+      {"stage": "explain", "last_ms": 2840, "p50_ms": 2600, "p95_ms": 4100},
+      {"stage": "export", "last_ms": null, "p50_ms": 210, "p95_ms": 380}
+    ]
+  },
+  "llm": {
+    "calls": 46,
+    "failures": 2,
+    "retries": 3,
+    "cache_hits": 18,
+    "tokens_in": 51230,
+    "tokens_out": 9840,
+    "latency_ms_p50": 1180,
+    "latency_ms_p95": 3350,
+    "schema_valid_rate": 0.96,
+    "rejected_by_verifier": 1,
+    "cost_rub": null,
+    "models": ["qwen3-235b", "deepseek-v3.2"],
+    "by_task": [
+      {"task": "extraction_assist", "calls": 4, "failures": 0, "cache_hits": 2},
+      {"task": "same_subject", "calls": 6, "failures": 1, "cache_hits": 3},
+      {"task": "definition_equivalence", "calls": 2, "failures": 0, "cache_hits": 1},
+      {"task": "explanation", "calls": 34, "failures": 1, "cache_hits": 12}
+    ]
+  },
+  "decisions": {
+    "accepted": 9,
+    "rejected": 2,
+    "edited": 3,
+    "by_rule": [
+      {"rule": "hierarchy", "accepted": 6, "rejected": 1, "edited": 2},
+      {"rule": "active_edition", "accepted": 1, "rejected": 0, "edited": 0},
+      {"rule": "explicit_supersede", "accepted": 1, "rejected": 0, "edited": 0},
+      {"rule": "special_scope", "accepted": 0, "rejected": 0, "edited": 0},
+      {"rule": "explicit_link", "accepted": 0, "rejected": 0, "edited": 0},
+      {"rule": "expert", "accepted": 1, "rejected": 1, "edited": 1}
+    ]
+  }
+}

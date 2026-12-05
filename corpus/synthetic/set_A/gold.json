@@ -1,0 +1,287 @@
+[
+  {
+    "scenario": "S01",
+    "verdict": "conflict",
+    "subtype": "limits_differ",
+    "type": "numeric",
+    "severity": "high",
+    "claims": [
+      {
+        "file": "doc1_normy_to.txt",
+        "clause": "5.1"
+      },
+      {
+        "file": "doc4_reglament_rrj95.txt",
+        "clause": "3.1"
+      }
+    ],
+    "rule": "hierarchy",
+    "winner": "doc1_normy_to.txt"
+  },
+  {
+    "scenario": "S02",
+    "verdict": "conflict",
+    "subtype": "limits_differ",
+    "type": "units",
+    "severity": "medium",
+    "claims": [
+      {
+        "file": "doc2_sto_red2.txt",
+        "clause": "4.1"
+      },
+      {
+        "file": "doc4_reglament_rrj95.txt",
+        "clause": "3.2"
+      }
+    ],
+    "rule": "hierarchy",
+    "winner": "doc2_sto_red2.txt"
+  },
+  {
+    "scenario": "S03",
+    "verdict": "compatible",
+    "subtype": "equal_after_conversion",
+    "type": "units",
+    "severity": null,
+    "claims": [
+      {
+        "file": "doc1_normy_to.txt",
+        "clause": "5.2"
+      },
+      {
+        "file": "doc4_reglament_rrj95.txt",
+        "clause": "3.3"
+      }
+    ],
+    "rule": null,
+    "winner": null
+  },
+  {
+    "scenario": "S04",
+    "verdict": "conflict",
+    "subtype": "incompatible",
+    "type": "dates",
+    "severity": "high",
+    "claims": [
+      {
+        "file": "doc2_sto_red2.txt",
+        "clause": "4.2"
+      },
+      {
+        "file": "doc5_reglament_uchastka.txt",
+        "clause": "2.1"
+      }
+    ],
+    "rule": "hierarchy",
+    "winner": "doc2_sto_red2.txt"
+  },
+  {
+    "scenario": "S05",
+    "verdict": "conflict",
+    "subtype": "modality_clash",
+    "type": "modality",
+    "severity": "high",
+    "claims": [
+      {
+        "file": "doc1_normy_to.txt",
+        "clause": "6.1"
+      },
+      {
+        "file": "doc5_reglament_uchastka.txt",
+        "clause": "2.2"
+      }
+    ],
+    "rule": "hierarchy",
+    "winner": "doc1_normy_to.txt"
+  },
+  {
+    "scenario": "S06",
+    "verdict": "conflict",
+    "subtype": "definition_differs",
+    "type": "terminology",
+    "severity": "medium",
+    "claims": [
+      {
+        "file": "doc1_normy_to.txt",
+        "clause": "2.1"
+      },
+      {
+        "file": "doc4_reglament_rrj95.txt",
+        "clause": "2.1"
+      }
+    ],
+    "rule": "hierarchy",
+    "winner": "doc1_normy_to.txt"
+  },
+  {
+    "scenario": "S07",
+    "verdict": "version",
+    "subtype": "outdated_reference",
+    "type": "reference",
+    "severity": "medium",
+    "claims": [
+      {
+        "file": "doc4_reglament_rrj95.txt",
+        "clause": "1.2"
+      },
+      {
+        "file": "doc2_sto_red2.txt",
+        "clause": "header"
+      }
+    ],
+    "rule": "explicit_supersede",
+    "winner": "doc2_sto_red2.txt"
+  },
+  {
+    "scenario": "S08",
+    "verdict": "version",
+    "subtype": "edition_change",
+    "type": "reference",
+    "severity": null,
+    "claims": [
+      {
+        "file": "doc3_sto_red1.txt",
+        "clause": "4.3"
+      },
+      {
+        "file": "doc2_sto_red2.txt",
+        "clause": "4.3"
+      }
+    ],
+    "rule": "active_edition",
+    "winner": "doc2_sto_red2.txt"
+  },
+  {
+    "scenario": "S08b",
+    "verdict": "conflict",
+    "subtype": "incompatible",
+    "type": "numeric",
+    "severity": "high",
+    "claims": [
+      {
+        "file": "doc2_sto_red2.txt",
+        "clause": "4.3"
+      },
+      {
+        "file": "doc4_reglament_rrj95.txt",
+        "clause": "3.4"
+      }
+    ],
+    "rule": "hierarchy",
+    "winner": "doc2_sto_red2.txt"
+  },
+  {
+    "scenario": "S09",
+    "verdict": "compatible",
+    "subtype": "disjoint_scope",
+    "type": "numeric",
+    "severity": null,
+    "claims": [
+      {
+        "file": "doc2_sto_red2.txt",
+        "clause": "4.4"
+      },
+      {
+        "file": "doc4_reglament_rrj95.txt",
+        "clause": "3.5"
+      }
+    ],
+    "rule": null,
+    "winner": null
+  },
+  {
+    "scenario": "S10",
+    "verdict": "compatible",
+    "subtype": "special_scope",
+    "type": "dates",
+    "severity": null,
+    "claims": [
+      {
+        "file": "doc1_normy_to.txt",
+        "clause": "6.2"
+      },
+      {
+        "file": "doc4_reglament_rrj95.txt",
+        "clause": "4.1"
+      }
+    ],
+    "rule": "special_scope",
+    "winner": null
+  },
+  {
+    "scenario": "S11",
+    "verdict": "conflict",
+    "subtype": "incompatible",
+    "type": "numeric",
+    "severity": "high",
+    "claims": [
+      {
+        "file": "doc2_sto_red2.txt",
+        "clause": "4.5"
+      },
+      {
+        "file": "doc5_reglament_uchastka.txt",
+        "clause": "2.3"
+      }
+    ],
+    "rule": "hierarchy",
+    "winner": "doc2_sto_red2.txt"
+  },
+  {
+    "scenario": "S12",
+    "verdict": "conflict",
+    "subtype": "limits_differ",
+    "type": "numeric",
+    "severity": "high",
+    "claims": [
+      {
+        "file": "doc4_reglament_rrj95.txt",
+        "clause": "3.6"
+      },
+      {
+        "file": "doc5_reglament_uchastka.txt",
+        "clause": "2.4"
+      }
+    ],
+    "rule": "expert",
+    "winner": null
+  },
+  {
+    "scenario": "S13",
+    "verdict": "insufficient_data",
+    "subtype": "external_reference",
+    "type": "dates",
+    "severity": null,
+    "claims": [
+      {
+        "file": "doc4_reglament_rrj95.txt",
+        "clause": "3.7"
+      },
+      {
+        "file": "doc5_reglament_uchastka.txt",
+        "clause": "2.5"
+      }
+    ],
+    "rule": null,
+    "winner": null
+  },
+  {
+    "scenario": "S14",
+    "verdict": "insufficient_data",
+    "subtype": "incomparable_basis",
+    "type": "dates",
+    "severity": null,
+    "claims": [
+      {
+        "file": "doc1_normy_to.txt",
+        "clause": "5.3"
+      },
+      {
+        "file": "doc4_reglament_rrj95.txt",
+        "clause": "3.8"
+      }
+    ],
+    "rule": null,
+    "winner": null
+  }
+]

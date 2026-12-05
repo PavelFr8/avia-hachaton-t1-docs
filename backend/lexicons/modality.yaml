@@ -1,0 +1,24 @@
+rules:
+  - id: modality_may_not
+    force: may
+    polarity: negative
+    pattern: '(?:допускается|разрешается|можно)\s+не\b(?:\s+выполнять\b)?|need\s+not\b'
+  - id: modality_must_not
+    force: must_not
+    pattern: 'не\s+(?:допускается|должен|должна|должно|должны)\b|запрещ(?:ается|ено)\b|(?:must|shall)\s+not\b|is\s+prohibited\b'
+  - id: modality_ambiguous
+    force: unknown
+    pattern: 'may\s+not\b'
+  - id: modality_must
+    force: must
+    pattern: 'долж(?:ен|на|но|ны)\b|обязателен\b|обязательн(?:ый|ая|ое|ые|а|о|ы)?\b|обязан(?:а|о|ы)?\b|требуется\b|необходимо\b|подлежит\b|must\b|shall\b|is\s+required\s+to\b'
+  - id: modality_should
+    force: should
+    pattern: 'рекомендуется\b|should\b|is\s+recommended\b'
+  - id: modality_may
+    force: may
+    pattern: 'допускается\b|разрешается\b|можно\b|может\b|may\b|is\s+permitted\s+to\b'
+  - id: modality_implicit
+    force: must
+    explicit: false
+    pattern: 'выполняется\b|проводится\b|производится\b'

@@ -1,0 +1,52 @@
+"""Сборка зависимостей приложения. Владелец — Максим."""
+
+from dataclasses import dataclass
+from functools import partial
+
+from sbornik.adapters.llm.gateway import build_gateway
+from sbornik.adapters.storage.memory import InMemoryRepository
+from sbornik.adapters.telemetry.memory import InMemoryTelemetry
+from sbornik.application.analysis import AnalysisService
+from sbornik.application.clock import Clock, SystemClock
+from sbornik.application.config import load_rules
+from sbornik.application.documents import DocumentService
+from sbornik.application.drafts import DraftService
+from sbornik.domain.extraction import load_lexicons
+from sbornik.settings import AppSettings
+
+
+@dataclass
+class Container:
+    settings: AppSettings
+    clock: Clock
+    repository: InMemoryRepository
+    telemetry: InMemoryTelemetry
+    documents: DocumentService
+    analysis: AnalysisService
+    drafts: DraftService
+
+
+def build_container(
+    settings: AppSettings, clock: Clock | None = None
+) -> Container:
+    clock = clock or SystemClock()
+    repository = InMemoryRepository()
+    telemetry = InMemoryTelemetry(settings.data_dir / "telemetry")
+    return Container(
+        settings=settings,
+        clock=clock,
+        repository=repository,
+        telemetry=telemetry,
+        documents=DocumentService(
+            repository, telemetry, settings.data_dir / "uploads", clock
+        ),
+        analysis=AnalysisService(
+            repository=repository,
+            telemetry=telemetry,
+            lexicons=load_lexicons(settings.lexicons_dir),
+            rules=load_rules(settings.config_dir),
+            gateway_factory=partial(build_gateway, telemetry=telemetry),
+            clock=clock,
+        ),
+        drafts=DraftService(repository, settings.data_dir / "drafts"),
+    )
