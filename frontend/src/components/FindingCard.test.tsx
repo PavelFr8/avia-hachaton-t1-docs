@@ -251,3 +251,33 @@ describe('рекомендация эксперту', () => {
     })
   })
 })
+
+it('не показывает цифры горячих клавиш на вариантах и кнопке решения', () => {
+  const finding = mockFindings.find(f => f.proposal && !f.decision && f.resolution.winner_claim_id)!
+  renderCard(finding)
+  const hints = Array.from(document.querySelectorAll('kbd'), node => node.textContent)
+  expect(hints.filter(text => /^\d$/.test(text ?? ''))).toEqual([])
+})
+
+it('вариант выбирается кликом по шапке листа с именем файла', () => {
+  const finding = mockFindings.find(f => f.proposal && !f.decision && f.resolution.winner_claim_id)!
+  const other = [finding.claim_a, finding.claim_b].find(c => c.claim_id !== finding.resolution.winner_claim_id)!
+  const fileName = documents[other.doc_id].file_name
+  renderCard(finding)
+  const sheet = screen.getAllByTestId('quote').find(node => within(node).queryByText(fileName))!
+  fireEvent.click(within(sheet).getByText(fileName))
+  expect((screen.getByRole('radio', { name: 'Выбрать вариант из ' + fileName }) as HTMLInputElement).checked).toBe(true)
+})
+
+it('в режиме «Кратко» на листах только значения, без файла и пункта', () => {
+  const finding = mockFindings.find(f => f.proposal && !f.decision && f.resolution.winner_claim_id)!
+  renderCard(finding)
+  fireEvent.click(screen.getByRole('button', { name: 'Кратко' }))
+  for (const [index, sheet] of screen.getAllByTestId('quote').entries()) {
+    const claim = index ? finding.claim_b : finding.claim_a
+    expect(within(sheet).queryByText(documents[claim.doc_id].file_name)).toBeNull()
+    expect(within(sheet).queryByText(claim.span.clause_label, { exact: false })).toBeNull()
+  }
+  fireEvent.click(screen.getByRole('button', { name: 'С контекстом' }))
+  expect(within(screen.getAllByTestId('quote')[0]).getByText(documents[finding.claim_a.doc_id].file_name)).toBeTruthy()
+})
