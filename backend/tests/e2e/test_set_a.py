@@ -58,7 +58,22 @@ def test_sources_are_not_modified(client, container):
     }
     upload(client, SET_A_FILES)
     run = analyze(client)
-    client.get(f"/api/analyses/{run['run_id']}/export?format=json")
+    for export_format in ("json", "html", "docx"):
+        response = client.get(
+            f"/api/analyses/{run['run_id']}/export?format={export_format}"
+        )
+        assert response.status_code == 200
+    findings = client.get(f"/api/analyses/{run['run_id']}/findings").json()
+    for finding in findings:
+        if finding["proposal"]:
+            client.post(
+                f"/api/analyses/{run['run_id']}/findings/"
+                f"{finding['finding_id']}/decisions",
+                json={"action": "accept"},
+            )
+    draft = client.post(f"/api/analyses/{run['run_id']}/draft")
+    assert draft.status_code == 201
+    assert draft.json()["files"]
     after = {
         p: hashlib.sha256(p.read_bytes()).hexdigest() for p in SET_A_FILES
     }

@@ -10,6 +10,7 @@ from sbornik.application.analysis import AnalysisService
 from sbornik.application.clock import Clock, SystemClock
 from sbornik.application.config import load_rules
 from sbornik.application.documents import DocumentService
+from sbornik.application.drafts import DraftService
 from sbornik.domain.extraction import load_lexicons
 from sbornik.settings import AppSettings
 
@@ -22,6 +23,7 @@ class Container:
     telemetry: InMemoryTelemetry
     documents: DocumentService
     analysis: AnalysisService
+    drafts: DraftService
 
 
 def build_container(
@@ -46,4 +48,5 @@ def build_container(
             gateway_factory=partial(build_gateway, telemetry=telemetry),
             clock=clock,
         ),
+        drafts=DraftService(repository, settings.data_dir / "drafts"),
     )

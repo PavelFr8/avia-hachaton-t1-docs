@@ -185,3 +185,13 @@
   .rv-queue { top: 96px; }
   .rv-queue nav { max-height: calc(100dvh - 200px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #b7cbd4 transparent; }
 }
+
+.rv-exports, .rv-draft-intro { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rv-exports span, .studio-review .rv-disclaimer, .rv-draft p { color: var(--rv-muted); font-size: 14px; }
+.studio-review .rv-disclaimer { margin-bottom: 20px; }
+.rv-draft { margin-top: 20px; padding: 18px; border: 1px solid var(--rv-line); border-radius: 12px; background: white; }
+.rv-draft-intro { gap: 16px; }
+.rv-draft-files { list-style: none; padding: 0; margin-bottom: 0; }
+.rv-draft-files li { display: grid; gap: 4px; padding-block: 10px; min-width: 0; }
+.rv-draft-files code { overflow-wrap: anywhere; }
+.rv-draft p[role] { margin-top: 12px; }

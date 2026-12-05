@@ -113,3 +113,68 @@
   .studio-heading, .studio-run-list a { align-items: flex-start; flex-wrap: wrap; }
   .studio-run-meta { flex-wrap: wrap; }
 }
+
+.journal .page-header { margin-bottom: 24px; }
+.journal .muted, .journal .empty { color: var(--muted); margin-top: 10px; }
+.journal-scroll { overflow-x: auto; }
+.journal__table { width: 100%; border-collapse: collapse; background: var(--surface); }
+.journal__table th, .journal__table td { text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); padding: 12px; }
+.journal__table th { background: var(--ice); font-size: 14px; }
+.journal__table .mono { white-space: nowrap; font-family: var(--font-mono); }
+/* Журнал решений */
+.journal__table td.journal__text {
+  white-space: normal;
+  min-width: 220px;
+  max-width: 360px;
+}
+
+.journal__table tr[data-action='accept'] .journal__action {
+  color: var(--color-compatible);
+}
+
+.journal__table tr[data-action='reject'] .journal__action {
+  color: var(--color-conflict);
+}
+
+.journal__table tr[data-action='edit'] .journal__action {
+  color: var(--color-primary);
+}
+
+@media (max-width: 768px) {
+  .journal__table thead {
+    display: none;
+  }
+
+  .journal__table,
+  .journal__table tbody,
+  .journal__table tr,
+  .journal__table td {
+    display: block;
+  }
+
+  .journal__table tr {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: var(--space);
+    margin-bottom: var(--space);
+  }
+
+  .journal__table td,
+  .journal__table td.journal__text {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: var(--space);
+    white-space: normal;
+    min-width: 0;
+    max-width: none;
+    border-bottom: none;
+    padding: 4px 0;
+  }
+
+  .journal__table td::before {
+    content: attr(data-label);
+    color: var(--color-text-muted);
+    font-family: var(--font-body);
+    font-size: 13px;
+  }
+}

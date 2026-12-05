@@ -120,10 +120,6 @@ def test_export_json_uses_tz_field_names(set_a_run):
         conflict
     )
     assert len(report["conflicts"]) == len(findings)
-    unsupported = client.get(
-        f"/api/analyses/{run['run_id']}/export?format=docx"
-    )
-    assert unsupported.status_code == 501
 
 
 def test_admin_metrics_reflect_last_run(set_a_run):

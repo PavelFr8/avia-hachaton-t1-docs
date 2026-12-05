@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
@@ -42,4 +42,37 @@ it.each([
   const message = (await screen.findByRole('alert')).textContent
   expect(message).toContain(expected)
   expect(message).not.toContain('/tmp/empty')
+})
+
+it('даёт скачать отчёт в JSON, HTML и DOCX и предупреждает, что это материал для эксперта', async () => {
+  const done = { ...mockRun, status: 'done' as const }
+  vi.spyOn(api, 'listAnalyses').mockResolvedValue([done])
+  vi.spyOn(api, 'listDocuments').mockResolvedValue([])
+  vi.spyOn(api, 'getAnalysis').mockResolvedValue(done)
+  vi.spyOn(api, 'listFindings').mockResolvedValue([])
+  showPage()
+  for (const format of ['JSON', 'HTML', 'DOCX']) {
+    const link = await screen.findByRole('link', { name: format })
+    expect(link.getAttribute('href')).toBe(`/api/analyses/${done.run_id}/export?format=${format.toLowerCase()}`)
+  }
+  expect(screen.getByText(/Материал для проверки экспертом/)).toBeTruthy()
+})
+
+it('собирает черновик редакции в копиях и показывает, куда он записан', async () => {
+  const done = { ...mockRun, status: 'done' as const }
+  vi.spyOn(api, 'listAnalyses').mockResolvedValue([done])
+  vi.spyOn(api, 'listDocuments').mockResolvedValue([])
+  vi.spyOn(api, 'getAnalysis').mockResolvedValue(done)
+  vi.spyOn(api, 'listFindings').mockResolvedValue([])
+  const createDraft = vi.spyOn(api, 'createDraft').mockResolvedValue({
+    files: [{
+      doc_id: 'DOC-002',
+      path: '/data/drafts/RUN-0001/doc2_reglament.согласовано.txt',
+      diff_path: '/data/drafts/RUN-0001/doc2_reglament.diff',
+    }],
+  })
+  showPage()
+  fireEvent.click(await screen.findByRole('button', { name: 'Собрать черновик редакции' }))
+  expect(await screen.findByText('/data/drafts/RUN-0001/doc2_reglament.согласовано.txt')).toBeTruthy()
+  expect(createDraft).toHaveBeenCalledWith(done.run_id)
 })

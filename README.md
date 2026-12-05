@@ -56,7 +56,19 @@ make mocks
 docker compose up --build
 ```
 
-В сборке `integration/txt-mvp` парсер TXT настоящий (ветка `parsing/txt-mvp`), а анализ и LLM пока заглушки на данных `set_A` ([development.md](docs/development.md#3-контракт-сначала)). Находки на других файлах до вливания `analysis/txt-mvp` не настоящие.
+Метрики качества на `set_A` и `set_B` для дашборда (файл `eval/results/latest.json`, в Docker подключается только для чтения):
+
+```bash
+make eval
+```
+
+Черновик редакции пишется в `DATA_DIR/drafts/<run_id>/`. Скопировать его из Docker:
+
+```bash
+docker compose cp backend:/data/drafts ./drafts
+```
+
+В сборке `integration/txt-mvp` настоящие парсер (TXT, DOCX, PDF с текстовым слоем, XLSX) и анализ. Состояние и результаты прогонов — в [журнале сборок](docs/integration-log.md) и [кратком отчёте](docs/report.md).
 
 ## Материалы
 

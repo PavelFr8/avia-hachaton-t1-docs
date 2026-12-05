@@ -7,9 +7,12 @@ from fastapi import (
     HTTPException,
     status,
 )
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
+from sbornik.adapters.exporters.docx_export import export_docx
+from sbornik.adapters.exporters.html_export import export_html
 from sbornik.adapters.exporters.json_export import export_json
+from sbornik.adapters.exporters.report import build_report
 from sbornik.api.container import Container
 from sbornik.api.deps import get_container
 from sbornik.application.analysis import UnknownDocumentError
@@ -28,6 +31,9 @@ from sbornik.domain.models import (
 router = APIRouter(tags=["analyses"])
 
 NOT_IMPLEMENTED = status.HTTP_501_NOT_IMPLEMENTED
+DOCX_MIME = (
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+)
 
 
 @router.post(
@@ -134,32 +140,39 @@ def export_analysis(
     run_id: str,
     format: Literal["json", "html", "docx"] = "json",
     container: Container = Depends(get_container),
-) -> JSONResponse:
+) -> Response:
     run = _run_or_404(container, run_id)
-    if format != "json":
-        raise HTTPException(
-            NOT_IMPLEMENTED, f"Экспорт {format} ещё не реализован"
-        )
     repository = container.repository
     documents = [
         document
         for document in repository.list_documents()
         if document.doc_id in run.doc_ids
     ]
-    report = export_json(
-        run,
-        documents,
-        repository.list_findings(run_id, FindingFilters()),
-        repository.list_decisions(run_id),
-        container.clock.now(),
-    )
-    return JSONResponse(
-        report,
-        headers={
-            "Content-Disposition": (
-                f'attachment; filename="sbornik_{run_id}.json"'
-            )
-        },
+    findings = repository.list_findings(run_id, FindingFilters())
+    generated_at = container.clock.now()
+    disposition = {
+        "Content-Disposition": (
+            f'attachment; filename="sbornik_{run_id}.{format}"'
+        )
+    }
+    if format == "json":
+        report = export_json(
+            run,
+            documents,
+            findings,
+            repository.list_decisions(run_id),
+            generated_at,
+        )
+        return JSONResponse(report, headers=disposition)
+    view = build_report(run, documents, findings, generated_at)
+    if format == "html":
+        return Response(
+            export_html(view),
+            media_type="text/html; charset=utf-8",
+            headers=disposition,
+        )
+    return Response(
+        export_docx(view), media_type=DOCX_MIME, headers=disposition
     )
 
 
@@ -168,7 +181,7 @@ def create_draft(
     run_id: str, container: Container = Depends(get_container)
 ) -> DraftResult:
     _run_or_404(container, run_id)
-    raise HTTPException(NOT_IMPLEMENTED, "Черновик редакции ещё не реализован")
+    return container.drafts.create(run_id)
 
 
 def _run_or_404(container: Container, run_id: str) -> AnalysisRun:

@@ -1,13 +1,15 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { api, useMocks } from '../api/client'
+import { api, type ExportFormat, useMocks } from '../api/client'
 import { analysisFailureText, RUN_STATUS_LABELS, SEVERITY_LABELS, TYPE_LABELS, VERDICT_LABELS } from '../api/labels'
 import type { Document } from '../api/types'
 import { FindingCard } from '../components/FindingCard'
 import { FindingList, FindingStatus } from '../components/FindingList'
 import { findingSubject } from '../components/reviewPresentation'
 import '../styles/review-studio.css'
+
+const exportFormats: ExportFormat[] = ['json', 'html', 'docx']
 
 export function FindingsPage() {
   const [params, setParams] = useSearchParams()
@@ -95,8 +97,12 @@ export function FindingsPage() {
     <header className="rv-heading">
       <div><h1>Результаты проверки</h1><div className="rv-meta"><span>{runId}</span>{run.data && <span>Документов в анализе: {run.data.doc_ids.length}</span>}{status && <span>{RUN_STATUS_LABELS[status]}</span>}</div></div>
       {status === 'done' && <div className="rv-heading-actions">{next && <Link className="rv-btn rv-primary" to={locationFor(next.finding_id)}>{done ? 'Продолжить разбор' : 'Разобрать'} &nbsp; ›</Link>}
-        {!useMocks && <a className="rv-btn" href={api.exportUrl(runId)} download>↓ &nbsp; Скачать JSON</a>}</div>}
+        {!useMocks && <nav className="rv-exports" aria-label="Скачать отчёт">
+          <span>Скачать отчёт</span>
+          {exportFormats.map(format => <a key={format} className="rv-btn" href={api.exportUrl(runId, format)} download>{format.toUpperCase()}</a>)}
+        </nav>}</div>}
     </header>
+    <p className="rv-disclaimer">Материал для проверки экспертом. Вердикт и приоритет рассчитаны по правилам. Окончательное решение принимает эксперт.</p>
     {status === 'failed' && <p role="alert">{analysisFailureText(run.data?.error)}</p>}
     {(!status || !['done', 'failed'].includes(status)) && <p role="status">Идёт анализ{run.data?.stage && ` · ${run.data.stage}`}</p>}
     {status === 'done' && (findings.isLoading ? <p role="status">Загружаем находки…</p> : <>
@@ -111,6 +117,38 @@ export function FindingsPage() {
         <div>{facets.map(([key,label,options]) => <label key={key}>{label}<select value={params.get(key) ?? ''} onChange={e => change(key,e.target.value)}><option value="">Все</option>{Object.entries(options).map(([v,l]) => <option key={v} value={v}>{l}</option>)}</select></label>)}</div>
       </details>
       <FindingList findings={visible} documents={byId} detailUrl={locationFor}/>
+      {!useMocks && <DraftPanel key={runId} runId={runId} />}
     </>)}
   </section>
+}
+
+function DraftPanel({ runId }: { runId: string }) {
+  const draft = useMutation({ mutationFn: () => api.createDraft(runId) })
+  return (
+    <section className="rv-draft" aria-label="Черновик редакции">
+      <div className="rv-draft-intro">
+        <button type="button" className="rv-btn" disabled={draft.isPending} onClick={() => draft.mutate()}>
+          Собрать черновик редакции
+        </button>
+        <p>
+          В копии документов войдут принятые и отредактированные правки.
+        </p>
+      </div>
+      {draft.error && <p role="alert">Не удалось собрать черновик. {draft.error.message}</p>}
+      {draft.data && draft.data.files.length === 0 && (
+        <p role="status">Нет решений, которые можно внести в текст: примите или измените правку.</p>
+      )}
+      {draft.data && draft.data.files.length > 0 && (
+        <ul className="rv-draft-files" role="status">
+          {draft.data.files.map((file) => (
+            <li key={file.doc_id}>
+              <strong>{file.doc_id}</strong>
+              <code>{file.path}</code>
+              <code>{file.diff_path}</code>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
 }

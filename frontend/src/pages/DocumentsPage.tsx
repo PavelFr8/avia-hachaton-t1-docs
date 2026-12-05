@@ -5,6 +5,8 @@ import { api, useMocks } from '../api/client'
 import { analysisFailureText, RUN_STATUS_LABELS } from '../api/labels'
 import './WorkspacePages.css'
 
+const supportedSuffixes = ['.txt', '.docx', '.pdf', '.xlsx']
+
 const stageLabels = {
   parse: 'чтение файлов', extract: 'извлечение утверждений', pair: 'сопоставление',
   check: 'проверка условий', resolve: 'выбор варианта', explain: 'подготовка пояснений', export: 'формирование отчёта',
@@ -112,8 +114,8 @@ export function DocumentsPage() {
 
   function addFiles(files: File[]) {
     if (locked || !files.length) return
-    if (files.some(file => !file.name.toLowerCase().endsWith('.txt'))) {
-      setFileError('Для этой проверки выберите документы в формате TXT.')
+    if (files.some(file => !supportedSuffixes.some(suffix => file.name.toLowerCase().endsWith(suffix)))) {
+      setFileError('Выберите файлы TXT, DOCX, PDF с текстовым слоем или XLSX.')
       return
     }
     setFileError('')
@@ -132,7 +134,7 @@ export function DocumentsPage() {
             onDragLeave={() => setDragging(false)}
             onDrop={event => { event.preventDefault(); setDragging(false); addFiles(Array.from(event.dataTransfer.files)) }}
           >
-            <input className="corpus-ui-file-input" type="file" multiple accept=".txt" disabled={locked}
+            <input className="corpus-ui-file-input" type="file" multiple accept={supportedSuffixes.join(',')} disabled={locked}
               aria-label="Выберите файлы набора" aria-describedby="upload-formats"
               onChange={event => {
                 addFiles(Array.from(event.target.files ?? []))
@@ -143,7 +145,7 @@ export function DocumentsPage() {
               <FileIcon kind="upload" />
               <strong>Перетащите документы</strong>
               <span className="corpus-ui-btn corpus-ui-secondary">Выбрать файлы</span>
-              <small id="upload-formats">TXT · Открытые или синтетические документы</small>
+              <small id="upload-formats">TXT, DOCX, PDF с текстовым слоем, XLSX · Открытые или синтетические документы</small>
             </div>
           </div>
         )}
@@ -180,7 +182,7 @@ export function DocumentsPage() {
                       aria-haspopup="dialog" type="button"
                       onClick={event => { previewTrigger.current = event.currentTarget; setPreviewId(doc.doc_id) }}
                     >{doc.file_name}</button>
-                    <span>{[doc.designation, doc.edition && `ред. ${doc.edition}`, doc.version_date].filter(Boolean).join(' · ') || 'TXT'}</span>
+                    <span>{[doc.designation, doc.edition && `ред. ${doc.edition}`, doc.version_date].filter(Boolean).join(' · ') || doc.format.toUpperCase()}</span>
                   </div>
                   {!useMocks && (
                     <button type="button" className="corpus-ui-icon-btn" disabled={locked}

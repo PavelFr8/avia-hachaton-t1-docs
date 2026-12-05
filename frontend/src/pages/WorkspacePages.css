@@ -71,32 +71,36 @@
 .corpus-ui-details dt, .corpus-ui-details dd { margin: 0; overflow-wrap: anywhere; }
 .corpus-ui-details dt { color: #526674; }
 .corpus-ui-panel-head { padding: 20px 24px; border-bottom: 1px solid #dce5eb; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-.corpus-ui-stats, .corpus-ui-data-rows, .corpus-ui-quality-values { margin: 0; }
-.corpus-ui-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 24px; }
-.corpus-ui-stats > div + div { padding-left: 24px; border-left: 1px solid #dce5eb; }
-.corpus-ui-stats dt, .corpus-ui-quality-values dt { font-size: .875rem; color: #526674; }
-.corpus-ui-stats dd { margin: 6px 0 0; font-size: 2rem; line-height: 1.2; font-weight: 500; }
-.corpus-ui-metrics-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 16px 0; }
-.corpus-ui-data-rows { padding: 8px 24px; }
-.corpus-ui-data-rows > div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; }
-.corpus-ui-data-rows > div + div { border-top: 1px solid #dce5eb; }
-.corpus-ui-data-rows dd, .corpus-ui-quality-values dd { margin: 0; font-weight: 500; }
-.corpus-ui-quality-row { padding: 20px 24px; }
-.corpus-ui-quality-row + .corpus-ui-quality-row { border-top: 1px solid #dce5eb; }
-.corpus-ui-quality-row h3 { font: inherit; font-weight: 500; margin: 0 0 12px; }
-.corpus-ui-quality-values { display: flex; flex-wrap: wrap; gap: 12px 32px; }
-.corpus-ui-empty { margin: 0; padding: 24px; color: #526674; }
 @media (max-width: 700px) {
   .corpus-ui-page { padding: 24px 16px 40px; }
   .corpus-ui-heading h1 { font-size: 1.75rem; }
-  .corpus-ui-upload-form, .corpus-ui-panel-head, .corpus-ui-stats, .corpus-ui-quality-row, .corpus-ui-empty { padding: 20px; }
+  .corpus-ui-upload-form, .corpus-ui-panel-head { padding: 20px; }
   .corpus-ui-dropzone { padding: 22px 14px; min-height: 220px; }
   .corpus-ui-dropzone-content strong { font-size: 1rem; }
-  .corpus-ui-files li:last-child { border-bottom: 0; }
-.corpus-ui-files li { gap: 8px; }
+  .corpus-ui-files li { gap: 8px; }
   .corpus-ui-dialog-head { padding: 16px; }
   .corpus-ui-paper { padding: 20px; margin: 12px; }
-  .corpus-ui-metrics-pair { grid-template-columns: 1fr; }
-  .corpus-ui-stats > div + div { padding-left: 10px; }
-  .corpus-ui-stats dt { font-size: .8125rem; }
+}
+
+.corpus-dashboard-panel { margin-bottom: 20px; }
+.corpus-dashboard-body { padding: 20px 24px; }
+.corpus-dashboard-body > * + * { margin-top: 16px; }
+.corpus-dashboard-body h3 { font-size: 1rem; margin-bottom: 12px; }
+.corpus-dashboard-body .muted, .corpus-dashboard-body caption { color: var(--color-text-muted); font-size: .875rem; }
+.corpus-dashboard-body .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 8px; padding: 0; }
+.corpus-dashboard-body .tile { margin: 0; min-width: 0; padding: 12px 14px; border: 1px solid var(--color-border); background: var(--color-surface); border-radius: 8px; }
+.corpus-dashboard-body .tile--warn, .corpus-dashboard-body .row--warn { background: var(--amber-bg); }
+.corpus-dashboard-body .tile dt { font-size: .8125rem; color: var(--color-text-muted); }
+.corpus-dashboard-body .tile dd { margin: 4px 0 0; font-size: 1.25rem; font-weight: 500; }
+.corpus-dashboard-scroll { max-width: 100%; overflow: auto; }
+.corpus-dashboard-body .metrics__table { width: 100%; text-align: left; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.corpus-dashboard-body .metrics__table caption { text-align: left; padding-bottom: 8px; }
+.corpus-dashboard-body .metrics__table :is(th, td) { padding: 8px; border-bottom: 1px solid var(--color-border); }
+.corpus-dashboard-body .metrics__table th { font-size: .875rem; font-weight: 500; }
+.corpus-dashboard-body .breakdowns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(195px, 100%), 1fr)); gap: 20px; }
+.corpus-dashboard-body .breakdown ul { list-style: none; padding: 0; margin: 0; }
+.corpus-dashboard-body .breakdown li { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--color-border); padding: 6px 0; }
+.corpus-dashboard-body a { color: var(--color-primary); }
+@media (max-width: 700px) {
+  .corpus-dashboard-body { padding: 16px; }
 }

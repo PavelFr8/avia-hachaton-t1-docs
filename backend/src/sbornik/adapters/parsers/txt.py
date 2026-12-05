@@ -40,10 +40,15 @@ def read_txt(path: Path, doc_id: str) -> dict[str, Any]:
         source = data.decode("cp1251")
         warnings.append("Использована кодировка Windows-1251")
     source = source.replace("\r\n", "\n").replace("\r", "\n")
+    return parse_text(path, doc_id, data, source, warnings)
+
+
+def parse_text(path, doc_id, data, source, warnings):
+    """Build the contract on the exact decoded or extracted text."""
     metadata = {
         "doc_id": doc_id,
         "file_name": path.name,
-        "format": "txt",
+        "format": path.suffix[1:].lower(),
         "sha256": sha256(data).hexdigest(),
         "status": "unknown",
         "created_for_testing": False,

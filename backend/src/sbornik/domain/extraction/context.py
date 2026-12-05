@@ -29,6 +29,7 @@ class ContextLexicon:
     aircraft_reference_prefix: re.Pattern[str]
     conditions: dict[str, re.Pattern[str]]
     delegated_types: dict[str, str]
+    generic_action: re.Pattern[str] | None = None
 
 
 @dataclass(frozen=True)
@@ -73,6 +74,11 @@ def load_context_lexicon(path: Path) -> ContextLexicon:
             for field, pattern in config["conditions"].items()
         },
         delegated_types=config["delegated_types"],
+        generic_action=(
+            re.compile(config["generic_action"], re.IGNORECASE)
+            if "generic_action" in config
+            else None
+        ),
     )
 
 
@@ -240,6 +246,26 @@ def _entity(
     return None
 
 
+def _generic_action(
+    text: str,
+    excluded: tuple[tuple[int, int], ...],
+    lexicon: ContextLexicon,
+) -> str | None:
+    """«Проверку затяжки хомутов…» → «проверка затяжки».
+
+    Срабатывает, только если словарь не дал ни параметра, ни действия.
+    """
+    if lexicon.generic_action is None:
+        return None
+    match = lexicon.generic_action.match(text)
+    if match is None:
+        return None
+    if any(a < match.end() and match.start() < b for a, b in excluded):
+        return None
+    verb = _morphology().parse(match["verb"].casefold())[0].normal_form
+    return f"{verb} {match['object'].casefold()}"
+
+
 def _entity_name(
     text: str, rule: NameRule, match: re.Match[str], lexicon: ContextLexicon
 ) -> str:
@@ -271,8 +297,10 @@ def recognize_context(
     attribute = attribute_match[0] if attribute_match is not None else None
     if action_match is not None:
         action = action_match[0].name
+    elif attribute is not None:
+        action = attribute.action
     else:
-        action = attribute.action if attribute is not None else None
+        action = _generic_action(text, excluded, lexicon)
     entity = _entity(text, parents, excluded, lexicon, action)
     return ContextMatch(
         entity=entity,

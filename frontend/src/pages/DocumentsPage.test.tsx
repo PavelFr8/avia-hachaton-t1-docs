@@ -100,3 +100,22 @@ it('перетаскивание пяти TXT добавляет все доку
   expect(await screen.findByRole('button', { name: 'Запустить анализ (5)' })).toBeTruthy()
   expect(upload).toHaveBeenCalledWith(names)
 })
+
+it('принимает смешанный комплект поддерживаемых форматов через выбор файлов', async () => {
+  const names = ['нормы.TXT', 'осмотр.DOCX', 'инструкция.pdf', 'измерения.xlsx']
+  const files = names.map(name => new File(['Данные'], name))
+  const upload = vi.fn()
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === '/api/health') return Response.json({ llm_mode: 'off' })
+    if (url === '/api/documents' && init?.method === 'POST') {
+      upload((init.body as FormData).getAll('files').map(f => (f as File).name))
+      return Response.json([], { status: 201 })
+    }
+    return Response.json([])
+  }))
+  showPage()
+  const input = await screen.findByLabelText('Выберите файлы набора')
+  expect(input.getAttribute('accept')).toBe('.txt,.docx,.pdf,.xlsx')
+  fireEvent.change(input, { target: { files } })
+  await waitFor(() => expect(upload).toHaveBeenCalledWith(names))
+})

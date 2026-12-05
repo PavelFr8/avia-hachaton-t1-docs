@@ -4,6 +4,7 @@ import { useMocks } from './api/client'
 import { AdminPage } from './pages/AdminPage'
 import { DocumentsPage } from './pages/DocumentsPage'
 import { FindingsPage } from './pages/FindingsPage'
+import { JournalPage } from './pages/JournalPage'
 import { HelpPage, HistoryPage, HomePage, RunList } from './pages/StudioPages'
 import logo from './assets/studio/t1-logo.png'
 
@@ -25,7 +26,7 @@ function SearchDialog({ close }: { close: () => void }) {
   </dialog>
 }
 
-const sections = [['/', 'Главная'], ['/history', 'Мои проверки'], ['/help', 'Помощь'], ['/admin', 'Метрики']] as const
+const sections = [['/', 'Главная'], ['/history', 'Мои проверки'], ['/journal', 'Журнал'], ['/help', 'Помощь'], ['/admin', 'Метрики']] as const
 
 function Header() {
   const { pathname } = useLocation()
@@ -73,6 +74,7 @@ export function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/documents" element={<DocumentsPage />} />
         <Route path="/findings" element={<FindingsPage />} />
+        <Route path="/journal" element={<JournalPage />} />
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/history" element={<HistoryPage />} />
         <Route path="/help" element={<HelpPage />} />
