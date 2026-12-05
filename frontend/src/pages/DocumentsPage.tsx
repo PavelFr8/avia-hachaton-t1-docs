@@ -7,7 +7,7 @@ import { PageFrame } from '../components/PageFrame'
 import { runDemo } from '../demo/demoSet'
 import './WorkspacePages.css'
 
-const supportedSuffixes = ['.txt', '.docx', '.pdf', '.xlsx']
+const supportedSuffixes = ['.txt', '.md', '.docx', '.pdf', '.xlsx']
 
 const stageLabels = {
   parse: 'чтение файлов', extract: 'извлечение утверждений', pair: 'сопоставление',
@@ -125,7 +125,7 @@ export function DocumentsPage() {
   function addFiles(files: File[]) {
     if (locked || !files.length) return
     if (files.some(file => !supportedSuffixes.some(suffix => file.name.toLowerCase().endsWith(suffix)))) {
-      setFileError('Выберите файлы TXT, DOCX, PDF с текстовым слоем или XLSX.')
+      setFileError('Выберите файлы TXT, MD, DOCX, PDF с текстовым слоем или XLSX.')
       return
     }
     setFileError('')
@@ -162,7 +162,7 @@ export function DocumentsPage() {
               <FileIcon kind="upload" />
               <strong>Перетащите документы сюда или</strong>
               <span className="erp-btn">Выбрать файлы…</span>
-              <small id="upload-formats">TXT, DOCX, PDF с текстовым слоем, XLSX · Открытые или синтетические документы</small>
+              <small id="upload-formats">TXT, MD, DOCX, PDF с текстовым слоем, XLSX · Открытые или синтетические документы</small>
             </div>
           </div>
         )}

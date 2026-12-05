@@ -25,6 +25,7 @@ class FileFormat(StrEnum):
     DOCX = "docx"
     PDF = "pdf"
     XLSX = "xlsx"
+    MD = "md"
 
 
 class ClaimKind(StrEnum):

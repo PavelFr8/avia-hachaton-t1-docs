@@ -2135,7 +2135,8 @@
           "txt",
           "docx",
           "pdf",
-          "xlsx"
+          "xlsx",
+          "md"
         ],
         "title": "FileFormat"
       },

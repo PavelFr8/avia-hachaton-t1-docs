@@ -414,6 +414,12 @@ def _mark_headings(
 
 def _header_fields(row, lexicon, metadata) -> dict[str, str]:
     patterns = lexicon["patterns"]
+    parts = patterns["next_field"].split(row.strip())
+    if len(parts) > 1:
+        fields: dict[str, str] = {}
+        for part in parts:
+            fields.update(_header_fields(part, lexicon, metadata))
+        return fields
     revision = patterns["dated_revision"].fullmatch(row.strip())
     if revision:
         return {k: v for k, v in revision.groupdict().items() if v}
@@ -428,6 +434,9 @@ def _header_fields(row, lexicon, metadata) -> dict[str, str]:
         key = lexicon["header_fields"].get(match["field"].strip().casefold())
         if key:
             return {key: match["value"].strip()}
+    titled = patterns["dash_title"].fullmatch(row)
+    if titled:
+        return titled.groupdict()
     printed = printed_fields(row, metadata)
     if printed:
         return printed
@@ -472,10 +481,34 @@ def _set_metadata(
     elif name == "source_url":
         if value.startswith(("http://", "https://")):
             metadata[name] = value
+    elif name == "priority_level":
+        _set_level(metadata, value, lexicon)
+    elif name == "edition" and _parse_date(value.rstrip(".")):
+        # «Редакция: 2023-04-11» — это дата редакции, а не её номер
+        _set_metadata(metadata, "version_date", value.rstrip("."), lexicon)
     elif name in {"title", "designation", "edition"} and value:
         metadata[name] = value
     else:
         metadata["warnings"].append(f"Некорректное поле шапки: {name}")
+
+
+def _set_level(
+    metadata: dict[str, Any], value: str, lexicon: dict[str, Any]
+) -> None:
+    """«1 (федеральные авиационные правила)»: тип важнее номера.
+
+    Номер уровня у каждого автора свой, поэтому по известному типу
+    уровень берётся из общей шкалы, а номер — только если тип не назван.
+    """
+    level = re.match(r"\s*(\d+)\.?\s*(?:\((?P<kind>[^)]+)\))?", value)
+    if level is None:
+        metadata["warnings"].append(f"Некорректный уровень документа: {value}")
+        return
+    kind = level["kind"]
+    if kind and _lookup(kind, lexicon["document_types"]):
+        _set_metadata(metadata, "doc_type", kind, lexicon)
+        return
+    metadata["priority_level"] = int(level[1])
 
 
 def _parse_date(value: str) -> date | None:
