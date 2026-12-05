@@ -61,3 +61,19 @@ def test_distinct_or_conditional_obligations_do_not_conflict(
     client, must, skip, parent
 ):
     assert not findings(client, must, skip, parent)
+
+
+def test_closer_condition_does_not_inherit_the_outer_event_alone(client):
+    restriction = "Только для вскрытой упаковки:"
+    docs = [
+        f"2.3. {MUST}",
+        f"4.2. {PARENT}\n4.2.1. {restriction}\n4.2.1.1. {SKIP}",
+    ]
+    files = [
+        ("files", (f"doc{i}.txt", text.encode()))
+        for i, text in enumerate(docs)
+    ]
+    client.post("/api/documents", files=files).raise_for_status()
+    run = analyze(client)
+    cards = client.get(f"/api/analyses/{run['run_id']}/findings").json()
+    assert not any(c["verdict"] == "conflict" for c in cards)

@@ -28,10 +28,24 @@ _AGE_END = re.compile(
     re.I,
 )
 _SIGN = r"(?:[+−-]\s*|минус\s+|плюс\s+)?"
+# Nominal assignments start a statement. Only dependent noun forms may occur
+# between the measured attribute and its value, e.g. «толщина стенки трубы».
+_NOMINAL_LIMIT = re.compile(
+    r"(?:^|[.!?;\n])[ \t]*"
+    r"(?P<direction>минимальн|максимальн|предельн|допустим)"
+    r"(?:ая|ый|ое|ые)[ \t]+"
+    r"(?P<attribute>[а-яё]+)"
+    r"(?:[ \t]+[а-яё-]{2,}(?:[аяыи]|ов|ев|ей|ок|ек|ого|его|ой|ых|их)){0,5}"
+    r"(?:[ \t]+в[ \t]+(?:год|месяц|неделю|сутки|день))?"
+    r"[ \t]*(?:[—–:-]|\bсоставля(?:ет|ют))"
+    r"[ \t]*$",
+    re.I,
+)
 _PREFIX_RULES = {
     "period_exact": "qty_periodic",
     "period_each": "qty_periodic",
     "period_upper": "qty_not_less_often",
+    "period_lower": "qty_not_more_often",
     "upper": "qty_upper_bound",
     "lower": "qty_lower_bound",
     "strict_upper": "qty_strict_upper_bound",
@@ -57,6 +71,7 @@ class NumericRules:
     day_ordinals: Mapping[str, int]
     prefixes: tuple[str, ...]
     attribute_limits: Mapping[str, re.Pattern[str]]
+    limit_dimensions: Mapping[str, str]
     protected: tuple[re.Pattern[str], ...]
 
 
@@ -163,9 +178,14 @@ def compile_numeric_rules(data: Mapping[str, Any]) -> NumericRules:
     # Do not silently drop an unknown denominator (e.g. «мм/об»).
     unit_end = r"(?!\w|\s*[/·*]\s*[^\W\d_])"
     first = number_pattern
-    if "period_each" in prefixes:
-        # «каждый летный день» has no explicit multiplier.
-        first = rf"(?:{number_pattern}|(?(period_each)(?=\S)|(?!)))"
+    # Only periodic prefixes allow an implicit multiplier of one.
+    implicit = [
+        f"(?({name})(?=\\S)|(?!))"
+        for name in ("period_each", "period_upper", "period_lower")
+        if name in prefixes
+    ]
+    if implicit:
+        first = "(?:" + "|".join([number_pattern, *implicit]) + ")"
     quantities = re.compile(
         rf"(?<![\w.,‐‑-])(?:(?:{prefix_pattern})\s*)?"
         rf"(?P<first>{first})"
@@ -185,6 +205,13 @@ def compile_numeric_rules(data: Mapping[str, Any]) -> NumericRules:
         attribute_limits={
             rule: re.compile(pattern, re.IGNORECASE)
             for rule, pattern in data["attribute_limits"].items()
+        },
+        limit_dimensions={
+            name: dimension
+            for dimension, names in data.get(
+                "named_limit_attributes", {}
+            ).items()
+            for name in names
         },
         protected=tuple(
             re.compile(pattern, re.IGNORECASE) for pattern in data["protected"]
@@ -238,13 +265,45 @@ def _unit(text: str, rules: NumericRules) -> Unit:
     return rules.exact_units.get(spelling) or rules.units[_unit_key(spelling)]
 
 
-def _bound_rule(text: str, match: re.Match[str], rules: NumericRules) -> str:
+def _bound_rule(
+    text: str, match: re.Match[str], rules: NumericRules, unit: Unit
+) -> str:
     prefix = next((name for name in rules.prefixes if match[name]), None)
     if prefix is not None:
         return _PREFIX_RULES[prefix]
+    # Emphasis around the value does not end the parameter assignment.
+    end = match.start()
+    for marker in ("**", "__", "*", "_", "`"):
+        if text.endswith(marker, 0, end) and text.startswith(
+            marker, match.end()
+        ):
+            end -= len(marker)
+            break
     for rule, pattern in rules.attribute_limits.items():
-        if pattern.search(text, max(0, match.start() - 112), match.start()):
+        if pattern.search(text, max(0, end - 112), end):
             return rule
+    named = _NOMINAL_LIMIT.search(text, max(0, end - 150), end)
+    if (
+        named
+        and rules.limit_dimensions.get(named["attribute"].casefold())
+        == unit.dimension
+    ):
+        direction = named["direction"].casefold()
+        if (
+            direction == "допустим"
+            and named["attribute"].casefold() != "износ"
+        ):
+            return "qty_exact"
+        if direction == "предельн" and named["attribute"].casefold() not in {
+            "скорость",
+            "отклонение",
+            "износ",
+            "масса",
+        }:
+            return "qty_exact"
+        if direction == "минимальн":
+            return "qty_min_allowed"
+        return "qty_max_allowed"
     return "qty_exact"
 
 
@@ -263,6 +322,7 @@ def _bounds(
         "qty_lower_bound",
         "qty_strict_lower_bound",
         "qty_min_allowed",
+        "qty_not_more_often",
     ):
         return first, None
     return first, first
@@ -280,6 +340,13 @@ def _quantity(
     if match["unit"] == "с" and not _SECONDS_FOLLOW.match(text, match.end()):
         return None
     unit = _unit(match["unit"], rules)
+    if unit.base_unit == "occurrence" and not re.search(
+        r"\b(?:число|количество|кратность)\b[^.!?;\n]*$",
+        text[max(0, match.start() - 125) : match.start()],
+        re.I,
+    ):
+        # «В два раза выше» describes a ratio, not a counted operation.
+        return None
     if unit.symbol == "час":
         usage = _HOUR_USAGE.search(
             text, max(0, match.start() - 70), match.start()
@@ -323,9 +390,14 @@ def _quantity(
 
     periodic = any(
         match.groupdict().get(name)
-        for name in ("period_each", "period_upper", "period_exact")
+        for name in (
+            "period_each",
+            "period_upper",
+            "period_lower",
+            "period_exact",
+        )
     )
-    rule_id = _bound_rule(text, match, rules)
+    rule_id = _bound_rule(text, match, rules, unit)
     if match["second"] is None:
         low, high = _bounds(first, rule_id)
     else:

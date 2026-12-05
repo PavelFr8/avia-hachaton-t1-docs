@@ -90,6 +90,7 @@ class Repository(Protocol):
         documents: list[Document],
         claims: list[Claim],
         findings: list[Finding],
+        parsed_documents: list[ParsedDocument] | None = None,
     ) -> None: ...
 
     def list_findings(

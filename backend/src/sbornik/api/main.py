@@ -11,6 +11,7 @@ from sbornik.api.routers import (
     documents,
     health,
     help as help_router,
+    requirement_groups,
 )
 from sbornik.domain.models import CONTRACT_VERSION
 from sbornik.settings import AppSettings
@@ -28,6 +29,7 @@ def create_app(container: Container | None = None) -> FastAPI:
         health.router,
         documents.router,
         analyses.router,
+        requirement_groups.router,
         admin.router,
         help_router.router,
     ):
