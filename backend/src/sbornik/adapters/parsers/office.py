@@ -11,6 +11,7 @@ from docx.table import Table
 from openpyxl import load_workbook
 import pdfplumber
 
+from sbornik.adapters.parsers.headers import running_edition
 from sbornik.adapters.parsers.ocr import OcrError, recognize_page
 from sbornik.adapters.parsers.ocr_figures import CAPTION
 from sbornik.adapters.parsers.txt import parse_text
@@ -54,6 +55,11 @@ def _assemble(path, doc_id, data, segments, warnings):
         line = end + 1
         offset += len(segment.text) + 2
     parsed = parse_text(path, doc_id, data, "\n\n".join(parts), warnings)
+    if path.suffix.lower() == ".pdf" and segments and segments[0].page == 1:
+        edition = running_edition(parts)
+        document = parsed["document"]
+        if all(document.get(k) in (None, v) for k, v in edition.items()):
+            document.update(edition)
     for block in parsed["blocks"]:
         segment = locations[block["line"]]
         block["page"] = segment.page

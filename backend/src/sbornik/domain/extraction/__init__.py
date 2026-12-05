@@ -20,8 +20,11 @@ from sbornik.domain.extraction.context import (
     load_context_lexicon,
     recognize_context,
 )
+from sbornik.domain.extraction.dates import written_date
 from sbornik.domain.extraction.directives import (
     directive_identity,
+    directive_requirement,
+    issue_condition,
     revoked_directive,
     scheduled_date,
 )
@@ -48,6 +51,10 @@ from sbornik.domain.extraction.numeric import (
     NumericRules,
 )
 from sbornik.domain.extraction.observations import observed_property
+from sbornik.domain.extraction.passenger_services import (
+    merge_passenger_services,
+)
+from sbornik.domain.extraction.passenger_terms import passenger_term_fields
 from sbornik.domain.extraction.procedures import (
     identify_check,
     term_definition,
@@ -112,7 +119,7 @@ def _source_date(raw: str) -> date | None:
     try:
         return datetime.strptime(raw, fmt).date()
     except ValueError:
-        return None
+        return written_date(raw)
 
 
 def _replacement_fields(text, lexicons, *, header):
@@ -224,14 +231,22 @@ def _requirement_fields(
                 "date_value": activation,
                 "raw": start_date,
             }
+        condition = issue_condition(text)
         return [
             {
                 "kind": "metadata",
+                "attribute": (
+                    "прекращение действия директивы" if condition else None
+                ),
+                "scope": {"raw": [condition]} if condition else {},
                 "references": [ref],
                 "value": value,
                 "extraction_method": "rule:revoke_directive",
             }
         ]
+    reference_requirement = directive_requirement(text)
+    if reference_requirement:
+        return reference_requirement
     replacement = _replacement_fields(text, lexicons, header=False)
     if replacement:
         return replacement
@@ -476,7 +491,13 @@ def extract_claim_payloads(
                 pieces = []
                 previous = ""
                 for left, right, fragment in _pieces(text, start):
-                    fields = _requirement_fields(
+                    fields = passenger_term_fields(
+                        source,
+                        left,
+                        right,
+                        clause["start"] if clause else start,
+                        lexicons.numeric,
+                    ) or _requirement_fields(
                         fragment, context, lexicons, previous=previous
                     )
                     if not fields and clause and operative:
@@ -489,6 +510,9 @@ def extract_claim_payloads(
                 source,
                 pieces,
                 schedule_records(source, start, end, context, lexicons),
+            )
+            pieces = merge_passenger_services(
+                source, pieces, start, end, lexicons
             )
             pieces.extend(accepted_rows(source, start, end, lexicons.numeric))
             pieces.extend(equal_authority_statements(source, start, end))

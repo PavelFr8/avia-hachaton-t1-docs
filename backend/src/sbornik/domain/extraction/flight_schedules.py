@@ -169,13 +169,15 @@ def schedule_records(source, start, end, parents, lexicons):
         ]
 
 
-def merge_schedules(source, pieces, records):
+def merge_schedules(source, pieces, records, *, covered_ranges=None):
     records = list(records)
     if not records:
         return pieces
+    if covered_ranges is None:
+        covered_ranges = [(a, b) for a, b, _ in records]
     result = []
     for left, right, fields in pieces:
-        covered = [(a, b) for a, b, _ in records if a < right and left < b]
+        covered = [(a, b) for a, b in covered_ranges if a < right and left < b]
         if covered:
             # Replace only the timing value. A block can contain a separate
             # reference or another operation before a model-specific list.

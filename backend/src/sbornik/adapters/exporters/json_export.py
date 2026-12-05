@@ -154,7 +154,13 @@ def _finding(finding: Finding) -> dict:
 def _section(claim: Claim) -> str:
     span = claim.span
     if span.clause:
-        return span.clause_label if span.clause == "header" else span.clause
+        if (
+            span.clause == "header"
+            or span.clause_label.startswith(("гл. ", "примечание, "))
+            or " изменений, " in span.clause_label
+        ):
+            return span.clause_label
+        return span.clause
     if span.page:
         return f"стр. {span.page}"
     return f"строка {span.line}" if span.line else ""
