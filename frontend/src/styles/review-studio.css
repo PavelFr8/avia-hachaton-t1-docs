@@ -29,8 +29,8 @@
 .studio-review mark { border-radius: 4px; padding: 1px 3px; background: var(--rv-amber); color: inherit; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .studio-review .rv-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 10px 17px; border: 1px solid #b5c5ce; border-radius: 8px; color: var(--rv-ink); background: white; font-size: 14px; font-weight: 500; }
 .studio-review .rv-btn:hover { background: #edf7fb; }
-.studio-review .rv-primary { border-color: var(--rv-blue); background: var(--rv-blue); color: #042e41; }
-.studio-review .rv-primary:hover { background: #00a2dc; }
+.studio-review .rv-primary { border-color: var(--cyan-dark); background: var(--cyan-dark); color: white; }
+.studio-review .rv-primary:hover { background: #005f7f; border-color: #005f7f; }
 .studio-review .rv-link,.rv-crumb a,.rv-pagination a { color: var(--rv-teal); font-size: 14px; font-weight: 500; }
 .studio-review .rv-link:hover,.rv-crumb a:hover,.rv-name:hover,.rv-pagination a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .rv-sr { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
@@ -181,7 +181,7 @@
 .rv-card kbd { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; min-width:22px; border:1px solid #becdd5; border-radius:4px; background:#fff; color:#526574; padding:2px 5px; font-family:inherit; font-size:12px; font-weight:400; line-height:1.35; }
 .rv-value kbd { margin-left:auto; }
 .rv-custom kbd { margin-left:12px; }
-.rv-actions .rv-primary kbd { background:#ffffff7a; color:#164d60; border-color:#3499b9; }
+.rv-actions .rv-primary kbd { background: #ffffff26; color: white; border-color: #ffffff66; }
 .studio-review .rv-source-link { display:inline-flex; align-items:center; gap:6px; }
 @media (max-width:720px), (pointer:coarse) { .rv-card kbd { display:none; } }
 @media (min-width:721px) {
