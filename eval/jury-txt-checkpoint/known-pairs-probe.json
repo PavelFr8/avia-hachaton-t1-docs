@@ -7,7 +7,7 @@
     "findings": []
   },
   "oracle_only": {
-    "intervention": "Only _candidate_pairs returns the known JS02 pair. Extracted claims and comparison rules are unchanged.",
+    "intervention": "Единственное вмешательство — заранее заданная пара JS02 вместо штатного списка кандидатов.",
     "native_candidate": false,
     "claims": [
       {
@@ -47,6 +47,7 @@
       "J04 1.1": []
     },
     "all_reference_or_metadata_claims": [],
+    "expected_verdict": "conflict",
     "findings": [
       {
         "verdict": "compatible",
