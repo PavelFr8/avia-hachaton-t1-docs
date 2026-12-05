@@ -1,0 +1,11 @@
+{
+  "input_fields": [
+    "source_ids",
+    "texts",
+    "clauses"
+  ],
+  "unit": "all API printed clauses including numbered headings, physical source slice, truncated at next owned clause; no filtering by content or source labels",
+  "features": "sklearn TfidfVectorizer(char_wb, lowercase=True, ngram_range=(3,5), min_df=1, max_df=1.0, use_idf=True, smooth_idf=True, sublinear_tf=False, norm=l2, float64); unlabeled corpus only",
+  "ranking": "cosine similarity; 3 nearest across all OTHER documents for every source clause, even zero similarity; ties stable by input source identifier then physical source start/end",
+  "pairs": "report both directed ranks and any-direction and reciprocal presence. For multilateral cases evaluate each required pair incl both edges from the referring document and the old/new pair. Negative controls: any-direction candidate only. No findings or gold before output freeze."
+}

@@ -1,0 +1,53 @@
+{
+  "quick-2": {
+    "documents": 2,
+    "claims": 31,
+    "verdicts": {
+      "version": 1
+    },
+    "line_errors": [],
+    "warnings": 5,
+    "verified_spans": 34,
+    "judge_rows": 1,
+    "zip_sha256": "f7bf538fcc6afb3a44ee439f55a12867ba2185d1f8ff1309f429461b19c2e0cd"
+  },
+  "golden-7": {
+    "documents": 7,
+    "claims": 114,
+    "verdicts": {
+      "version": 2,
+      "insufficient_data": 2
+    },
+    "line_errors": [],
+    "warnings": 40,
+    "verified_spans": 126,
+    "judge_rows": 4,
+    "zip_sha256": "a038c4f00646c8d44b899158214afb218ecb091b176320a804c0b8746ad84fd7"
+  },
+  "medium-25": {
+    "documents": 25,
+    "claims": 527,
+    "verdicts": {
+      "version": 3,
+      "insufficient_data": 2
+    },
+    "line_errors": [],
+    "warnings": 174,
+    "verified_spans": 542,
+    "judge_rows": 5,
+    "zip_sha256": "747cdf7d3af7b098448144c038c7b4a13e7764336e8580d35cce0e899ae40f45"
+  },
+  "full-107": {
+    "documents": 107,
+    "claims": 1529,
+    "verdicts": {
+      "version": 3,
+      "insufficient_data": 2
+    },
+    "line_errors": [],
+    "warnings": 371,
+    "verified_spans": 1544,
+    "judge_rows": 5,
+    "zip_sha256": "7c8137f0d38b6a3ec118d57da2514d373c90c4baa554ab23fb3abe076d4b2754"
+  }
+}

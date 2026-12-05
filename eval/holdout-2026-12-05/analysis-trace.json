@@ -1,0 +1,109 @@
+{
+  "backend_sha256": "94ca6300bcf3781fd8f71b0e1deb6b82aba55186b42fb932edd572c941af1139",
+  "gold_sha256": "8631616ab43ff1f1a2deb24505f4b1c241a8d61e00f5ea7a0b9828bb66e5d0d4",
+  "analysis_date": "2026-12-05",
+  "method": "Перехвачены входы и выходы _evaluate_pair и _compare_values при диагностическом повторе на тексте от API. Массив утверждений и все поля JSON куратора совпали с контрольным запуском на исходных PDF. Идентификаторы соответствуют comparison.json.",
+  "judge_canonical_json_sha256": "30160c5f1c320e712d9109e0c8d21b7404d94e158e602b9fe62d778bfe019730",
+  "pairs": {
+    "P01": [
+      {
+        "left": "CLM-0631",
+        "right": "CLM-0906",
+        "left_kind": "quantity",
+        "right_kind": "quantity",
+        "left_modality": null,
+        "right_modality": null,
+        "same_family": false,
+        "verdict": null,
+        "equal_intervals": true,
+        "different_units": false
+      }
+    ],
+    "P02": [
+      {
+        "left": "CLM-0991",
+        "right": "CLM-1278",
+        "left_kind": "quantity",
+        "right_kind": "quantity",
+        "left_modality": null,
+        "right_modality": null,
+        "same_family": false,
+        "verdict": null,
+        "equal_intervals": true,
+        "different_units": false
+      }
+    ],
+    "P03": [
+      {
+        "left": "CLM-0232",
+        "right": "CLM-12248",
+        "left_kind": "quantity",
+        "right_kind": "quantity",
+        "left_modality": null,
+        "right_modality": null,
+        "same_family": false,
+        "verdict": null,
+        "equal_intervals": true,
+        "different_units": false
+      }
+    ],
+    "PAX-V1": [
+      {
+        "left": "CLM-31630",
+        "right": "CLM-47283",
+        "left_kind": "requirement",
+        "right_kind": "quantity",
+        "left_modality": null,
+        "right_modality": null,
+        "same_family": true,
+        "verdict": null
+      }
+    ],
+    "PAX-E1": [
+      {
+        "left": "CLM-47283",
+        "right": "CLM-181509",
+        "left_kind": "quantity",
+        "right_kind": "quantity",
+        "left_modality": null,
+        "right_modality": null,
+        "same_family": false,
+        "verdict": null,
+        "equal_intervals": true,
+        "different_units": false
+      }
+    ],
+    "PAX-E2": [
+      {
+        "left": "CLM-6675",
+        "right": "CLM-1437",
+        "left_kind": "quantity",
+        "right_kind": "quantity",
+        "left_modality": null,
+        "right_modality": null,
+        "same_family": false,
+        "verdict": null,
+        "equal_intervals": true,
+        "different_units": false
+      }
+    ],
+    "X01": [
+      {
+        "left": "CLM-0991",
+        "right": "CLM-6675",
+        "left_kind": "quantity",
+        "right_kind": "quantity",
+        "left_modality": null,
+        "right_modality": null,
+        "same_family": false,
+        "verdict": null,
+        "equal_intervals": true,
+        "different_units": false
+      }
+    ]
+  },
+  "card_counts": {
+    "insufficient_data": 2,
+    "compatible": 68
+  }
+}

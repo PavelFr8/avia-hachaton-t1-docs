@@ -1,0 +1,1696 @@
+{
+  "gold_sha256": "8631616ab43ff1f1a2deb24505f4b1c241a8d61e00f5ea7a0b9828bb66e5d0d4",
+  "before": {
+    "backend_sha256": "4ba68f2a99ceb8887dde8206711c683900253186e824cc1d011ccd7235ad1839",
+    "totals": {
+      "source": {
+        "found_on_page": 19
+      },
+      "facts": {
+        "incomplete": 17,
+        "not_extracted": 2
+      },
+      "printed_clauses": {
+        "mismatch": 8,
+        "match": 9,
+        "no_claim": 2
+      },
+      "positive_pairs": {
+        "missing_upstream": 7
+      },
+      "negative_controls": {
+        "no_alert_missing_upstream": 6
+      },
+      "total_api_cards": 0,
+      "cards_outside_annotated_pairs": 0
+    },
+    "facts": {
+      "F01": {
+        "doc": "MT",
+        "page": 9,
+        "gold_clause": "99",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            21268,
+            21368
+          ]
+        ],
+        "fact": "incomplete",
+        "claim_ids": [],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [
+          "CLM-0436"
+        ],
+        "closest_claim": "CLM-0436",
+        "verified_fields": [
+          "strict_bound"
+        ],
+        "exported_clause": "26",
+        "exported_clause_label": "п. 26",
+        "clause_matches": false,
+        "clause_basis": "partial_evidence",
+        "missing_fields": [
+          "subject",
+          "threshold_role",
+          "waiting_for_boarding"
+        ]
+      },
+      "F02": {
+        "doc": "KA",
+        "page": 20,
+        "gold_clause": "5.3",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            45958,
+            46046
+          ]
+        ],
+        "fact": "incomplete",
+        "claim_ids": [],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [
+          "CLM-0864"
+        ],
+        "closest_claim": "CLM-0864",
+        "verified_fields": [
+          "strict_bound"
+        ],
+        "exported_clause": "5.3",
+        "exported_clause_label": "п. 5.3",
+        "clause_matches": true,
+        "clause_basis": "partial_evidence",
+        "missing_fields": [
+          "subject",
+          "threshold_role",
+          "waiting_for_boarding"
+        ]
+      },
+      "F03": {
+        "doc": "MT",
+        "page": 10,
+        "gold_clause": "99(2)",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            23145,
+            23233
+          ]
+        ],
+        "fact": "incomplete",
+        "claim_ids": [],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [
+          "CLM-0704"
+        ],
+        "closest_claim": "CLM-0704",
+        "verified_fields": [],
+        "exported_clause": "28",
+        "exported_clause_label": "п. 28",
+        "clause_matches": false,
+        "clause_basis": "partial_evidence",
+        "missing_fields": [
+          "subject",
+          "deadline_role",
+          "upper_bound",
+          "waiting_for_boarding",
+          "linked_offset"
+        ]
+      },
+      "F04": {
+        "doc": "KA",
+        "page": 21,
+        "gold_clause": "5.5",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            47944,
+            48005
+          ]
+        ],
+        "fact": "incomplete",
+        "claim_ids": [],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [
+          "CLM-1228"
+        ],
+        "closest_claim": "CLM-1228",
+        "verified_fields": [],
+        "exported_clause": "5.5",
+        "exported_clause_label": "п. 5.5",
+        "clause_matches": true,
+        "clause_basis": "partial_evidence",
+        "missing_fields": [
+          "subject",
+          "deadline_role",
+          "upper_bound",
+          "waiting_for_boarding",
+          "linked_offset"
+        ]
+      },
+      "F05": {
+        "doc": "MT",
+        "page": 7,
+        "gold_clause": "84(1)",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            16474,
+            16583
+          ]
+        ],
+        "fact": "incomplete",
+        "claim_ids": [],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [],
+        "closest_claim": "CLM-0232",
+        "verified_fields": [],
+        "exported_clause": "22",
+        "exported_clause_label": "п. 22",
+        "clause_matches": false,
+        "clause_basis": "partial_evidence",
+        "missing_fields": [
+          "subject",
+          "age_role",
+          "age_bound",
+          "child_and_companion"
+        ]
+      },
+      "F06": {
+        "doc": "SL",
+        "page": 32,
+        "gold_clause": "12.1.10",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            103232,
+            103328
+          ]
+        ],
+        "fact": "incomplete",
+        "claim_ids": [],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [],
+        "closest_claim": "CLM-11478",
+        "verified_fields": [],
+        "exported_clause": "12.1.10",
+        "exported_clause_label": "п. 12.1.10",
+        "clause_matches": true,
+        "clause_basis": "partial_evidence",
+        "missing_fields": [
+          "subject",
+          "age_role",
+          "age_bound",
+          "child_and_companion"
+        ]
+      },
+      "F07": {
+        "doc": "SL",
+        "page": 24,
+        "gold_clause": "9.18",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            75937,
+            75982
+          ]
+        ],
+        "fact": "incomplete",
+        "claim_ids": [],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [
+          "CLM-5255"
+        ],
+        "closest_claim": "CLM-5255",
+        "verified_fields": [
+          "periodic_interval"
+        ],
+        "exported_clause": "9.18",
+        "exported_clause_label": "п. 9.18",
+        "clause_matches": true,
+        "clause_basis": "partial_evidence",
+        "missing_fields": [
+          "subject",
+          "recurrence_role",
+          "time_of_day",
+          "waiting",
+          "after_first"
+        ]
+      },
+      "F08": {
+        "doc": "SL",
+        "page": 24,
+        "gold_clause": "9.18",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            75985,
+            76013
+          ]
+        ],
+        "fact": "incomplete",
+        "claim_ids": [],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [
+          "CLM-5358"
+        ],
+        "closest_claim": "CLM-5153",
+        "verified_fields": [],
+        "exported_clause": "9.18",
+        "exported_clause_label": "п. 9.18",
+        "clause_matches": true,
+        "clause_basis": "partial_evidence",
+        "missing_fields": [
+          "subject",
+          "recurrence_role",
+          "periodic_interval",
+          "time_of_day",
+          "waiting",
+          "after_first"
+        ]
+      },
+      "PAX01": {
+        "doc": "S1",
+        "page": 43,
+        "gold_clause": "26.2",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            135192,
+            135238
+          ]
+        ],
+        "fact": "not_extracted",
+        "claim_ids": [],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [],
+        "closest_claim": null,
+        "verified_fields": [],
+        "exported_clause": null,
+        "exported_clause_label": null,
+        "clause_matches": null,
+        "clause_basis": "no_claim",
+        "missing_fields": [
+          "no_claim_at_evidence"
+        ]
+      },
+      "PAX02": {
+        "doc": "S1",
+        "page": 23,
+        "gold_clause": "11.8",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            67192,
+            67252
+          ]
+        ],
+        "fact": "incomplete",
+        "claim_ids": [],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [],
+        "closest_claim": "CLM-3244",
+        "verified_fields": [],
+        "exported_clause": "11.8",
+        "exported_clause_label": "п. 11.8",
+        "clause_matches": true,
+        "clause_basis": "partial_evidence",
+        "missing_fields": [
+          "subject",
+          "alternative",
+          "two_each",
+          "waiting_threshold"
+        ]
+      },
+      "PAX03": {
+        "doc": "S1",
+        "page": 23,
+        "gold_clause": "11.8",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            67476,
+            67518
+          ]
+        ],
+        "fact": "incomplete",
+        "claim_ids": [],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [
+          "CLM-3490"
+        ],
+        "closest_claim": "CLM-3490",
+        "verified_fields": [
+          "periodic_interval"
+        ],
+        "exported_clause": "11.8",
+        "exported_clause_label": "п. 11.8",
+        "clause_matches": true,
+        "clause_basis": "partial_evidence",
+        "missing_fields": [
+          "subject",
+          "recurrence_role",
+          "time_of_day",
+          "waiting",
+          "after_first",
+          "initial_threshold"
+        ]
+      },
+      "PAX04": {
+        "doc": "S3",
+        "page": 50,
+        "gold_clause": "26.2",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            161744,
+            161809
+          ]
+        ],
+        "fact": "incomplete",
+        "claim_ids": [],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [
+          "CLM-43076"
+        ],
+        "closest_claim": "CLM-43076",
+        "verified_fields": [],
+        "exported_clause": "26.2",
+        "exported_clause_label": "п. 26.2",
+        "clause_matches": true,
+        "clause_basis": "partial_evidence",
+        "missing_fields": [
+          "subject",
+          "flight_delay",
+          "ticket_event",
+          "strict_bound"
+        ]
+      },
+      "PAX05": {
+        "doc": "S3",
+        "page": 27,
+        "gold_clause": "11.9 (2)",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            82819,
+            82864
+          ]
+        ],
+        "fact": "incomplete",
+        "claim_ids": [],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [
+          "CLM-6110"
+        ],
+        "closest_claim": "CLM-6110",
+        "verified_fields": [],
+        "exported_clause": "11.9",
+        "exported_clause_label": "п. 11.9",
+        "clause_matches": false,
+        "clause_basis": "partial_evidence",
+        "missing_fields": [
+          "subject",
+          "deadline_role",
+          "upper_bound",
+          "waiting_for_boarding",
+          "linked_offset"
+        ]
+      },
+      "PAX06": {
+        "doc": "S3",
+        "page": 27,
+        "gold_clause": "11.9 (2)",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            83774,
+            83819
+          ]
+        ],
+        "fact": "incomplete",
+        "claim_ids": [],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [],
+        "closest_claim": "CLM-7265",
+        "verified_fields": [
+          "upper_bound",
+          "boarding_exception"
+        ],
+        "exported_clause": "11.9",
+        "exported_clause_label": "п. 11.9",
+        "clause_matches": false,
+        "clause_basis": "partial_evidence",
+        "missing_fields": [
+          "subject",
+          "deadline_role",
+          "waiting_for_boarding",
+          "linked_offset",
+          "night"
+        ]
+      },
+      "PAX07": {
+        "doc": "K4",
+        "page": 82,
+        "gold_clause": "гл. 9, п. 2.5",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            249855,
+            249882
+          ]
+        ],
+        "fact": "incomplete",
+        "claim_ids": [],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [
+          "CLM-174942"
+        ],
+        "closest_claim": "CLM-174942",
+        "verified_fields": [],
+        "exported_clause": "2.5",
+        "exported_clause_label": "п. 2.5",
+        "clause_matches": false,
+        "clause_basis": "partial_evidence",
+        "missing_fields": [
+          "subject",
+          "flight_delay",
+          "ticket_event",
+          "strict_bound"
+        ]
+      },
+      "PAX08": {
+        "doc": "K4",
+        "page": 18,
+        "gold_clause": "гл. 2, п. 5.5",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            46728,
+            46780
+          ]
+        ],
+        "fact": "incomplete",
+        "claim_ids": [],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [
+          "CLM-1384"
+        ],
+        "closest_claim": "CLM-1384",
+        "verified_fields": [],
+        "exported_clause": "5.5",
+        "exported_clause_label": "п. 5.5",
+        "clause_matches": false,
+        "clause_basis": "partial_evidence",
+        "missing_fields": [
+          "subject",
+          "deadline_role",
+          "upper_bound",
+          "waiting_for_boarding",
+          "linked_offset"
+        ]
+      },
+      "PAX09": {
+        "doc": "K4",
+        "page": 17,
+        "gold_clause": "гл. 2, п. 5.3",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            45112,
+            45151
+          ]
+        ],
+        "fact": "incomplete",
+        "claim_ids": [],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [
+          "CLM-1087"
+        ],
+        "closest_claim": "CLM-1087",
+        "verified_fields": [
+          "strict_bound"
+        ],
+        "exported_clause": "5.3",
+        "exported_clause_label": "п. 5.3",
+        "clause_matches": false,
+        "clause_basis": "partial_evidence",
+        "missing_fields": [
+          "subject",
+          "threshold_role",
+          "waiting_for_boarding",
+          "daytime"
+        ]
+      },
+      "MAK-1": {
+        "doc": "MAK",
+        "page": 3,
+        "gold_clause": "1",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            5748,
+            5825
+          ]
+        ],
+        "fact": "incomplete",
+        "claim_ids": [],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [],
+        "closest_claim": "CLM-0052",
+        "verified_fields": [],
+        "exported_clause": "1",
+        "exported_clause_label": "п. 1",
+        "clause_matches": true,
+        "clause_basis": "partial_evidence",
+        "missing_fields": [
+          "reference",
+          "action",
+          "condition"
+        ]
+      },
+      "MAK-2": {
+        "doc": "MAK",
+        "page": 3,
+        "gold_clause": "Примечание, 1",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            6430,
+            6506
+          ]
+        ],
+        "fact": "not_extracted",
+        "claim_ids": [],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [],
+        "closest_claim": null,
+        "verified_fields": [],
+        "exported_clause": null,
+        "exported_clause_label": null,
+        "clause_matches": null,
+        "clause_basis": "no_claim",
+        "missing_fields": [
+          "no_claim_at_evidence"
+        ]
+      }
+    },
+    "pairs": {
+      "P01": {
+        "facts": [
+          "F01",
+          "F02"
+        ],
+        "expected": "compatible",
+        "status": "missing_upstream",
+        "cards": [],
+        "resolution_issues": {},
+        "one_side_only": []
+      },
+      "P02": {
+        "facts": [
+          "F03",
+          "F04"
+        ],
+        "expected": "compatible",
+        "status": "missing_upstream",
+        "cards": [],
+        "resolution_issues": {},
+        "one_side_only": []
+      },
+      "P03": {
+        "facts": [
+          "F05",
+          "F06"
+        ],
+        "expected": "compatible",
+        "status": "missing_upstream",
+        "cards": [],
+        "resolution_issues": {},
+        "one_side_only": []
+      },
+      "P04": {
+        "facts": [
+          "F01",
+          "F04"
+        ],
+        "expected": "no_conflict_distinct_roles",
+        "status": "no_alert_missing_upstream",
+        "cards": [],
+        "resolution_issues": {},
+        "one_side_only": []
+      },
+      "P05": {
+        "facts": [
+          "F07",
+          "F08"
+        ],
+        "expected": "no_conflict_disjoint_scope",
+        "status": "no_alert_missing_upstream",
+        "cards": [],
+        "resolution_issues": {},
+        "one_side_only": []
+      },
+      "PAX-V1": {
+        "facts": [
+          "PAX01",
+          "PAX04"
+        ],
+        "expected": "version",
+        "status": "missing_upstream",
+        "cards": [],
+        "resolution_issues": {},
+        "one_side_only": []
+      },
+      "PAX-E1": {
+        "facts": [
+          "PAX04",
+          "PAX07"
+        ],
+        "expected": "compatible",
+        "status": "missing_upstream",
+        "cards": [],
+        "resolution_issues": {},
+        "one_side_only": []
+      },
+      "PAX-E2": {
+        "facts": [
+          "PAX05",
+          "PAX08"
+        ],
+        "expected": "compatible",
+        "status": "missing_upstream",
+        "cards": [],
+        "resolution_issues": {},
+        "one_side_only": []
+      },
+      "PAX-N1": {
+        "facts": [
+          "PAX06",
+          "PAX09"
+        ],
+        "expected": "no_conflict",
+        "status": "no_alert_missing_upstream",
+        "cards": [],
+        "resolution_issues": {},
+        "one_side_only": []
+      },
+      "PAX-N2": {
+        "facts": [
+          "PAX02",
+          "PAX08"
+        ],
+        "expected": "no_conflict",
+        "status": "no_alert_missing_upstream",
+        "cards": [],
+        "resolution_issues": {},
+        "one_side_only": []
+      },
+      "PAX-N3": {
+        "facts": [
+          "PAX03",
+          "PAX06"
+        ],
+        "expected": "no_conflict",
+        "status": "no_alert_missing_upstream",
+        "cards": [],
+        "resolution_issues": {},
+        "one_side_only": []
+      },
+      "MAK-P1": {
+        "facts": [
+          "MAK-1",
+          "MAK-2"
+        ],
+        "expected": "no_conflict",
+        "status": "no_alert_missing_upstream",
+        "cards": [],
+        "resolution_issues": {},
+        "one_side_only": []
+      },
+      "X01": {
+        "facts": [
+          "F03",
+          "PAX05"
+        ],
+        "expected": "compatible",
+        "status": "missing_upstream",
+        "cards": [],
+        "resolution_issues": {},
+        "one_side_only": []
+      }
+    }
+  },
+  "after": {
+    "backend_sha256": "94ca6300bcf3781fd8f71b0e1deb6b82aba55186b42fb932edd572c941af1139",
+    "totals": {
+      "source": {
+        "found_on_page": 19
+      },
+      "facts": {
+        "matched": 19
+      },
+      "printed_clauses": {
+        "match": 19
+      },
+      "positive_pairs": {
+        "analysis_unlinked": 7
+      },
+      "negative_controls": {
+        "no_alert_both_extracted": 6
+      },
+      "total_api_cards": 70,
+      "cards_outside_annotated_pairs": 70
+    },
+    "facts": {
+      "F01": {
+        "doc": "MT",
+        "page": 9,
+        "gold_clause": "99",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            21268,
+            21368
+          ]
+        ],
+        "fact": "matched",
+        "claim_ids": [
+          "CLM-0631"
+        ],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [
+          "CLM-0631"
+        ],
+        "closest_claim": "CLM-0631",
+        "verified_fields": [
+          "subject",
+          "threshold_role",
+          "strict_bound",
+          "waiting_for_boarding"
+        ],
+        "exported_clause": "99",
+        "exported_clause_label": "п. 26 изменений, п. 99",
+        "clause_matches": true,
+        "clause_basis": "matched_fact",
+        "missing_fields": []
+      },
+      "F02": {
+        "doc": "KA",
+        "page": 20,
+        "gold_clause": "5.3",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            45958,
+            46046
+          ]
+        ],
+        "fact": "matched",
+        "claim_ids": [
+          "CLM-0906"
+        ],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [
+          "CLM-0906"
+        ],
+        "closest_claim": "CLM-0906",
+        "verified_fields": [
+          "subject",
+          "threshold_role",
+          "strict_bound",
+          "waiting_for_boarding"
+        ],
+        "exported_clause": "5.3",
+        "exported_clause_label": "гл. 2, п. 5.3",
+        "clause_matches": true,
+        "clause_basis": "matched_fact",
+        "missing_fields": []
+      },
+      "F03": {
+        "doc": "MT",
+        "page": 10,
+        "gold_clause": "99(2)",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            23145,
+            23233
+          ]
+        ],
+        "fact": "matched",
+        "claim_ids": [
+          "CLM-0991"
+        ],
+        "supporting_claim_ids": [
+          "CLM-1036",
+          "CLM-1082"
+        ],
+        "offset_claim_ids": [
+          "CLM-1036"
+        ],
+        "absolute_deadline_claim_ids": [
+          "CLM-1082"
+        ],
+        "evidence_claim_ids": [
+          "CLM-0991"
+        ],
+        "closest_claim": "CLM-0991",
+        "verified_fields": [
+          "subject",
+          "deadline_role",
+          "upper_bound",
+          "waiting_for_boarding",
+          "linked_offset",
+          "consistent_absolute_limit"
+        ],
+        "exported_clause": "99(2)",
+        "exported_clause_label": "п. 28 изменений, п. 99(2)",
+        "clause_matches": true,
+        "clause_basis": "matched_fact",
+        "missing_fields": []
+      },
+      "F04": {
+        "doc": "KA",
+        "page": 21,
+        "gold_clause": "5.5",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            47944,
+            48005
+          ]
+        ],
+        "fact": "matched",
+        "claim_ids": [
+          "CLM-1278"
+        ],
+        "supporting_claim_ids": [
+          "CLM-1329",
+          "CLM-1381"
+        ],
+        "offset_claim_ids": [
+          "CLM-1329"
+        ],
+        "absolute_deadline_claim_ids": [
+          "CLM-1381"
+        ],
+        "evidence_claim_ids": [
+          "CLM-1278"
+        ],
+        "closest_claim": "CLM-1278",
+        "verified_fields": [
+          "subject",
+          "deadline_role",
+          "upper_bound",
+          "waiting_for_boarding",
+          "linked_offset",
+          "consistent_absolute_limit"
+        ],
+        "exported_clause": "5.5",
+        "exported_clause_label": "гл. 2, п. 5.5",
+        "clause_matches": true,
+        "clause_basis": "matched_fact",
+        "missing_fields": []
+      },
+      "F05": {
+        "doc": "MT",
+        "page": 7,
+        "gold_clause": "84(1)",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            16474,
+            16583
+          ]
+        ],
+        "fact": "matched",
+        "claim_ids": [
+          "CLM-0232"
+        ],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [
+          "CLM-0232"
+        ],
+        "closest_claim": "CLM-0232",
+        "verified_fields": [
+          "subject",
+          "age_role",
+          "age_bound",
+          "child_and_companion"
+        ],
+        "exported_clause": "84(1)",
+        "exported_clause_label": "п. 22 изменений, п. 84(1)",
+        "clause_matches": true,
+        "clause_basis": "matched_fact",
+        "missing_fields": []
+      },
+      "F06": {
+        "doc": "SL",
+        "page": 32,
+        "gold_clause": "12.1.10",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            103232,
+            103328
+          ]
+        ],
+        "fact": "matched",
+        "claim_ids": [
+          "CLM-12248"
+        ],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [
+          "CLM-12248"
+        ],
+        "closest_claim": "CLM-12248",
+        "verified_fields": [
+          "subject",
+          "age_role",
+          "age_bound",
+          "child_and_companion"
+        ],
+        "exported_clause": "12.1.10",
+        "exported_clause_label": "п. 12.1.10",
+        "clause_matches": true,
+        "clause_basis": "matched_fact",
+        "missing_fields": []
+      },
+      "F07": {
+        "doc": "SL",
+        "page": 24,
+        "gold_clause": "9.18",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            75937,
+            75982
+          ]
+        ],
+        "fact": "matched",
+        "claim_ids": [
+          "CLM-5462"
+        ],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [
+          "CLM-5462"
+        ],
+        "closest_claim": "CLM-5462",
+        "verified_fields": [
+          "subject",
+          "recurrence_role",
+          "periodic_interval",
+          "time_of_day",
+          "waiting",
+          "after_first"
+        ],
+        "exported_clause": "9.18",
+        "exported_clause_label": "п. 9.18",
+        "clause_matches": true,
+        "clause_basis": "matched_fact",
+        "missing_fields": []
+      },
+      "F08": {
+        "doc": "SL",
+        "page": 24,
+        "gold_clause": "9.18",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            75985,
+            76013
+          ]
+        ],
+        "fact": "matched",
+        "claim_ids": [
+          "CLM-5567"
+        ],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [
+          "CLM-5567"
+        ],
+        "closest_claim": "CLM-5567",
+        "verified_fields": [
+          "subject",
+          "recurrence_role",
+          "periodic_interval",
+          "time_of_day",
+          "waiting",
+          "after_first"
+        ],
+        "exported_clause": "9.18",
+        "exported_clause_label": "п. 9.18",
+        "clause_matches": true,
+        "clause_basis": "matched_fact",
+        "missing_fields": []
+      },
+      "PAX01": {
+        "doc": "S1",
+        "page": 43,
+        "gold_clause": "26.2",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            135192,
+            135238
+          ]
+        ],
+        "fact": "matched",
+        "claim_ids": [
+          "CLM-31630"
+        ],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [
+          "CLM-31630"
+        ],
+        "closest_claim": "CLM-31630",
+        "verified_fields": [
+          "subject",
+          "flight_delay",
+          "ticket_event",
+          "unspecified_minimum"
+        ],
+        "exported_clause": "26.2",
+        "exported_clause_label": "п. 26.2",
+        "clause_matches": true,
+        "clause_basis": "matched_fact",
+        "missing_fields": []
+      },
+      "PAX02": {
+        "doc": "S1",
+        "page": 23,
+        "gold_clause": "11.8",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            67192,
+            67252
+          ]
+        ],
+        "fact": "matched",
+        "claim_ids": [
+          "CLM-3244",
+          "CLM-3325"
+        ],
+        "supporting_claim_ids": [
+          "CLM-3407"
+        ],
+        "offset_claim_ids": [
+          "CLM-3407"
+        ],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [
+          "CLM-3244",
+          "CLM-3325"
+        ],
+        "closest_claim": "CLM-3244",
+        "verified_fields": [
+          "subject",
+          "alternative",
+          "two_each",
+          "waiting_threshold"
+        ],
+        "exported_clause": "11.8",
+        "exported_clause_label": "п. 11.8",
+        "clause_matches": true,
+        "clause_basis": "matched_fact",
+        "missing_fields": []
+      },
+      "PAX03": {
+        "doc": "S1",
+        "page": 23,
+        "gold_clause": "11.8",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            67476,
+            67518
+          ]
+        ],
+        "fact": "matched",
+        "claim_ids": [
+          "CLM-3659"
+        ],
+        "supporting_claim_ids": [
+          "CLM-3574"
+        ],
+        "offset_claim_ids": [
+          "CLM-3574"
+        ],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [
+          "CLM-3659"
+        ],
+        "closest_claim": "CLM-3659",
+        "verified_fields": [
+          "subject",
+          "recurrence_role",
+          "periodic_interval",
+          "time_of_day",
+          "waiting",
+          "after_first",
+          "initial_threshold"
+        ],
+        "exported_clause": "11.8",
+        "exported_clause_label": "п. 11.8",
+        "clause_matches": true,
+        "clause_basis": "matched_fact",
+        "missing_fields": []
+      },
+      "PAX04": {
+        "doc": "S3",
+        "page": 50,
+        "gold_clause": "26.2",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            161744,
+            161809
+          ]
+        ],
+        "fact": "matched",
+        "claim_ids": [
+          "CLM-47283"
+        ],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [
+          "CLM-47283"
+        ],
+        "closest_claim": "CLM-47283",
+        "verified_fields": [
+          "subject",
+          "flight_delay",
+          "ticket_event",
+          "strict_bound"
+        ],
+        "exported_clause": "26.2",
+        "exported_clause_label": "п. 26.2",
+        "clause_matches": true,
+        "clause_basis": "matched_fact",
+        "missing_fields": []
+      },
+      "PAX05": {
+        "doc": "S3",
+        "page": 27,
+        "gold_clause": "11.9 (2)",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            82819,
+            82864
+          ]
+        ],
+        "fact": "matched",
+        "claim_ids": [
+          "CLM-6675"
+        ],
+        "supporting_claim_ids": [
+          "CLM-6791",
+          "CLM-6908"
+        ],
+        "offset_claim_ids": [
+          "CLM-6791"
+        ],
+        "absolute_deadline_claim_ids": [
+          "CLM-6908"
+        ],
+        "evidence_claim_ids": [
+          "CLM-6675"
+        ],
+        "closest_claim": "CLM-6675",
+        "verified_fields": [
+          "subject",
+          "deadline_role",
+          "upper_bound",
+          "waiting_for_boarding",
+          "linked_offset",
+          "consistent_absolute_limit"
+        ],
+        "exported_clause": "11.9(2)",
+        "exported_clause_label": "п. 11.9(2)",
+        "clause_matches": true,
+        "clause_basis": "matched_fact",
+        "missing_fields": []
+      },
+      "PAX06": {
+        "doc": "S3",
+        "page": 27,
+        "gold_clause": "11.9 (2)",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            83774,
+            83819
+          ]
+        ],
+        "fact": "matched",
+        "claim_ids": [
+          "CLM-7755"
+        ],
+        "supporting_claim_ids": [
+          "CLM-7880",
+          "CLM-8006"
+        ],
+        "offset_claim_ids": [
+          "CLM-7880"
+        ],
+        "absolute_deadline_claim_ids": [
+          "CLM-8006"
+        ],
+        "evidence_claim_ids": [],
+        "closest_claim": "CLM-7755",
+        "verified_fields": [
+          "subject",
+          "deadline_role",
+          "upper_bound",
+          "waiting_for_boarding",
+          "linked_offset",
+          "consistent_absolute_limit",
+          "night",
+          "boarding_exception"
+        ],
+        "exported_clause": "11.9(2)",
+        "exported_clause_label": "п. 11.9(2)",
+        "clause_matches": true,
+        "clause_basis": "matched_fact",
+        "missing_fields": []
+      },
+      "PAX07": {
+        "doc": "K4",
+        "page": 82,
+        "gold_clause": "гл. 9, п. 2.5",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            249855,
+            249882
+          ]
+        ],
+        "fact": "matched",
+        "claim_ids": [
+          "CLM-181509"
+        ],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [
+          "CLM-181509"
+        ],
+        "closest_claim": "CLM-181509",
+        "verified_fields": [
+          "subject",
+          "flight_delay",
+          "ticket_event",
+          "strict_bound"
+        ],
+        "exported_clause": "2.5",
+        "exported_clause_label": "гл. 9, п. 2.5",
+        "clause_matches": true,
+        "clause_basis": "matched_fact",
+        "missing_fields": []
+      },
+      "PAX08": {
+        "doc": "K4",
+        "page": 18,
+        "gold_clause": "гл. 2, п. 5.5",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            46728,
+            46780
+          ]
+        ],
+        "fact": "matched",
+        "claim_ids": [
+          "CLM-1437"
+        ],
+        "supporting_claim_ids": [
+          "CLM-1491",
+          "CLM-1546"
+        ],
+        "offset_claim_ids": [
+          "CLM-1491"
+        ],
+        "absolute_deadline_claim_ids": [
+          "CLM-1546"
+        ],
+        "evidence_claim_ids": [
+          "CLM-1437"
+        ],
+        "closest_claim": "CLM-1437",
+        "verified_fields": [
+          "subject",
+          "deadline_role",
+          "upper_bound",
+          "waiting_for_boarding",
+          "linked_offset",
+          "consistent_absolute_limit"
+        ],
+        "exported_clause": "5.5",
+        "exported_clause_label": "гл. 2, п. 5.5",
+        "clause_matches": true,
+        "clause_basis": "matched_fact",
+        "missing_fields": []
+      },
+      "PAX09": {
+        "doc": "K4",
+        "page": 17,
+        "gold_clause": "гл. 2, п. 5.3",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            45112,
+            45151
+          ]
+        ],
+        "fact": "matched",
+        "claim_ids": [
+          "CLM-1134"
+        ],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [
+          "CLM-1134"
+        ],
+        "closest_claim": "CLM-1134",
+        "verified_fields": [
+          "subject",
+          "threshold_role",
+          "strict_bound",
+          "waiting_for_boarding",
+          "daytime"
+        ],
+        "exported_clause": "5.3",
+        "exported_clause_label": "гл. 2, п. 5.3",
+        "clause_matches": true,
+        "clause_basis": "matched_fact",
+        "missing_fields": []
+      },
+      "MAK-1": {
+        "doc": "MAK",
+        "page": 3,
+        "gold_clause": "1",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            5748,
+            5825
+          ]
+        ],
+        "fact": "matched",
+        "claim_ids": [
+          "CLM-0052"
+        ],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [
+          "CLM-0052"
+        ],
+        "closest_claim": "CLM-0052",
+        "verified_fields": [
+          "reference",
+          "action",
+          "condition"
+        ],
+        "exported_clause": "1",
+        "exported_clause_label": "п. 1",
+        "clause_matches": true,
+        "clause_basis": "matched_fact",
+        "missing_fields": []
+      },
+      "MAK-2": {
+        "doc": "MAK",
+        "page": 3,
+        "gold_clause": "Примечание, 1",
+        "reading": "found_on_page",
+        "source_offsets": [
+          [
+            6430,
+            6506
+          ]
+        ],
+        "fact": "matched",
+        "claim_ids": [
+          "CLM-0062"
+        ],
+        "supporting_claim_ids": [],
+        "offset_claim_ids": [],
+        "absolute_deadline_claim_ids": [],
+        "evidence_claim_ids": [
+          "CLM-0062"
+        ],
+        "closest_claim": "CLM-0062",
+        "verified_fields": [
+          "reference",
+          "action",
+          "condition"
+        ],
+        "exported_clause": "1",
+        "exported_clause_label": "примечание, п. 1",
+        "clause_matches": true,
+        "clause_basis": "matched_fact",
+        "missing_fields": []
+      }
+    },
+    "pairs": {
+      "P01": {
+        "facts": [
+          "F01",
+          "F02"
+        ],
+        "expected": "compatible",
+        "status": "analysis_unlinked",
+        "cards": [],
+        "resolution_issues": {},
+        "one_side_only": []
+      },
+      "P02": {
+        "facts": [
+          "F03",
+          "F04"
+        ],
+        "expected": "compatible",
+        "status": "analysis_unlinked",
+        "cards": [],
+        "resolution_issues": {},
+        "one_side_only": []
+      },
+      "P03": {
+        "facts": [
+          "F05",
+          "F06"
+        ],
+        "expected": "compatible",
+        "status": "analysis_unlinked",
+        "cards": [],
+        "resolution_issues": {},
+        "one_side_only": []
+      },
+      "P04": {
+        "facts": [
+          "F01",
+          "F04"
+        ],
+        "expected": "no_conflict_distinct_roles",
+        "status": "no_alert_both_extracted",
+        "cards": [],
+        "resolution_issues": {},
+        "one_side_only": []
+      },
+      "P05": {
+        "facts": [
+          "F07",
+          "F08"
+        ],
+        "expected": "no_conflict_disjoint_scope",
+        "status": "no_alert_both_extracted",
+        "cards": [],
+        "resolution_issues": {},
+        "one_side_only": []
+      },
+      "PAX-V1": {
+        "facts": [
+          "PAX01",
+          "PAX04"
+        ],
+        "expected": "version",
+        "status": "analysis_unlinked",
+        "cards": [],
+        "resolution_issues": {},
+        "one_side_only": [
+          {
+            "id": "FND-0030",
+            "verdict": "insufficient_data",
+            "claims": [
+              "CLM-3082",
+              "CLM-31630"
+            ],
+            "sources": [
+              [
+                "DOC-001",
+                15
+              ],
+              [
+                "DOC-004",
+                43
+              ]
+            ]
+          },
+          {
+            "id": "FND-0052",
+            "verdict": "insufficient_data",
+            "claims": [
+              "CLM-173169",
+              "CLM-31630"
+            ],
+            "sources": [
+              [
+                "DOC-003",
+                84
+              ],
+              [
+                "DOC-004",
+                43
+              ]
+            ]
+          }
+        ]
+      },
+      "PAX-E1": {
+        "facts": [
+          "PAX04",
+          "PAX07"
+        ],
+        "expected": "compatible",
+        "status": "analysis_unlinked",
+        "cards": [],
+        "resolution_issues": {},
+        "one_side_only": []
+      },
+      "PAX-E2": {
+        "facts": [
+          "PAX05",
+          "PAX08"
+        ],
+        "expected": "compatible",
+        "status": "analysis_unlinked",
+        "cards": [],
+        "resolution_issues": {},
+        "one_side_only": []
+      },
+      "PAX-N1": {
+        "facts": [
+          "PAX06",
+          "PAX09"
+        ],
+        "expected": "no_conflict",
+        "status": "no_alert_both_extracted",
+        "cards": [],
+        "resolution_issues": {},
+        "one_side_only": []
+      },
+      "PAX-N2": {
+        "facts": [
+          "PAX02",
+          "PAX08"
+        ],
+        "expected": "no_conflict",
+        "status": "no_alert_both_extracted",
+        "cards": [],
+        "resolution_issues": {},
+        "one_side_only": []
+      },
+      "PAX-N3": {
+        "facts": [
+          "PAX03",
+          "PAX06"
+        ],
+        "expected": "no_conflict",
+        "status": "no_alert_both_extracted",
+        "cards": [],
+        "resolution_issues": {},
+        "one_side_only": []
+      },
+      "MAK-P1": {
+        "facts": [
+          "MAK-1",
+          "MAK-2"
+        ],
+        "expected": "no_conflict",
+        "status": "no_alert_both_extracted",
+        "cards": [],
+        "resolution_issues": {},
+        "one_side_only": []
+      },
+      "X01": {
+        "facts": [
+          "F03",
+          "PAX05"
+        ],
+        "expected": "compatible",
+        "status": "analysis_unlinked",
+        "cards": [],
+        "resolution_issues": {},
+        "one_side_only": []
+      }
+    }
+  }
+}

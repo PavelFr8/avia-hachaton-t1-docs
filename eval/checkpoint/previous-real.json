@@ -1,0 +1,24 @@
+{
+  "corpus/real/data/checkpoint": {
+    "documents": 7,
+    "claims": 97,
+    "verdicts": {
+      "insufficient_data": 2
+    },
+    "line_errors": [],
+    "warnings": 23,
+    "verified_spans": 103,
+    "judge_rows": 2
+  },
+  "corpus/real/data/demo": {
+    "documents": 7,
+    "claims": 25,
+    "verdicts": {
+      "insufficient_data": 1
+    },
+    "line_errors": [],
+    "warnings": 1,
+    "verified_spans": 27,
+    "judge_rows": 1
+  }
+}

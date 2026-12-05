@@ -474,7 +474,7 @@ class TelemetrySink(Protocol):
 | `GET /api/analyses/{run_id}/findings/{finding_id}/cascade` | — | `list[CascadeItem]` | 200, 404; пока 501 |
 | `POST /api/analyses/{run_id}/findings/{finding_id}/decisions` | `DecisionIn` | `Decision` | 201, 404, 422 (edit без `final_text`) |
 | `GET /api/decisions` | query: `run_id` | `list[Decision]` — журнал | 200 |
-| `GET /api/analyses/{run_id}/export` | query: `format=json\|html\|docx` | файл, `Content-Disposition: attachment` | 200, 404, 422 |
+| `GET /api/analyses/{run_id}/export` | query: `format=json\|full\|html\|docx` | файл, `Content-Disposition: attachment` | 200, 404, 422 |
 | `GET /api/admin/metrics` | query: `run_id` (по умолчанию последний) | `AdminMetrics` | 200 |
 | `POST /api/analyses/{run_id}/draft` | — | `DraftResult`: копии с принятыми правками в `data/drafts/<run_id>/` | 201, 404 |
 
@@ -484,7 +484,9 @@ class TelemetrySink(Protocol):
 
 ## 6. Экспорт JSON (схема ТЗ)
 
-`GET /api/analyses/{run_id}/export?format=json` отдаёт поля ТЗ. Внутренние модели в имена ТЗ переводит экспортёр:
+Кнопка JSON скачивает `GET /api/analyses/{run_id}/export?format=json` в формате куратора. У результата один корневой массив `findings`. У каждой записи ровно десять строковых полей: `doc_a`, `section_a`, `doc_b`, `section_b`, `object`, `type`, `rule_applied`, `unification`, `quote_a`, `quote_b`. Документ обозначается именем загруженного файла без расширения. При совпадении имён добавляется расширение, а при полном совпадении — идентификатор. Для замечания о регистре фамилии одного источника достаточно, поэтому три поля стороны B пустые. Для совместимых требований в `unification` указано, что правка не требуется. Пустая выдача имеет вид `{"findings": []}`.
+
+Полный результат доступен по `GET /api/analyses/{run_id}/export?format=full` и по прежнему адресу без параметров. В нём сохранены все извлечённые утверждения, включая утверждения без пары, границы и единица нормализованного значения, ссылки на документы и исходные координаты. Внутренние модели в имена ТЗ переводит экспортёр:
 
 ```json
 {

@@ -724,11 +724,12 @@
             "schema": {
               "enum": [
                 "json",
+                "full",
                 "html",
                 "docx"
               ],
               "type": "string",
-              "default": "json",
+              "default": "full",
               "title": "Format"
             }
           }
@@ -1180,6 +1181,7 @@
           "scope": {
             "$ref": "#/components/schemas/Scope",
             "default": {
+              "evidence": [],
               "aircraft": [],
               "engine": [],
               "mode": [],
@@ -2949,6 +2951,13 @@
       },
       "Scope": {
         "properties": {
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Span"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
           "aircraft": {
             "items": {
               "type": "string"
