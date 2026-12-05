@@ -33,7 +33,7 @@
 .hc-row input { flex: 1; min-width: 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font-size: 14px; }
 .hc-row input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
 .hc-send { padding: 0 14px; border: 0; border-radius: var(--radius-sm); background: var(--cyan-dark); color: white; font-size: 14px; font-weight: 500; cursor: pointer; }
-.hc-send:hover:not(:disabled) { background: var(--cyan-dark); }
+.hc-send:hover:not(:disabled) { background: #005f7f; }
 .hc-send:disabled { background: var(--line); color: var(--muted); cursor: default; }
 .hc-warning { color: var(--muted); font-size: 12px; }
 
