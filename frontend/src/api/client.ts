@@ -1,5 +1,5 @@
 // Клиент API (docs/contract.md, раздел 5). В режиме моков — данные из contracts/.
-import { demoDocuments, demoFindingsWithDecisions, demoRuns, demoText, mockAdminMetrics, saveDemoDecision } from './mocks'
+import { demoDecisions, demoDocuments, demoFindingsWithDecisions, demoRuns, demoText, mockAdminMetrics, saveDemoDecision } from './mocks'
 import type {
   AdminMetrics,
   AnalysisRequest,
@@ -14,6 +14,8 @@ import type {
 } from './types'
 
 export const useMocks = import.meta.env.VITE_USE_MOCKS === 'true'
+
+export type ExportFormat = 'json' | 'html' | 'docx'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api${path}`, init)
@@ -92,7 +94,13 @@ export const api = {
   decide: async (runId: string, findingId: string, body: DecisionIn): Promise<Decision> =>
     useMocks ? saveDemoDecision(runId, findingId, body) : request(`/analyses/${runId}/findings/${findingId}/decisions`, jsonBody(body)),
 
-  exportUrl: (runId: string): string => `/api/analyses/${runId}/export?format=json`,
+  listDecisions: (runId?: string): Promise<Decision[]> => {
+    if (useMocks) return Promise.resolve(demoDecisions(runId))
+    return request(runId ? `/decisions?run_id=${encodeURIComponent(runId)}` : '/decisions')
+  },
+
+  exportUrl: (runId: string, format: ExportFormat = 'json'): string =>
+    `/api/analyses/${runId}/export?format=${format}`,
 
   getAdminMetrics: (): Promise<AdminMetrics> =>
     useMocks ? Promise.resolve(mockAdminMetrics) : request('/admin/metrics'),

@@ -67,3 +67,9 @@ export function analysisFailureText(error?: string | null): string {
   }
   return error ? `Ошибка анализа. ${error}` : 'Ошибка анализа.'
 }
+
+export const DECISION_LABELS: Record<Schemas['DecisionAction'], string> = {
+  accept: 'Принято',
+  reject: 'Отклонено',
+  edit: 'Изменено',
+}

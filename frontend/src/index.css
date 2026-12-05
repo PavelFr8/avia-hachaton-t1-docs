@@ -815,3 +815,131 @@ main {
   display: block;
   margin-top: 6px;
 }
+
+/* Отчёт: ссылки на скачивание и оговорка */
+.export-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space);
+}
+
+.export-links a {
+  font-weight: 500;
+  color: var(--color-primary);
+  text-decoration: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 6px 12px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.export-links a:hover {
+  border-color: var(--color-primary);
+}
+
+.disclaimer {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  border-left: 3px solid var(--color-insufficient);
+  padding: 4px 0 4px 12px;
+}
+
+/* Метрики */
+.metrics__section {
+  margin-bottom: calc(var(--space) * 4);
+}
+
+.metrics__section h2 {
+  font-size: 18px;
+  margin-bottom: var(--space);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--space);
+  margin: 0 0 calc(var(--space) * 2);
+}
+
+.tile {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 12px;
+}
+
+.tile dt {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.tile dd {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.tile--warn {
+  border-color: var(--color-insufficient);
+  background: color-mix(in srgb, var(--color-insufficient) 10%, var(--color-background));
+}
+
+.metrics__table caption {
+  text-align: left;
+  font-size: 13px;
+  padding-bottom: 4px;
+}
+
+.row--warn td {
+  background: color-mix(in srgb, var(--color-insufficient) 10%, var(--color-background));
+}
+
+.breakdowns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: calc(var(--space) * 2);
+  margin-bottom: calc(var(--space) * 2);
+}
+
+.breakdown ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.breakdown li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space);
+  padding: 4px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.empty {
+  padding: calc(var(--space) * 2);
+  background: var(--color-surface);
+  border-radius: var(--radius);
+}
+
+/* Журнал решений */
+.journal__table td.journal__text {
+  white-space: normal;
+  min-width: 220px;
+  max-width: 360px;
+}
+
+.journal__table tr[data-action='accept'] .journal__action {
+  color: var(--color-compatible);
+}
+
+.journal__table tr[data-action='reject'] .journal__action {
+  color: var(--color-conflict);
+}
+
+.journal__table tr[data-action='edit'] .journal__action {
+  color: var(--color-primary);
+}

@@ -43,3 +43,17 @@ it.each([
   expect(message).toContain(expected)
   expect(message).not.toContain('/tmp/empty')
 })
+
+it('даёт скачать отчёт в JSON, HTML и DOCX и предупреждает, что это материал для эксперта', async () => {
+  const done = { ...mockRun, status: 'done' as const }
+  vi.spyOn(api, 'listAnalyses').mockResolvedValue([done])
+  vi.spyOn(api, 'listDocuments').mockResolvedValue([])
+  vi.spyOn(api, 'getAnalysis').mockResolvedValue(done)
+  vi.spyOn(api, 'listFindings').mockResolvedValue([])
+  showPage()
+  for (const format of ['JSON', 'HTML', 'DOCX']) {
+    const link = await screen.findByRole('link', { name: format })
+    expect(link.getAttribute('href')).toBe(`/api/analyses/${done.run_id}/export?format=${format.toLowerCase()}`)
+  }
+  expect(screen.getByText(/Материал для проверки экспертом/)).toBeTruthy()
+})

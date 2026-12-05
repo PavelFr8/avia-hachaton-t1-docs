@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
-import { api, useMocks } from '../api/client'
+import { api, type ExportFormat, useMocks } from '../api/client'
 import { analysisFailureText, RUN_STATUS_LABELS, SEVERITY_LABELS, TYPE_LABELS, VERDICT_LABELS } from '../api/labels'
 import type { AnalysisRun, Document, FindingFilters } from '../api/types'
 import { FindingCard } from '../components/FindingCard'
@@ -38,6 +38,8 @@ function Select<T extends string>({
     </label>
   )
 }
+
+const EXPORT_FORMATS: ExportFormat[] = ['json', 'html', 'docx']
 
 export function FindingsPage() {
   const [params, setParams] = useSearchParams()
@@ -107,10 +109,20 @@ export function FindingsPage() {
             </label>
           ) : <span className="mono">{runId}</span>}
           {status === 'done' && !useMocks && (
-            <a className="button secondary" href={api.exportUrl(runId)} download>Скачать JSON</a>
+            <nav className="export-links" aria-label="Скачать отчёт">
+              {EXPORT_FORMATS.map((format) => (
+                <a key={format} className="button secondary" href={api.exportUrl(runId, format)} download>
+                  {format.toUpperCase()}
+                </a>
+              ))}
+            </nav>
           )}
         </div>
       </header>
+      <p className="disclaimer">
+        Материал для проверки экспертом, а не официальное заключение. Вердикт и правило вычислены кодом,
+        окончательное решение — за экспертом.
+      </p>
       {status === 'failed' && <p role="alert">{analysisFailureText(run.data?.error)}</p>}
       {(!status || !['done', 'failed'].includes(status)) && (
         <p role="status">Идёт анализ{run.data?.stage && ` · ${run.data.stage}`}</p>

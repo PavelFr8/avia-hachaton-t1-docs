@@ -72,3 +72,11 @@ export function saveDemoDecision(runId: string, findingId: string, body: Decisio
   localStorage.setItem(decisionKey(runId, findingId), JSON.stringify(decision))
   return decision
 }
+
+export function demoDecisions(runId?: string): Decision[] {
+  return demoRuns
+    .filter((run) => !runId || run.run_id === runId)
+    .flatMap((run) => demoFindingsWithDecisions(run.run_id))
+    .flatMap((finding) => (finding.decision ? [finding.decision] : []))
+    .sort((a, b) => a.at.localeCompare(b.at))
+}
