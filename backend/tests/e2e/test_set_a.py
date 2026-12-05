@@ -67,3 +67,51 @@ def test_sources_are_not_modified(client, container):
     stored = {p.name: p for p in uploads}
     for path in SET_A_FILES:
         assert stored[path.name].read_bytes() == path.read_bytes()
+
+
+def test_reuploaded_documents_get_fresh_claims_and_same_findings(set_a_run):
+    client, first_run, first_findings, original = set_a_run
+    old_ids = {d["doc_id"] for d in original}
+    assert len(first_findings) == 15
+    for doc_id in old_ids:
+        assert client.delete(f"/api/documents/{doc_id}").status_code == 204
+
+    uploaded = upload(client, SET_A_FILES)
+    current_ids = {d["doc_id"] for d in uploaded}
+    assert current_ids.isdisjoint(old_ids)
+    run = analyze(client)
+    assert set(run["doc_ids"]) == current_ids
+    assert run["counts"]["claims"] == first_run["counts"]["claims"]
+    findings = client.get(f"/api/analyses/{run['run_id']}/findings").json()
+    assert len(findings) == len(first_findings)
+
+    def signatures(rows, documents):
+        names = {doc["doc_id"]: doc["file_name"] for doc in documents}
+        result = []
+        for row in rows:
+            locations = sorted(
+                (names[c["doc_id"]], c["span"]["clause"])
+                for c in (row["claim_a"], row["claim_b"])
+            )
+            result.append((locations, row["verdict"], row["subtype"]))
+        return sorted(result)
+
+    assert signatures(findings, uploaded) == signatures(
+        first_findings, original
+    )
+    texts = {
+        doc_id: client.get(f"/api/documents/{doc_id}/text").json()[
+            "source_text"
+        ]
+        for doc_id in current_ids
+    }
+    for finding in findings:
+        spans = list(finding["supporting_spans"])
+        for claim in (finding["claim_a"], finding["claim_b"]):
+            assert claim["doc_id"] == claim["span"]["doc_id"]
+            spans.append(claim["span"])
+        for span in spans:
+            assert (
+                texts[span["doc_id"]][span["start"] : span["end"]]
+                == span["quote"]
+            )

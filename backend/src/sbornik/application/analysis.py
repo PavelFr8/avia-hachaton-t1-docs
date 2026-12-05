@@ -47,7 +47,7 @@ class AnalysisService:
         self.rules = rules
         self.gateway_factory = gateway_factory
         self.clock = clock
-        self._claims_cache: dict[str, list[Claim]] = {}
+        self._claims_cache: dict[str, tuple[str, list[Claim]]] = {}
 
     def start(self, request: AnalysisRequest) -> AnalysisRun:
         """Создаёт запуск в статусе queued. Считает его execute()."""
@@ -164,12 +164,20 @@ class AnalysisService:
     ) -> list[Claim]:
         claims = []
         for parsed in parsed_documents:
-            sha256 = parsed.document.sha256
-            if sha256 not in self._claims_cache:
-                self._claims_cache[sha256] = extract_claims(
+            document = parsed.document
+            cached = self._claims_cache.get(document.sha256)
+            # Claims and their spans carry IDs assigned to this upload.
+            if cached is None or cached[0] != document.doc_id:
+                document_claims = extract_claims(
                     parsed, self.lexicons, gateway
                 )
-            claims.extend(self._claims_cache[sha256])
+                self._claims_cache[document.sha256] = (
+                    document.doc_id,
+                    document_claims,
+                )
+            else:
+                document_claims = cached[1]
+            claims.extend(document_claims)
         return claims
 
     def _set_stage(self, run: AnalysisRun, stage: Stage) -> AnalysisRun:
