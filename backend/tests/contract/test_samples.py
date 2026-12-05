@@ -3,7 +3,7 @@
 import hashlib
 import json
 
-from sbornik.application.help import TOPICS_PATH, load_help_topics
+from sbornik.application.help import load_help_topics, TOPICS_PATH
 from sbornik.domain.models import (
     AdminMetrics,
     Claim,
