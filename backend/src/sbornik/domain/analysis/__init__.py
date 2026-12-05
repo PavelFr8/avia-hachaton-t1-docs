@@ -19,6 +19,7 @@ from sbornik.domain.analysis.flight_schedules import schedule_reviews
 from sbornik.domain.analysis.numeric_evidence import explain_exact_values
 from sbornik.domain.analysis.observations import observation_evaluation
 from sbornik.domain.analysis.proposals import proposal_for
+from sbornik.domain.analysis.recommendations import recommend
 from sbornik.domain.analysis.source_authority import apply_source_instructions
 from sbornik.domain.enums import (
     ClaimKind,
@@ -194,18 +195,30 @@ def analyze(
         )
     )
 
+    file_names = {
+        doc_id: document.file_name
+        for doc_id, document in documents_by_id.items()
+    }
     findings: list[Finding] = []
     for index, (claim_a, claim_b, evaluation) in enumerate(
         evaluations, start=1
     ):
+        finding = _to_finding(
+            index=index,
+            claim_a=claim_a,
+            claim_b=claim_b,
+            evaluation=evaluation,
+            settings=settings,
+        )
+        recommendation = recommend(
+            claim_a,
+            claim_b,
+            finding.verdict,
+            finding.resolution,
+            file_names,
+        )
         findings.append(
-            _to_finding(
-                index=index,
-                claim_a=claim_a,
-                claim_b=claim_b,
-                evaluation=evaluation,
-                settings=settings,
-            )
+            finding.model_copy(update={"recommendation": recommendation})
         )
     return findings
 
