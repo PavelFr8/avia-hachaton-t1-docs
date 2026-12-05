@@ -161,3 +161,28 @@ def test_equipment_abbreviation(client, a, b, verdict):
 )
 def test_device_requirements(client, a, b, verdict):
     test_requirements_without_part_number(client, a, b, verdict)
+
+
+@pytest.mark.parametrize(
+    ("a", "b", "verdict"),
+    [
+        (
+            "Для папки протоколов установлен срок хранения ровно 10 суток.",
+            "Папка протоколов хранится ровно 20 суток.",
+            "conflict",
+        ),
+        (
+            "Предельная масса пакета с пломбами составляет 2 кг.",
+            "Масса пакета с пломбами не должна превышать 2000 г.",
+            "compatible",
+        ),
+        (
+            "Технику разрешается выдавать опись мастеру для проверки.",
+            "Технику запрещается выдавать опись мастеру для проверки.",
+            "conflict",
+        ),
+    ],
+    ids=["word-order", "bound", "actor"],
+)
+def test_complete_subject_phrase(client, a, b, verdict):
+    test_requirements_without_part_number(client, a, b, verdict)

@@ -273,6 +273,17 @@ def _claim_key(claim: Claim) -> tuple[str, ...] | None:
         claim.attribute_key or claim.attribute or claim.action or ""
     )
     if not entity or not attribute:
+        # Exact surrounding wording can identify the proposition even if
+        # the extractor has no separate name for the object or action.
+        raw = claim.value.raw if claim.value else None
+        if claim.modality and claim.modality.explicit:
+            raw = claim.modality.raw
+        quote = _normalise(claim.span.quote)
+        slot = _normalise(raw or "")
+        if slot and quote.count(slot) == 1:
+            before, after = quote.split(slot)
+            if len(re.findall(r"[а-яёa-z]{3,}", before + after)) >= 3:
+                return ("wording", claim.kind, claim.dimension, before, after)
         return None
     return ("claim", entity, attribute)
 

@@ -327,7 +327,7 @@ def recognize_context(
             re.I,
         )
         if directive:
-            # Retain actor and conditions to avoid mixing unrelated permissions.
+            # Keep the actor and conditions in the action key.
             action = (
                 text[: directive.start()] + directive["operation"]
             ).casefold()
@@ -351,7 +351,28 @@ def recognize_context(
             subject_text,
             re.I,
         )
-        if measured:
+        retained = re.match(
+            r"(?:для\s+(?P<genitive>.+?)\s+установлен\s+срок\s+хранения|"
+            r"(?P<nominative>.+?)\s+хранится)\b",
+            subject_text,
+            re.I,
+        )
+        mass = re.match(
+            r"(?:предельная\s+)?масса\s+(?P<object>.+?)\s+"
+            r"(?:составляет|не\s+должна\s+превышать)\b",
+            subject_text,
+            re.I,
+        )
+        if retained:
+            phrase = retained["genitive"] or retained["nominative"]
+            words = phrase.split()
+            words[0] = _subject_noun(words[0]) or words[0]
+            entity = " ".join(words).casefold()
+            attribute_name = "срок хранения"
+        elif mass:
+            entity = mass["object"].casefold()
+            attribute_name = "масса"
+        elif measured:
             entity = measured["object"].casefold()
             attribute_name = measured["attribute"].casefold()
         elif instruction:
