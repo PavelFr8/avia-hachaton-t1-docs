@@ -102,7 +102,7 @@ it('перетаскивание пяти TXT добавляет все доку
 })
 
 it('принимает смешанный комплект поддерживаемых форматов через выбор файлов', async () => {
-  const names = ['нормы.TXT', 'осмотр.DOCX', 'инструкция.pdf', 'измерения.xlsx']
+  const names = ['нормы.TXT', 'карточка.md', 'осмотр.DOCX', 'инструкция.pdf', 'измерения.xlsx']
   const files = names.map(name => new File(['Данные'], name))
   const upload = vi.fn()
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
@@ -115,7 +115,7 @@ it('принимает смешанный комплект поддержива�
   }))
   showPage()
   const input = await screen.findByLabelText('Выберите файлы набора')
-  expect(input.getAttribute('accept')).toBe('.txt,.docx,.pdf,.xlsx')
+  expect(input.getAttribute('accept')).toBe('.txt,.md,.docx,.pdf,.xlsx')
   fireEvent.change(input, { target: { files } })
   await waitFor(() => expect(upload).toHaveBeenCalledWith(names))
 })

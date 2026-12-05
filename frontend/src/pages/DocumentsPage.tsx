@@ -6,7 +6,7 @@ import { analysisFailureText, RUN_STATUS_LABELS } from '../api/labels'
 import { runDemo } from '../demo/demoSet'
 import './WorkspacePages.css'
 
-const supportedSuffixes = ['.txt', '.docx', '.pdf', '.xlsx']
+const supportedSuffixes = ['.txt', '.md', '.docx', '.pdf', '.xlsx']
 
 const stageLabels = {
   parse: 'чтение файлов', extract: 'извлечение утверждений', pair: 'сопоставление',
@@ -154,7 +154,7 @@ export function DocumentsPage() {
               <FileIcon kind="upload" />
               <strong>Перетащите документы</strong>
               <span className="corpus-ui-btn corpus-ui-secondary">Выбрать файлы</span>
-              <small id="upload-formats">TXT, DOCX, PDF с текстовым слоем, XLSX · Открытые или синтетические документы</small>
+              <small id="upload-formats">TXT, MD, DOCX, PDF с текстовым слоем, XLSX · Открытые или синтетические документы</small>
             </div>
           </div>
         )}

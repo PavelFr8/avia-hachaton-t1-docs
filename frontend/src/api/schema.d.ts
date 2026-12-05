@@ -666,7 +666,7 @@ export interface components {
          * FileFormat
          * @enum {string}
          */
-        FileFormat: "txt" | "docx" | "pdf" | "xlsx";
+        FileFormat: "txt" | "docx" | "pdf" | "xlsx" | "md";
         /** Finding */
         Finding: {
             /** Finding Id */

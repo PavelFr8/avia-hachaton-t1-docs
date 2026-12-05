@@ -26,6 +26,8 @@ _READERS = {
     FileFormat.DOCX: read_docx,
     FileFormat.PDF: read_pdf,
     FileFormat.XLSX: read_xlsx,
+    # Markdown читается как текст: цитаты остаются дословными
+    FileFormat.MD: read_txt,
 }
 SUPPORTED_SUFFIXES = {f".{fmt.value}": fmt for fmt in _READERS}
 
