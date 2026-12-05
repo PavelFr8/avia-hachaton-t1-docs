@@ -70,8 +70,8 @@ body { background: #f3f6f8; }
 .erp-grid { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
 .erp-grid th { position: sticky; top: 0; z-index: 1; background: var(--erp-head); color: var(--ink); font-weight: 500; text-align: left;
   border-bottom: 1px solid var(--line-strong); border-right: 1px solid var(--line); padding: 0; white-space: nowrap; }
-.erp-grid th > button, .erp-grid th:not(:has(button)) { display: flex; align-items: center; gap: 4px; width: 100%; min-height: 32px; padding: 6px 8px; font: inherit; font-weight: 500; text-align: left; }
-.erp-grid th:not(:has(button)) { display: table-cell; }
+.erp-grid th > button { display: flex; align-items: center; gap: 4px; width: 100%; min-height: 32px; padding: 6px 8px; font: inherit; font-weight: 500; text-align: left; }
+.erp-grid th:not(:has(button)) { height: 32px; padding: 6px 8px; }
 .erp-grid th > button:hover { background: #e1ebf0; }
 .erp-grid th span { color: var(--cyan-dark); font-size: 10px; }
 .erp-grid td { padding: 6px 8px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); vertical-align: top; }
@@ -154,3 +154,132 @@ body { background: #f3f6f8; }
   .erp-detail-nav { width: 100%; order: 4; margin-left: 0; }
   .erp-detail-nav .erp-btn { flex: 1; }
 }
+
+/* Общая форма страницы: заголовок, панель кнопок, содержимое. */
+.erp-form { padding-bottom: 72px; font-size: 14px; }
+.erp-form .erp-titlebar h1 { font-size: 20px; font-weight: 500; letter-spacing: 0; }
+.erp-body { padding: 16px 20px 0; }
+.erp-body > .erp-list, .erp-home .erp-list { margin: 0; }
+.erp-filter-inline { margin-left: auto; grid-auto-flow: column; align-items: center; gap: 8px; }
+.erp-filter-inline input { width: 300px; max-width: 100%; }
+.erp-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 8px; }
+.erp-section-head h2 { font-size: 16px; font-weight: 500; }
+.erp-section-head a { color: var(--cyan-dark); font-size: 14px; }
+.erp-btn-large { min-height: 38px; padding: 6px 16px; font-size: 15px; }
+
+/* Таблица проверок. */
+.erp-runs tbody tr { cursor: pointer; }
+.erp-run-id, .erp-run-date, .erp-run-status { width: 1%; }
+.erp-run-id a { color: var(--cyan-dark); font-weight: 500; text-decoration: none; white-space: nowrap; }
+.erp-run-id a:hover { text-decoration: underline; }
+.erp-run-date { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.erp-run-docs { color: var(--muted); }
+.erp-run-status { white-space: nowrap; }
+.erp-run-status[data-status=failed] { color: #a03832; }
+.erp-run-status[data-status=done] { color: var(--color-compatible); }
+.studio-dialog { border-radius: 4px; }
+.studio-dialog .erp-grid-wrap { margin-top: 12px; border: 1px solid var(--line-strong); max-height: 50dvh; }
+.studio-dialog .studio-input { border-radius: 3px; min-height: 36px; }
+
+/* Главная: картинка, действия, последние проверки, «О программе». */
+.erp-home { padding: 20px 20px 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.erp-home-hero { display: flex; align-items: center; gap: 32px; padding: 20px 28px; background: white; border: 1px solid var(--line-strong);
+  background-image: linear-gradient(90deg, var(--ice), white 55%); }
+.erp-home-hero img { width: 220px; height: auto; flex-shrink: 0; }
+.erp-home-hero h1 { font-size: 28px; font-weight: 500; }
+.erp-home-hero p { margin-top: 8px; max-width: 56ch; color: var(--muted); font-size: 15px; }
+.erp-home-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.erp-about { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-top: 28px; padding: 12px 96px 12px 20px;
+  border-top: 1px solid var(--line-strong); background: white; color: var(--muted); font-size: 13px; }
+.erp-about h2 { font-size: 13px; font-weight: 500; color: var(--ink); }
+.erp-about ul { display: contents; list-style: none; }
+.erp-about li + li::before { content: '· '; }
+.erp-about a { margin-left: auto; color: var(--cyan-dark); }
+.studio-main-home { padding-bottom: 0; display: flex; flex-direction: column; }
+.studio-main-home > .erp-home { flex: 1 0 auto; align-content: start; }
+
+@media (max-width: 720px) {
+  .erp-body { padding: 12px 0 0; }
+  .erp-filter-inline { margin-left: 0; width: 100%; grid-auto-flow: row; }
+  .erp-filter-inline input { width: 100%; height: 36px; }
+  .erp-home { padding: 12px 0 0; gap: 16px; }
+  .erp-home-hero { flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px; border-inline: 0; }
+  .erp-home-hero img { width: 140px; align-self: center; }
+  .erp-home-hero h1 { font-size: 24px; }
+  .erp-section-head { padding: 0 12px; }
+  .erp-home-runs .erp-list { border-inline: 0; }
+  .erp-run-date { display: none; }
+  .erp-about { padding: 12px 80px 16px 12px; }
+  .erp-about a { margin-left: 0; }
+}
+
+/* Новая проверка: зона загрузки и таблица документов. */
+.erp-form.corpus-ui-upload { max-width: none; }
+.erp-form .corpus-ui-dropzone { min-height: 0; padding: 14px; margin: 12px; border: 1px dashed var(--line-strong); border-radius: 2px; background: var(--erp-zebra); }
+.erp-form .corpus-ui-dropzone:hover, .erp-form .corpus-ui-dropzone.is-dragover { background: var(--erp-hover); border-color: var(--cyan-dark); }
+.erp-form .corpus-ui-dropzone-content { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 8px 12px; }
+.erp-form .corpus-ui-dropzone-content svg { width: 22px; height: 22px; }
+.erp-form .corpus-ui-dropzone-content strong { font-size: 14px; }
+.erp-form .corpus-ui-dropzone-content small { width: 100%; font-size: 12px; color: var(--muted); }
+.erp-docs { border-top: 1px solid var(--line-strong); }
+.erp-docs td { vertical-align: middle; }
+.erp-docs-check, .erp-docs-remove { width: 1%; text-align: center; }
+.erp-docs-remove .corpus-ui-icon-btn { width: 28px; height: 28px; border-radius: 2px; }
+.erp-docs-name .corpus-ui-filename { color: var(--cyan-dark); font-size: 14px; }
+.erp-form .corpus-ui-feedback { margin: 12px 0 0; }
+.erp-form .corpus-ui-document-dialog { border-radius: 4px; }
+.erp-form .corpus-ui-paper { padding: 20px 24px; }
+@media (max-width: 720px) {
+  .erp-docs thead { display: none; }
+  .erp-docs, .erp-docs tbody { display: block; }
+  .erp-docs tr { display: grid; grid-template-columns: auto 1fr auto; column-gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  .erp-docs td { display: block; padding: 0; border: 0; }
+  .erp-docs td[data-label] { grid-column: 2; font-size: 12px; color: var(--muted); }
+  .erp-docs td[data-label]::before { content: attr(data-label) ': '; }
+  .erp-docs-check { grid-row: 1 / span 7; }
+  .erp-docs-remove { grid-column: 3; grid-row: 1; }
+  .erp-docs-name { grid-column: 2; grid-row: 1; }
+}
+
+/* Журнал, метрики, помощь — те же таблицы и панели. */
+.journal .erp-list { margin: 0; }
+.journal .journal__table th { background: var(--erp-head); font-size: 14px; }
+.journal .journal__table td, .journal .journal__table th { padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.journal .empty { color: var(--muted); }
+.erp-form.corpus-ui-metrics { max-width: none; }
+.erp-form .corpus-dashboard-panel { margin: 0 0 16px; border: 1px solid var(--line-strong); border-radius: 0; background: white; }
+.erp-form .corpus-ui-panel-head { padding: 8px 12px; background: var(--erp-head); border-bottom: 1px solid var(--line-strong); }
+.erp-form .corpus-ui-panel-head h2 { font-size: 15px; }
+.erp-form .corpus-dashboard-body { padding: 12px; }
+.erp-form .corpus-dashboard-body .tiles { gap: 0; border: 1px solid var(--line-strong); grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); }
+.erp-form .corpus-dashboard-body .tile { border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 0; background: white; padding: 8px 10px; }
+.erp-form .corpus-dashboard-body .tile dd { font-size: 18px; font-variant-numeric: tabular-nums; }
+.erp-form .corpus-dashboard-body .tile--warn { background: var(--amber-bg); }
+.erp-form .metrics__table { border: 1px solid var(--line-strong); }
+.erp-form .metrics__table :is(th, td) { padding: 6px 8px; }
+.erp-form .metrics__table th { background: var(--erp-head); }
+.erp-form .metrics__table tbody tr { cursor: default; }
+.erp-form .row--warn td { background: var(--amber-bg); }
+.erp-form.help { max-width: none; display: block; }
+.erp-form.help .erp-body { max-width: 980px; }
+.erp-form .help-topics { gap: 0; border: 1px solid var(--line-strong); background: white; }
+.erp-form .help-group { border: 0; border-bottom: 1px solid var(--line-strong); border-radius: 0; }
+.erp-form .help-group:last-child { border-bottom: 0; }
+.erp-form .help-group > summary { min-height: 40px; padding: 8px 12px; font-size: 15px; font-weight: 500; background: var(--erp-head); }
+.erp-form .help-group[open] > summary { background: var(--erp-bar); }
+.erp-form .help-questions { padding-inline: 12px 12px; }
+.erp-form .help-question > summary { min-height: 36px; padding-block: 6px; font-size: 14px; }
+.erp-form .help-question p { font-size: 14px; color: var(--ink); }
+
+/* Кнопка помощника: прямоугольная, как кнопка панели. */
+.hc-toggle { width: auto; height: 40px; padding: 0 14px 0 10px; grid-auto-flow: column; gap: 8px; border-radius: 3px; box-shadow: 0 2px 8px rgb(23 43 58 / 20%); }
+.hc-toggle::after { content: 'Помощник'; font-size: 14px; font-weight: 500; }
+.hc-toggle[aria-expanded=true]::after { content: 'Закрыть'; }
+.hc-toggle svg { width: 20px; height: 20px; }
+.hc-panel { bottom: 76px; border-radius: 4px; border-color: var(--line-strong); }
+.hc-avatar { border-radius: 3px; }
+
+/* Окна: выгрузка и источник — без крупных скруглений. */
+.rv-dialog, .rv-export, .studio-dialog { border-radius: 4px !important; }
+.rv-export-option { border-radius: 2px !important; }
+.rv-finish { border-radius: 2px !important; }

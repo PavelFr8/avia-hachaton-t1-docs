@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import type { HelpTopic } from '../api/types'
+import { PageFrame } from '../components/PageFrame'
 import '../styles/help.css'
 
 const sections = [
@@ -36,11 +37,10 @@ function Chevron() {
 export function HelpPage({ onAskAssistant }: { onAskAssistant: () => void }) {
   const topics = useQuery({ queryKey: ['help-topics'], queryFn: api.listHelpTopics })
   const groups = groupTopics(topics.data ?? [])
-  return <section className="studio-container studio-section help">
-    <header className="help-intro">
-      <h1>Помощь</h1>
-      <button type="button" className="studio-btn" onClick={onAskAssistant}>Спросить помощника</button>
-    </header>
+  return <PageFrame title="Помощь" className="help" actions={<>
+    <button type="button" className="erp-btn erp-primary" onClick={onAskAssistant}>Спросить помощника</button>
+    <Link className="erp-btn" to="/documents">Новая проверка</Link>
+  </>}>
     {topics.isError && <p className="help-error" role="alert">Не удалось загрузить вопросы справки.</p>}
     {topics.isLoading && <p className="help-status" role="status">Загружаем справку…</p>}
     {topics.isSuccess && groups.length === 0 && <p className="help-status">Вопросы справки пока недоступны.</p>}
@@ -55,6 +55,5 @@ export function HelpPage({ onAskAssistant }: { onAskAssistant: () => void }) {
         </div>
       </details>)}
     </div>}
-    <Link className="help-link" to="/documents">Новая проверка →</Link>
-  </section>
+  </PageFrame>
 }

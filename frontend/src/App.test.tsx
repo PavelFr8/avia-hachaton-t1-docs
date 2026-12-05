@@ -21,21 +21,19 @@ function open(path: string) {
 it('opens the studio home and links to real uploads even before the first run', async () => {
   open('/')
   expect(await screen.findByRole('heading', { name: /Проверка документов/i })).toBeTruthy()
-  expect(within(screen.getByRole('main')).getByRole('link', { name: 'Новая проверка' }).getAttribute('href')).toBe('/documents')
-  expect(screen.getByRole('heading', { name: 'Команда CLODEX' })).toBeTruthy()
-  expect(within(screen.getByRole('main')).getAllByRole('listitem').map(item => item.textContent)).toEqual([
+  expect(within(screen.getByRole('main')).getByRole('link', { name: '＋ Новая проверка' }).getAttribute('href')).toBe('/documents')
+  expect(screen.getByRole('heading', { name: 'Последние проверки' })).toBeTruthy()
+  const about = screen.getByRole('contentinfo')
+  expect(within(about).getByRole('heading', { name: 'О программе' })).toBeTruthy()
+  expect(within(about).getByText(/Команда CLODEX/)).toBeTruthy()
+  expect(within(about).getAllByRole('listitem').map(item => item.textContent)).toEqual([
     'Киселев Егор Александрович',
     'Копылов Александр Андреевич',
     'Кудинов Павел Дмитриевич',
     'Столповский Максим Сергеевич',
   ])
-  expect(screen.queryByRole('heading', { name: 'Пример сравнения' })).toBeNull()
   expect(screen.queryByText('Claude')).toBeNull()
   expect(screen.queryByText('Codex')).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Приостановить анимацию' }))
-  const resume = screen.getByRole('button', { name: 'Возобновить анимацию' })
-  fireEvent.click(resume)
-  expect(screen.getByRole('button', { name: 'Приостановить анимацию' })).toBeTruthy()
 })
 
 it('shows an honest empty history for a new workspace', async () => {

@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { RUN_STATUS_LABELS } from '../api/labels'
 import type { AnalysisRun, Document } from '../api/types'
 import heroImage from '../assets/studio/hero-document.webp'
+import { PageFrame } from '../components/PageFrame'
 
 const runUrl = (run: AnalysisRun) => '/findings?run=' + encodeURIComponent(run.run_id)
 const byNewest = (a: AnalysisRun, b: AnalysisRun) => b.created_at.localeCompare(a.created_at) || b.run_id.localeCompare(a.run_id)
@@ -14,33 +15,45 @@ function namesFor(run: AnalysisRun, documents: Document[]) {
   return run.doc_ids.map(id => documents.find(d => d.doc_id === id)?.file_name ?? id)
 }
 
-export function RunList({ search = '', condensed = false, onSelect }: {
-  search?: string; condensed?: boolean; onSelect?: () => void
+export function RunList({ search = '', condensed = false, limit, onSelect }: {
+  search?: string; condensed?: boolean; limit?: number; onSelect?: () => void
 }) {
+  const navigate = useNavigate()
   const runs = useQuery({ queryKey: ['analyses'], queryFn: api.listAnalyses })
   const documents = useQuery({ queryKey: ['documents'], queryFn: api.listDocuments })
-  if (runs.isPending || documents.isPending) return <p role="status">Загружаем проверки…</p>
-  if (runs.isError || documents.isError) return <p role="alert">Не удалось загрузить список проверок.</p>
+  if (runs.isPending || documents.isPending) return <p role="status" className="erp-empty">Загружаем проверки…</p>
+  if (runs.isError || documents.isError) return <p role="alert" className="erp-empty">Не удалось загрузить список проверок.</p>
   const query = search.trim().toLocaleLowerCase('ru')
-  const rows = [...runs.data].sort(byNewest).filter(r => [r.run_id, ...namesFor(r, documents.data)].join(' ').toLocaleLowerCase('ru').includes(query))
-  if (!rows.length) return <p className="studio-empty">{query ? 'По этому запросу проверок нет' : 'Проверок пока нет'}</p>
-  return <ul className={'studio-run-list' + (condensed ? ' compact' : '')}>
-    {rows.map(run => <li key={run.run_id}><Link to={runUrl(run)} onClick={onSelect}>
-      <span className="studio-run-docs"><strong>{run.run_id}</strong><small>{namesFor(run, documents.data).join(' · ')}</small></span>
-      <span className="studio-run-meta"><time dateTime={run.created_at}>{dateTime.format(new Date(run.created_at))}</time>
-        <span className="studio-pill">{RUN_STATUS_LABELS[run.status]}</span><span aria-hidden="true">→</span>
-      </span>
-    </Link></li>)}
-  </ul>
+  const rows = [...runs.data].sort(byNewest)
+    .filter(r => [r.run_id, ...namesFor(r, documents.data)].join(' ').toLocaleLowerCase('ru').includes(query))
+    .slice(0, limit)
+  if (!rows.length) return <p className="erp-empty">{query ? 'По этому запросу проверок нет' : 'Проверок пока нет'}</p>
+  function open(run: AnalysisRun) {
+    onSelect?.()
+    navigate(runUrl(run))
+  }
+  return <div className="erp-grid-wrap"><table className={'erp-grid erp-runs' + (condensed ? ' compact' : '')}>
+    <caption className="rv-sr">Проверки</caption>
+    <thead><tr><th>Проверка</th>{!condensed && <th className="erp-run-date">Дата</th>}<th>Документы</th><th>Статус</th></tr></thead>
+    <tbody>{rows.map(run => <tr key={run.run_id} onClick={() => open(run)}>
+      <td className="erp-run-id"><Link to={runUrl(run)} onClick={event => { event.stopPropagation(); onSelect?.() }}>{run.run_id}</Link></td>
+      {!condensed && <td className="erp-run-date"><time dateTime={run.created_at}>{dateTime.format(new Date(run.created_at))}</time></td>}
+      <td className="erp-run-docs">{namesFor(run, documents.data).join(', ')}</td>
+      <td className="erp-run-status" data-status={run.status}>{RUN_STATUS_LABELS[run.status]}</td>
+    </tr>)}</tbody>
+  </table></div>
 }
 
 export function HistoryPage() {
   const [query, setQuery] = useState('')
-  return <section className="studio-container studio-section">
-    <div className="studio-heading"><h1>Мои проверки</h1><Link className="studio-btn primary" to="/documents">＋ Новая проверка</Link></div>
-    <input className="studio-input" placeholder="Поиск по проверкам и файлам" aria-label="Поиск по проверкам и файлам" value={query} onChange={e => setQuery(e.target.value)} />
-    <RunList search={query} />
-  </section>
+  return <PageFrame title="Мои проверки" actions={<>
+    <Link className="erp-btn erp-primary" to="/documents">＋ Новая проверка</Link>
+    <label className="erp-filter erp-filter-inline">Поиск
+      <input type="search" placeholder="Номер проверки или имя файла" aria-label="Поиск по проверкам и файлам" value={query} onChange={e => setQuery(e.target.value)} />
+    </label>
+  </>}>
+    <div className="erp-list"><RunList search={query} /></div>
+  </PageFrame>
 }
 
 const creators = [
@@ -50,62 +63,34 @@ const creators = [
   'Столповский Максим Сергеевич',
 ]
 
-function TeamCredits() {
-  const wordmark = useRef<HTMLHeadingElement>(null)
-  const [inView, setInView] = useState(false)
-  const [paused, setPaused] = useState(false)
-
-  useEffect(() => {
-    if (window.location.hash === '#team') {
-      document.getElementById('team')?.scrollIntoView()
-    }
-    if (!wordmark.current || !('IntersectionObserver' in window)) return
-    let intersects = false
-    const updateVisibility = () => setInView(intersects && !document.hidden)
-    const observer = new IntersectionObserver(([entry]) => {
-      intersects = entry.isIntersecting
-      updateVisibility()
-    })
-    observer.observe(wordmark.current)
-    document.addEventListener('visibilitychange', updateVisibility)
-    return () => {
-      observer.disconnect()
-      document.removeEventListener('visibilitychange', updateVisibility)
-    }
-  }, [])
-
-  return <section className="studio-container studio-team" id="team" aria-labelledby="team-name">
-    <div className="studio-team-panel" data-in-view={inView} data-paused={paused}>
-      <div className="studio-team-brand">
-        <h2 className="studio-team-name" id="team-name" ref={wordmark} aria-label="Команда CLODEX" data-wordmark="CLODEX">
-          <span>CLO</span><span>DEX</span>
-        </h2>
-      </div>
-      <div className="studio-team-credits">
-        <h3>Создатели проекта</h3>
-        <ul role="list">{creators.map(name => <li key={name}>{name}</li>)}</ul>
-      </div>
-      <button className="studio-team-motion" type="button" onClick={() => setPaused(value => !value)}
-        aria-label={paused ? 'Возобновить анимацию' : 'Приостановить анимацию'}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d={paused ? 'M9 5l11 7-11 7z' : 'M9 6v12m6-12v12'} />
-        </svg>
-      </button>
-    </div>
-  </section>
+/** Подвал главной: «О программе» и авторы — одной строкой, без анимации. */
+export function AboutFooter() {
+  return <footer className="erp-about" id="team" aria-labelledby="about-title">
+    <h2 id="about-title">О программе</h2>
+    <p>Т1 · Сборщик правок. Команда CLODEX:</p>
+    <ul role="list">{creators.map(name => <li key={name}>{name}</li>)}</ul>
+    <Link to="/help">Помощь</Link>
+  </footer>
 }
 
 export function HomePage() {
   const runs = useQuery({ queryKey: ['analyses'], queryFn: api.listAnalyses })
   const last = [...(runs.data ?? [])].sort(byNewest).find(r => r.status === 'done')
-  return <div className="studio-home"><section className="studio-hero">
-    <div className="studio-container studio-hero-grid"><div className="studio-hero-copy">
-      <h1>Проверка <span>документов</span></h1>
-      <p>Найдите расхождения и согласуйте правки.</p>
-      <div className="studio-hero-actions"><Link className="studio-btn primary" to="/documents"><span aria-hidden="true">＋</span>Новая проверка</Link>
-        {last && <Link className="studio-btn" to={runUrl(last)}>Последняя проверка</Link>}
+  return <div className="erp-home">
+    <section className="erp-home-hero">
+      <img src={heroImage} alt="" width="240" height="240" />
+      <div>
+        <h1>Проверка документов</h1>
+        <p>Загрузите документы, найдите противоречия и согласуйте правки. Решение по каждой находке принимает эксперт.</p>
+        <div className="erp-home-actions">
+          <Link className="erp-btn erp-primary erp-btn-large" to="/documents">＋ Новая проверка</Link>
+          {last && <Link className="erp-btn erp-btn-large" to={runUrl(last)}>Последняя проверка</Link>}
+        </div>
       </div>
-    </div><img className="studio-hero-img" src={heroImage} alt="" width="540" height="540" /></div>
-  </section><TeamCredits /></div>
+    </section>
+    <section className="erp-home-runs" aria-labelledby="recent-title">
+      <div className="erp-section-head"><h2 id="recent-title">Последние проверки</h2><Link to="/history">Все проверки</Link></div>
+      <div className="erp-list"><RunList limit={8} /></div>
+    </section>
+  </div>
 }

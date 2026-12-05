@@ -7,7 +7,7 @@ import { DocumentsPage } from './pages/DocumentsPage'
 import { FindingsPage } from './pages/FindingsPage'
 import { JournalPage } from './pages/JournalPage'
 import { HelpPage } from './pages/HelpPage'
-import { HistoryPage, HomePage, RunList } from './pages/StudioPages'
+import { AboutFooter, HistoryPage, HomePage, RunList } from './pages/StudioPages'
 import logo from './assets/studio/t1-logo.png'
 
 function SearchDialog({ close }: { close: () => void }) {
@@ -101,9 +101,9 @@ export function App() {
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/history" element={<HistoryPage />} />
         <Route path="/help" element={<HelpPage onAskAssistant={() => setAssistantOpen(true)} />} />
-        <Route path="*" element={<section className="studio-container studio-section"><h1>Страница не найдена</h1><Link to="/">На главную</Link></section>} />
+        <Route path="*" element={<section className="erp-form"><div className="erp-titlebar"><h1>Страница не найдена</h1></div><div className="erp-body"><Link to="/">На главную</Link></div></section>} />
       </Routes>
-      {home && <footer className="studio-footer"><span>Т1 · Сборщик правок</span><Link to="/help">Помощь</Link></footer>}
+      {home && <AboutFooter />}
     </main>
     <HelpChat open={assistantOpen} onOpenChange={setAssistantOpen} />
   </div>
