@@ -15,9 +15,11 @@ from urllib.request import urlopen
 HERE = Path(__file__).resolve().parent
 
 
-def retrieve_pdf(url: str) -> bytes:
+def retrieve_pdf(url: str, expected_bytes: int | None = None) -> bytes:
     with urlopen(url, timeout=15) as response:
-        return response.read()
+        return response.read(
+            -1 if expected_bytes is None else expected_bytes + 1
+        )
 
 
 def _publish(path: Path, data: bytes) -> None:
