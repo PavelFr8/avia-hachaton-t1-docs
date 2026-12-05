@@ -58,6 +58,10 @@ def test_surname_column_with_blank_cells_and_second_sheet(tmp_path, container):
     warnings = [
         c for c in claims if c.extraction_method == "rule:surname_case"
     ]
+    assert any(
+        "Подписи!B2:C2" in w and "Сидоров-Петров" in w
+        for w in parsed.document.warnings
+    )
     assert [(c.span.quote, c.value.text) for c in warnings] == [
         ("сидоров-петров", "Сидоров-Петров"),
         ("черных", "Черных"),

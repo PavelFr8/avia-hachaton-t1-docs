@@ -29,6 +29,10 @@ from sbornik.domain.extraction.flight_schedules import (
     merge_schedules,
     schedule_records,
 )
+from sbornik.domain.extraction.infinitives import (
+    operative_infinitive,
+    operative_sections,
+)
 from sbornik.domain.extraction.measurements import (
     accepted_rows,
     difference_limit,
@@ -412,6 +416,7 @@ def extract_claim_payloads(
 ) -> list[dict[str, Any]]:
     """Return claim fields with exact source slices, before validation."""
     source = parsed["source_text"]
+    operative = operative_sections(source)
     doc_id = parsed["document"]["doc_id"]
     document_number = int(doc_id.removeprefix("DOC-"))
     clauses = parsed["clauses"]
@@ -474,6 +479,10 @@ def extract_claim_payloads(
                     fields = _requirement_fields(
                         fragment, context, lexicons, previous=previous
                     )
+                    if not fields and clause and operative:
+                        fields = operative_infinitive(
+                            fragment, left, operative
+                        )
                     pieces.append((left, right, fields))
                     previous = fragment
             pieces = merge_schedules(

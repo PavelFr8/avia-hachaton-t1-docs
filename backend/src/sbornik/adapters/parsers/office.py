@@ -14,6 +14,7 @@ import pdfplumber
 from sbornik.adapters.parsers.ocr import OcrError, recognize_page
 from sbornik.adapters.parsers.ocr_figures import CAPTION
 from sbornik.adapters.parsers.txt import parse_text
+from sbornik.domain.extraction.worksheets import worksheet_surnames
 
 
 @dataclass
@@ -340,4 +341,14 @@ def read_xlsx(path, doc_id):
                     )
     finally:
         book.close()
-    return _assemble(path, doc_id, data, segments, warnings)
+    parsed = _assemble(path, doc_id, data, segments, warnings)
+    names = worksheet_surnames(parsed)
+    for row in parsed["clauses"]:
+        for (start, end), correction in names.get(row["line"], ()):
+            offset = row["start"]
+            original = parsed["source_text"][offset + start : offset + end]
+            warnings.append(
+                f"{row['label']}: регистр фамилии «{original}», "
+                f"предлагается «{correction}»"
+            )
+    return parsed
