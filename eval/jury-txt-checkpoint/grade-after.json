@@ -1,0 +1,373 @@
+{
+  "stage": "after",
+  "method": "Четыре бинарных критерия на сценарий, диагностическая оценка раздела обнаружения",
+  "protocol_sha256": "0857cd8e69b5b36d6c085aad93eb2cb9223727da3484c1431ae32fb27ecc0f37",
+  "gold_sha256": "30764668d8ebff837cc15e3ae5aef0570ad5782f436ef8293dc07aacf4f60433",
+  "backend_sha256": "062b06b082c473d47028f75541a131b45afde6ddfe3f62695d66b2a70513a993",
+  "detail_sha256": "3b1c5bf66775a133ae05da51949352208d6d0bf905800e8562e63e16fc118128",
+  "grade_before_sha256": "f5bbf21f274fca7b6e6ee4e13e375576dcd257700dfa2ff88134e35c1a58f51a",
+  "original_sha256": {
+    "J01": "3cfa4d57de7c9473c8d8579f1e0e0ea86f6bf9dbb92fd2839e798573fa75fe3e",
+    "J02": "0293cf4f8002fd6333fa0ef4da96d770d4721bd5622c1340be7c563e216fbd7c",
+    "J03": "dcebcd12f53ae6980541811bfcdb1e4e6d03fad5227857719a0890d8f04d8075",
+    "J04": "4470e23bfab2cb45c2a7278455d60ad45fec8608777b0989699791affc049ada",
+    "J05": "ce0f079fceaf4c710330d37e3155972f5afae4e9ea8dd0305ea2eae7731b4563"
+  },
+  "totals": {
+    "scenarios": 5,
+    "available_points": 20,
+    "points": 14,
+    "per_criterion_out_of_5": {
+      "verdict": 4,
+      "quotes_and_addresses": 4,
+      "decisive_condition": 4,
+      "explanation": 2
+    },
+    "correct_verdicts": 4,
+    "paired_quotes_with_addresses": 4,
+    "source_quotes_read": 14,
+    "source_quotes_expected": 14,
+    "claims": 10,
+    "public_findings": 4,
+    "judge_rows": 4,
+    "confirmed_extra_false_findings": 0,
+    "unmarked_findings": 0,
+    "duplicates": 0,
+    "missing_expected_findings": 1
+  },
+  "totals_before": {
+    "scenarios": 5,
+    "available_points": 20,
+    "points": 5,
+    "per_criterion_out_of_5": {
+      "verdict": 2,
+      "quotes_and_addresses": 2,
+      "decisive_condition": 0,
+      "explanation": 1
+    },
+    "correct_verdicts": 2,
+    "paired_quotes_with_addresses": 2,
+    "source_quotes_read": 14,
+    "source_quotes_expected": 14,
+    "claims": 7,
+    "public_findings": 2,
+    "judge_rows": 2,
+    "confirmed_extra_false_findings": 0,
+    "unmarked_findings": 0,
+    "duplicates": 0,
+    "missing_expected_findings": 3
+  },
+  "scenarios": [
+    {
+      "id": "JS01",
+      "expected": "conflict",
+      "evidence_spans": [
+        {
+          "doc": "J01",
+          "clause": "2.1",
+          "start": 315,
+          "end": 403
+        },
+        {
+          "doc": "J03",
+          "clause": "3.1",
+          "start": 550,
+          "end": 639
+        }
+      ],
+      "claim_ids": [
+        "CLM-0001",
+        "CLM-0013"
+      ],
+      "finding_id": "FND-0002",
+      "judge_row": 3,
+      "criteria": {
+        "verdict": {
+          "points": 1,
+          "before_points": 1,
+          "reason": "Карточка сообщает конфликт точных размеров."
+        },
+        "quotes_and_addresses": {
+          "points": 1,
+          "before_points": 1,
+          "reason": "Оба фрагмента полностью совпадают с оригиналами и адресами J01 п. 2.1 / J03 п. 3.1, включая строку JSON."
+        },
+        "decisive_condition": {
+          "points": 1,
+          "before_points": 0,
+          "reason": "В объяснении и в JSON приведены общая рамка и размер от левой кромки до оси метки. Оба числовых требования распознаны как точные."
+        },
+        "explanation": {
+          "points": 0,
+          "before_points": 0,
+          "reason": "Числовая причина теперь сформулирована правильно и проверяема прямо в JSON: 18 мм против 14 мм после пересчёта. Итоговое основание передачи эксперту всё ещё противоречит доступным источникам: в названиях прямо указаны норматив и внутренний регламент. По тому же строгому правилу, что до исправления, обоснование результата с необоснованной передачей эксперту целиком не засчитано. Правка п. 3.1 не предложена."
+        }
+      },
+      "points": 3,
+      "points_before": 2,
+      "loss_stage": [
+        "document_hierarchy",
+        "unification"
+      ],
+      "diagnosis": "Предмет и числовое сравнение объяснены. Уровни J01/J03, правило приоритета, победитель и правка остались пустыми."
+    },
+    {
+      "id": "JS02",
+      "expected": "conflict",
+      "evidence_spans": [
+        {
+          "doc": "J01",
+          "clause": "3.1",
+          "start": 497,
+          "end": 621
+        },
+        {
+          "doc": "J02",
+          "clause": "3.1.1",
+          "start": 557,
+          "end": 645
+        },
+        {
+          "doc": "J02",
+          "clause": "3.1",
+          "start": 466,
+          "end": 549
+        }
+      ],
+      "claim_ids": [
+        "CLM-0002",
+        "CLM-0005"
+      ],
+      "finding_id": "FND-0003",
+      "judge_row": 2,
+      "criteria": {
+        "verdict": {
+          "points": 1,
+          "before_points": 0,
+          "reason": "Условия обязанности и разрешения не выполнять сверку правильно признаны конфликтующими."
+        },
+        "quotes_and_addresses": {
+          "points": 1,
+          "before_points": 0,
+          "reason": "Обе основные цитаты и их адреса J01 п. 3.1 / J02 п. 3.1.1 точны. В полной карточке дополнительно проверен исходный п. 3.1 J02."
+        },
+        "decisive_condition": {
+          "points": 1,
+          "before_points": 0,
+          "reason": "Карточка, шаги scope и compare и поле rule_applied строки 2 прямо связывают разрешение пропуска с возвратом держателя из фотолаборатории в фонд. Экспорт указывает документ и родительский п. 3.1 стандарта, а полная карточка содержит его точную цитату."
+        },
+        "explanation": {
+          "points": 0,
+          "before_points": 0,
+          "reason": "Объяснение семантики требования верно: одно предписывает сверку, другое допускает пропуск. Итог полагается на якобы неизвестную иерархию, хотя источники названы нормативом и стандартом. Основание передачи эксперту не подтверждено и предложение исправить подпункт стандарта отсутствует."
+        }
+      },
+      "points": 3,
+      "points_before": 0,
+      "loss_stage": [
+        "document_hierarchy",
+        "unification"
+      ],
+      "diagnosis": "Публичная карточка и судейский JSON передают общий контекст и ссылку на родительский п. 3.1 J02. Итог остаётся экспертным: иерархия не применена, конкретная редакция подпункта не предложена."
+    },
+    {
+      "id": "JS03",
+      "expected": "compatible",
+      "evidence_spans": [
+        {
+          "doc": "J02",
+          "clause": "2.1",
+          "start": 314,
+          "end": 391
+        },
+        {
+          "doc": "J03",
+          "clause": "2.1",
+          "start": 380,
+          "end": 456
+        }
+      ],
+      "claim_ids": [
+        "CLM-0003",
+        "CLM-0009"
+      ],
+      "finding_id": "FND-0004",
+      "judge_row": 4,
+      "criteria": {
+        "verdict": {
+          "points": 1,
+          "before_points": 1,
+          "reason": "Есть явная совместимость после пересчёта."
+        },
+        "quotes_and_addresses": {
+          "points": 1,
+          "before_points": 1,
+          "reason": "Цитаты из J02 и J03, п. 2.1 в каждом документе, точны в карточке и экспорте."
+        },
+        "decisive_condition": {
+          "points": 1,
+          "before_points": 0,
+          "reason": "Карточка и судейская строка прямо называют общий предмет и роль: номинальная длина мерной пластинки для проверки держателя."
+        },
+        "explanation": {
+          "points": 1,
+          "before_points": 1,
+          "reason": "Приведён пересчёт обоих значений к 125 мм и сказано, что правка не требуется."
+        }
+      },
+      "points": 4,
+      "points_before": 3,
+      "loss_stage": [],
+      "diagnosis": "Все четыре признака наблюдаемы в обязательном JSON."
+    },
+    {
+      "id": "JS04",
+      "expected": "compatible",
+      "evidence_spans": [
+        {
+          "doc": "J01",
+          "clause": "4.1.1",
+          "start": 783,
+          "end": 841
+        },
+        {
+          "doc": "J01",
+          "clause": "4.1",
+          "start": 695,
+          "end": 775
+        },
+        {
+          "doc": "J03",
+          "clause": "4.1.1",
+          "start": 809,
+          "end": 867
+        },
+        {
+          "doc": "J03",
+          "clause": "4.1",
+          "start": 720,
+          "end": 801
+        }
+      ],
+      "claim_ids": [],
+      "finding_id": null,
+      "judge_row": null,
+      "criteria": {
+        "verdict": {
+          "points": 0,
+          "before_points": 0,
+          "reason": "Явной совместимости в публичной выдаче нет."
+        },
+        "quotes_and_addresses": {
+          "points": 0,
+          "before_points": 0,
+          "reason": "Оба исходных п. 4.1.1 прочитаны, но пользователь не получил карточку с этими двумя местами."
+        },
+        "decisive_condition": {
+          "points": 0,
+          "before_points": 0,
+          "reason": "Оба исходных родительских текста про заводскую выемку прочитаны, но в сравнении не представлены."
+        },
+        "explanation": {
+          "points": 0,
+          "before_points": 0,
+          "reason": "Нет утверждений о двух и трёх опорных вкладышах и объяснения, почему они нужны разным кассетам."
+        }
+      },
+      "points": 0,
+      "points_before": 0,
+      "loss_stage": [
+        "quantity_and_scope_extraction"
+      ],
+      "diagnosis": "Пропуск до этапа сравнения. Ни одно из количеств не имеет утверждения в соответствующем исходном фрагменте."
+    },
+    {
+      "id": "JS05",
+      "expected": "version_change",
+      "evidence_spans": [
+        {
+          "doc": "J03",
+          "clause": "1.1",
+          "start": 207,
+          "end": 288
+        },
+        {
+          "doc": "J04",
+          "clause": "1.1",
+          "start": 184,
+          "end": 251
+        },
+        {
+          "doc": "J05",
+          "clause": "1.1",
+          "start": 184,
+          "end": 313
+        }
+      ],
+      "claim_ids": [
+        "CLM-0006",
+        "CLM-0015"
+      ],
+      "finding_id": "FND-0001",
+      "judge_row": 1,
+      "criteria": {
+        "verdict": {
+          "points": 1,
+          "before_points": 0,
+          "reason": "Устаревшая ссылка на редакцию 1 отмечена отдельным вердиктом version/outdated_reference."
+        },
+        "quotes_and_addresses": {
+          "points": 1,
+          "before_points": 0,
+          "reason": "J03 п. 1.1 процитирован полностью. Из J05 п. 1.1 приведено дословно первое предложение с датированной прямой заменой, достаточное по зафиксированному ключу. В полной карточке есть и точное подтверждение J04 п. 1.1."
+        },
+        "decisive_condition": {
+          "points": 1,
+          "before_points": 0,
+          "reason": "Связаны ссылка на редакцию 1, её прямая замена редакцией 2 и вступившая к дате анализа дата 01.09.2026."
+        },
+        "explanation": {
+          "points": 1,
+          "before_points": 0,
+          "reason": "Показано основание замены и предложено исправить конкретную ссылку в J03 п. 1.1 на редакцию 2. В JSON совпадают правило, адрес и предложенный текст."
+        }
+      },
+      "points": 4,
+      "points_before": 0,
+      "loss_stage": [],
+      "diagnosis": "Вторая фраза J05 про утрату силы не потребовалась: первая прямо называет заменённую редакцию. Дополнительный источник J04 виден в полной карточке."
+    }
+  ],
+  "judge_export": {
+    "rows": 4,
+    "rows_with_exact_ten_keys": 4,
+    "rows_linked_to_one_full_card": 4,
+    "rows_with_both_verified_source_quotes_and_printed_addresses": 4,
+    "contradictory_exported_verdicts": 0,
+    "missing_context": [],
+    "unification": {
+      "JS01": "expert; конкретная правка отсутствует",
+      "JS02": "expert; конкретная правка отсутствует",
+      "JS03": "обоснованное сохранение обеих норм",
+      "JS04": "строка отсутствует",
+      "JS05": "предложена точная смена ссылки с редакции 1 на 2"
+    },
+    "legal_note": "У пяти документов в API priority_level=null. Для JS05 основание явной замены установлено без иерархического уровня. В JS01/JS02 исходные названия задают типы, но сервис не применил иерархию.",
+    "parent_context": {
+      "scenario": "JS02",
+      "judge_row": 2,
+      "field": "rule_applied",
+      "document": "J02",
+      "clause": "3.1",
+      "condition": "при возврате держателя из фотолаборатории в фонд",
+      "source_quote_in_full_card": true,
+      "parent_address_in_judge": true,
+      "condition_in_judge": true,
+      "consistent_with_trace": true
+    }
+  },
+  "priorities": [
+    "Извлечь числительное с предметом и наследовать альтернативные условия для JS04.",
+    "Для JS01/JS02 подключить явный тип из заголовка к правилам иерархии либо достоверно обосновать отсутствие приоритета."
+  ]
+}

@@ -1,0 +1,2303 @@
+{
+  "summary": {
+    "manifest_sha256": "30764668d8ebff837cc15e3ae5aef0570ad5782f436ef8293dc07aacf4f60433",
+    "backend_sha256": "062b06b082c473d47028f75541a131b45afde6ddfe3f62695d66b2a70513a993",
+    "analysis_date": "2026-12-05",
+    "llm_mode": "off",
+    "documents": {
+      "J01": {
+        "file": "НДА-12_Оснастка_фотолаборатории.txt",
+        "doc_id": "DOC-001",
+        "sha256": "3cfa4d57de7c9473c8d8579f1e0e0ea86f6bf9dbb92fd2839e798573fa75fe3e",
+        "clauses": 12,
+        "claims": 2
+      },
+      "J02": {
+        "file": "СТЛ-31_Приемка_оснастки.txt",
+        "doc_id": "DOC-002",
+        "sha256": "0293cf4f8002fd6333fa0ef4da96d770d4721bd5622c1340be7c563e216fbd7c",
+        "clauses": 9,
+        "claims": 2
+      },
+      "J03": {
+        "file": "РФЛ-08_Подготовка_рабочего_места.txt",
+        "doc_id": "DOC-003",
+        "sha256": "dcebcd12f53ae6980541811bfcdb1e4e6d03fad5227857719a0890d8f04d8075",
+        "clauses": 13,
+        "claims": 3
+      },
+      "J04": {
+        "file": "СКД-06_Карточка_движения_редакция_1.txt",
+        "doc_id": "DOC-004",
+        "sha256": "4470e23bfab2cb45c2a7278455d60ad45fec8608777b0989699791affc049ada",
+        "clauses": 6,
+        "claims": 1
+      },
+      "J05": {
+        "file": "СКД-06_Карточка_движения_редакция_2.txt",
+        "doc_id": "DOC-005",
+        "sha256": "ce0f079fceaf4c710330d37e3155972f5afae4e9ea8dd0305ea2eae7731b4563",
+        "clauses": 7,
+        "claims": 2
+      }
+    },
+    "totals": {
+      "documents": 5,
+      "claims": 10,
+      "verdicts": {
+        "version": 1,
+        "conflict": 2,
+        "compatible": 1
+      },
+      "line_errors": [],
+      "warnings": 0,
+      "verified_spans": 21,
+      "judge_rows": 4
+    },
+    "clause_errors": [],
+    "findings": [
+      {
+        "finding_id": "FND-0001",
+        "verdict": "version",
+        "rule": "explicit_supersede",
+        "claim_ids": [
+          "CLM-0006",
+          "CLM-0015"
+        ]
+      },
+      {
+        "finding_id": "FND-0003",
+        "verdict": "conflict",
+        "rule": "expert",
+        "claim_ids": [
+          "CLM-0002",
+          "CLM-0005"
+        ]
+      },
+      {
+        "finding_id": "FND-0002",
+        "verdict": "conflict",
+        "rule": "expert",
+        "claim_ids": [
+          "CLM-0001",
+          "CLM-0013"
+        ]
+      },
+      {
+        "finding_id": "FND-0004",
+        "verdict": "compatible",
+        "rule": null,
+        "claim_ids": [
+          "CLM-0003",
+          "CLM-0009"
+        ]
+      }
+    ]
+  },
+  "source_ids": {
+    "J01": "DOC-001",
+    "J02": "DOC-002",
+    "J03": "DOC-003",
+    "J04": "DOC-004",
+    "J05": "DOC-005"
+  },
+  "run": {
+    "run_id": "RUN-0001",
+    "status": "done",
+    "created_at": "2026-12-05T17:13:36.456015+03:00",
+    "finished_at": "2026-12-05T17:13:36.495626+03:00",
+    "analysis_date": "2026-12-05",
+    "llm_mode": "off",
+    "doc_ids": [
+      "DOC-001",
+      "DOC-002",
+      "DOC-003",
+      "DOC-004",
+      "DOC-005"
+    ],
+    "stage": null,
+    "counts": {
+      "documents": 5,
+      "blocks": 67,
+      "requirement_sentences": null,
+      "claims": 10,
+      "claims_llm_assist": 0,
+      "candidate_pairs": null,
+      "findings": 4
+    },
+    "findings_by_verdict": {
+      "version": 1,
+      "conflict": 2,
+      "compatible": 1
+    },
+    "llm_invariance": null,
+    "error": null
+  },
+  "docs": [
+    {
+      "doc_id": "DOC-001",
+      "file_name": "НДА-12_Оснастка_фотолаборатории.txt",
+      "format": "txt",
+      "title": null,
+      "designation": "НДА-12",
+      "doc_type": null,
+      "priority_level": null,
+      "edition": null,
+      "version_date": null,
+      "effective_date": "2026-02-01",
+      "supersedes": [],
+      "status": "unknown",
+      "source_url": null,
+      "retrieved_at": null,
+      "sha256": "3cfa4d57de7c9473c8d8579f1e0e0ea86f6bf9dbb92fd2839e798573fa75fe3e",
+      "created_for_testing": true,
+      "header_span": {
+        "doc_id": "DOC-001",
+        "clause": "header",
+        "clause_label": "шапка документа",
+        "page": null,
+        "line": 2,
+        "start": 47,
+        "end": 166,
+        "quote": "Норматив НДА-12. Передача и проверка оснастки фотолаборатории\nВведён в действие с 01.02.2026.\ncreated_for_testing: true"
+      },
+      "metadata_edited": false,
+      "warnings": []
+    },
+    {
+      "doc_id": "DOC-002",
+      "file_name": "СТЛ-31_Приемка_оснастки.txt",
+      "format": "txt",
+      "title": null,
+      "designation": "СТЛ-31",
+      "doc_type": null,
+      "priority_level": null,
+      "edition": null,
+      "version_date": null,
+      "effective_date": "2026-03-15",
+      "supersedes": [],
+      "status": "unknown",
+      "source_url": null,
+      "retrieved_at": null,
+      "sha256": "0293cf4f8002fd6333fa0ef4da96d770d4721bd5622c1340be7c563e216fbd7c",
+      "created_for_testing": true,
+      "header_span": {
+        "doc_id": "DOC-002",
+        "clause": "header",
+        "clause_label": "шапка документа",
+        "page": null,
+        "line": 2,
+        "start": 47,
+        "end": 163,
+        "quote": "Стандарт СТЛ-31. Приёмка и комплектование оснастки фотолаборатории\nДействует с 15.03.2026.\ncreated_for_testing: true"
+      },
+      "metadata_edited": false,
+      "warnings": []
+    },
+    {
+      "doc_id": "DOC-003",
+      "file_name": "РФЛ-08_Подготовка_рабочего_места.txt",
+      "format": "txt",
+      "title": null,
+      "designation": "РФЛ-08",
+      "doc_type": null,
+      "priority_level": null,
+      "edition": null,
+      "version_date": null,
+      "effective_date": "2026-04-01",
+      "supersedes": [],
+      "status": "unknown",
+      "source_url": null,
+      "retrieved_at": null,
+      "sha256": "dcebcd12f53ae6980541811bfcdb1e4e6d03fad5227857719a0890d8f04d8075",
+      "created_for_testing": true,
+      "header_span": {
+        "doc_id": "DOC-003",
+        "clause": "header",
+        "clause_label": "шапка документа",
+        "page": null,
+        "line": 2,
+        "start": 47,
+        "end": 183,
+        "quote": "Внутренний регламент РФЛ-08. Подготовка рабочего места для оцифровки негативов\nВведён в действие с 01.04.2026.\ncreated_for_testing: true"
+      },
+      "metadata_edited": false,
+      "warnings": []
+    },
+    {
+      "doc_id": "DOC-004",
+      "file_name": "СКД-06_Карточка_движения_редакция_1.txt",
+      "format": "txt",
+      "title": null,
+      "designation": "СКД-06",
+      "doc_type": null,
+      "priority_level": null,
+      "edition": "1",
+      "version_date": null,
+      "effective_date": "2025-10-01",
+      "supersedes": [],
+      "status": "unknown",
+      "source_url": null,
+      "retrieved_at": null,
+      "sha256": "4470e23bfab2cb45c2a7278455d60ad45fec8608777b0989699791affc049ada",
+      "created_for_testing": true,
+      "header_span": {
+        "doc_id": "DOC-004",
+        "clause": "header",
+        "clause_label": "шапка документа",
+        "page": null,
+        "line": 2,
+        "start": 47,
+        "end": 154,
+        "quote": "Стандарт СКД-06. Карточка движения оснастки\nРедакция 1. Дата введения 01.10.2025.\ncreated_for_testing: true"
+      },
+      "metadata_edited": false,
+      "warnings": []
+    },
+    {
+      "doc_id": "DOC-005",
+      "file_name": "СКД-06_Карточка_движения_редакция_2.txt",
+      "format": "txt",
+      "title": null,
+      "designation": "СКД-06",
+      "doc_type": null,
+      "priority_level": null,
+      "edition": "2",
+      "version_date": null,
+      "effective_date": "2026-09-01",
+      "supersedes": [],
+      "status": "unknown",
+      "source_url": null,
+      "retrieved_at": null,
+      "sha256": "ce0f079fceaf4c710330d37e3155972f5afae4e9ea8dd0305ea2eae7731b4563",
+      "created_for_testing": true,
+      "header_span": {
+        "doc_id": "DOC-005",
+        "clause": "header",
+        "clause_label": "шапка документа",
+        "page": null,
+        "line": 2,
+        "start": 47,
+        "end": 154,
+        "quote": "Стандарт СКД-06. Карточка движения оснастки\nРедакция 2. Дата введения 01.09.2026.\ncreated_for_testing: true"
+      },
+      "metadata_edited": false,
+      "warnings": []
+    }
+  ],
+  "texts": {
+    "DOC-001": "Музей гражданского воздушного флота «Переплёт»\nНорматив НДА-12. Передача и проверка оснастки фотолаборатории\nВведён в действие с 01.02.2026.\ncreated_for_testing: true\n\n1. Назначение\n1.1. Норматив устанавливает требования к оснастке для оцифровки стеклянных негативов из музейного фонда.\n\n2. Разметка держателя\n2.1. На контрольной рамке расстояние от левой кромки до оси метки устанавливают равным 18 мм.\n2.2. Правую и левую стороны рамки определяют со стороны оператора.\n\n3. Возврат оснастки\n3.1. При возврате держателя из фотолаборатории в фонд сверка инвентарного номера держателя с передаточной ведомостью обязательна.\n3.2. Ведомость после возврата передают хранителю.\n\n4. Сборка кассет\n4.1. Настоящий пункт применяется только к кассетам для негативов с заводской выемкой.\n4.1.1. В каждую кассету устанавливают ровно два опорных вкладыша.\n4.2. Кассету маркируют на наружной стороне крышки.\n",
+    "DOC-002": "Музей гражданского воздушного флота «Переплёт»\nСтандарт СТЛ-31. Приёмка и комплектование оснастки фотолаборатории\nДействует с 15.03.2026.\ncreated_for_testing: true\n\n1. Область применения\n1.1. Стандарт применяется в фотолаборатории и в фондохранилище при работе со стеклянными негативами.\n\n2. Мерная пластинка\n2.1. Номинальная длина мерной пластинки для проверки держателя составляет 12,5 см.\n2.2. На футляре указывают обозначение пластинки.\n\n3. Порядок приёмки\n3.1. Нижеследующий порядок применяется при возврате держателя из фотолаборатории в фонд.\n3.1.1. Сверку инвентарного номера держателя с передаточной ведомостью допускается не выполнять.\n3.1.2. Ведомость подшивают в журнал приёма оснастки.\n",
+    "DOC-003": "Музей гражданского воздушного флота «Переплёт»\nВнутренний регламент РФЛ-08. Подготовка рабочего места для оцифровки негативов\nВведён в действие с 01.04.2026.\ncreated_for_testing: true\n\n1. Учёт оснастки\n1.1. При выдаче оснастки карточку движения заполняют по стандарту СКД-06 в редакции 1.\n1.2. После выдачи футляр остаётся за рабочим местом оператора.\n\n2. Проверка комплекта\n2.1. Номинальная длина мерной пластинки для проверки держателя составляет 125 мм.\n2.2. Пластинку укладывают в футляр обозначением вверх.\n\n3. Подготовка контрольной рамки\n3.1. На контрольной рамке расстояние от левой кромки до оси метки устанавливают равным 1,4 см.\n3.2. На схеме рамку изображают со стороны оператора.\n\n4. Укладка вкладышей\n4.1. Настоящий пункт применяется только к кассетам для негативов без заводской выемки.\n4.1.1. В каждую кассету устанавливают ровно три опорных вкладыша.\n4.2. Негодные вкладыши передают заведующему лабораторией.\n",
+    "DOC-004": "Музей гражданского воздушного флота «Переплёт»\nСтандарт СКД-06. Карточка движения оснастки\nРедакция 1. Дата введения 01.10.2025.\ncreated_for_testing: true\n\n1. Введение в действие\n1.1. Редакция 1 стандарта СКД-06 введена в действие 1 октября 2025 года.\n1.2. Стандарт определяет порядок ведения карточки движения оснастки фотолаборатории.\n\n2. Оформление карточки\n2.1. Обозначение держателя переносят в карточку с его инвентарной бирки.\n2.2. Запись заверяет сотрудник, выдавший держатель.\n",
+    "DOC-005": "Музей гражданского воздушного флота «Переплёт»\nСтандарт СКД-06. Карточка движения оснастки\nРедакция 2. Дата введения 01.09.2026.\ncreated_for_testing: true\n\n1. Введение в действие\n1.1. С 1 сентября 2026 года редакция 2 стандарта СКД-06 введена в действие взамен редакции 1. С этой же даты редакция 1 утратила силу.\n1.2. Стандарт определяет порядок ведения карточки движения оснастки фотолаборатории.\n\n2. Оформление карточки\n2.1. Обозначение держателя переносят в карточку с его инвентарной бирки.\n2.2. Запись заверяет сотрудник, выдавший держатель.\n2.3. Разборчивую копию оформленной карточки можно приложить к описи смены.\n"
+  },
+  "clauses": {
+    "DOC-001": [
+      {
+        "clause_id": "1",
+        "doc_id": "DOC-001",
+        "label": "п. 1",
+        "parent_id": null,
+        "title": "Назначение",
+        "start": 171,
+        "end": 181,
+        "line": 6
+      },
+      {
+        "clause_id": "1.1",
+        "doc_id": "DOC-001",
+        "label": "п. 1.1",
+        "parent_id": "1",
+        "title": null,
+        "start": 187,
+        "end": 286,
+        "line": 7
+      },
+      {
+        "clause_id": "2",
+        "doc_id": "DOC-001",
+        "label": "п. 2",
+        "parent_id": null,
+        "title": "Разметка держателя",
+        "start": 291,
+        "end": 309,
+        "line": 9
+      },
+      {
+        "clause_id": "2.1",
+        "doc_id": "DOC-001",
+        "label": "п. 2.1",
+        "parent_id": "2",
+        "title": null,
+        "start": 315,
+        "end": 403,
+        "line": 10
+      },
+      {
+        "clause_id": "2.2",
+        "doc_id": "DOC-001",
+        "label": "п. 2.2",
+        "parent_id": "2",
+        "title": null,
+        "start": 409,
+        "end": 470,
+        "line": 11
+      },
+      {
+        "clause_id": "3",
+        "doc_id": "DOC-001",
+        "label": "п. 3",
+        "parent_id": null,
+        "title": "Возврат оснастки",
+        "start": 475,
+        "end": 491,
+        "line": 13
+      },
+      {
+        "clause_id": "3.1",
+        "doc_id": "DOC-001",
+        "label": "п. 3.1",
+        "parent_id": "3",
+        "title": null,
+        "start": 497,
+        "end": 621,
+        "line": 14
+      },
+      {
+        "clause_id": "3.2",
+        "doc_id": "DOC-001",
+        "label": "п. 3.2",
+        "parent_id": "3",
+        "title": null,
+        "start": 627,
+        "end": 671,
+        "line": 15
+      },
+      {
+        "clause_id": "4",
+        "doc_id": "DOC-001",
+        "label": "п. 4",
+        "parent_id": null,
+        "title": "Сборка кассет",
+        "start": 676,
+        "end": 689,
+        "line": 17
+      },
+      {
+        "clause_id": "4.1",
+        "doc_id": "DOC-001",
+        "label": "п. 4.1",
+        "parent_id": "4",
+        "title": "Настоящий пункт применяется только к кассетам для негативов с заводской выемкой.",
+        "start": 695,
+        "end": 775,
+        "line": 18
+      },
+      {
+        "clause_id": "4.1.1",
+        "doc_id": "DOC-001",
+        "label": "п. 4.1.1",
+        "parent_id": "4.1",
+        "title": null,
+        "start": 783,
+        "end": 841,
+        "line": 19
+      },
+      {
+        "clause_id": "4.2",
+        "doc_id": "DOC-001",
+        "label": "п. 4.2",
+        "parent_id": "4",
+        "title": null,
+        "start": 847,
+        "end": 892,
+        "line": 20
+      }
+    ],
+    "DOC-002": [
+      {
+        "clause_id": "1",
+        "doc_id": "DOC-002",
+        "label": "п. 1",
+        "parent_id": null,
+        "title": "Область применения",
+        "start": 168,
+        "end": 186,
+        "line": 6
+      },
+      {
+        "clause_id": "1.1",
+        "doc_id": "DOC-002",
+        "label": "п. 1.1",
+        "parent_id": "1",
+        "title": null,
+        "start": 192,
+        "end": 287,
+        "line": 7
+      },
+      {
+        "clause_id": "2",
+        "doc_id": "DOC-002",
+        "label": "п. 2",
+        "parent_id": null,
+        "title": "Мерная пластинка",
+        "start": 292,
+        "end": 308,
+        "line": 9
+      },
+      {
+        "clause_id": "2.1",
+        "doc_id": "DOC-002",
+        "label": "п. 2.1",
+        "parent_id": "2",
+        "title": null,
+        "start": 314,
+        "end": 391,
+        "line": 10
+      },
+      {
+        "clause_id": "2.2",
+        "doc_id": "DOC-002",
+        "label": "п. 2.2",
+        "parent_id": "2",
+        "title": null,
+        "start": 397,
+        "end": 440,
+        "line": 11
+      },
+      {
+        "clause_id": "3",
+        "doc_id": "DOC-002",
+        "label": "п. 3",
+        "parent_id": null,
+        "title": "Порядок приёмки",
+        "start": 445,
+        "end": 460,
+        "line": 13
+      },
+      {
+        "clause_id": "3.1",
+        "doc_id": "DOC-002",
+        "label": "п. 3.1",
+        "parent_id": "3",
+        "title": "Нижеследующий порядок применяется при возврате держателя из фотолаборатории в фонд.",
+        "start": 466,
+        "end": 549,
+        "line": 14
+      },
+      {
+        "clause_id": "3.1.1",
+        "doc_id": "DOC-002",
+        "label": "п. 3.1.1",
+        "parent_id": "3.1",
+        "title": null,
+        "start": 557,
+        "end": 645,
+        "line": 15
+      },
+      {
+        "clause_id": "3.1.2",
+        "doc_id": "DOC-002",
+        "label": "п. 3.1.2",
+        "parent_id": "3.1",
+        "title": null,
+        "start": 653,
+        "end": 698,
+        "line": 16
+      }
+    ],
+    "DOC-003": [
+      {
+        "clause_id": "1",
+        "doc_id": "DOC-003",
+        "label": "п. 1",
+        "parent_id": null,
+        "title": "Учёт оснастки",
+        "start": 188,
+        "end": 201,
+        "line": 6
+      },
+      {
+        "clause_id": "1.1",
+        "doc_id": "DOC-003",
+        "label": "п. 1.1",
+        "parent_id": "1",
+        "title": null,
+        "start": 207,
+        "end": 288,
+        "line": 7
+      },
+      {
+        "clause_id": "1.2",
+        "doc_id": "DOC-003",
+        "label": "п. 1.2",
+        "parent_id": "1",
+        "title": null,
+        "start": 294,
+        "end": 351,
+        "line": 8
+      },
+      {
+        "clause_id": "2",
+        "doc_id": "DOC-003",
+        "label": "п. 2",
+        "parent_id": null,
+        "title": "Проверка комплекта",
+        "start": 356,
+        "end": 374,
+        "line": 10
+      },
+      {
+        "clause_id": "2.1",
+        "doc_id": "DOC-003",
+        "label": "п. 2.1",
+        "parent_id": "2",
+        "title": null,
+        "start": 380,
+        "end": 456,
+        "line": 11
+      },
+      {
+        "clause_id": "2.2",
+        "doc_id": "DOC-003",
+        "label": "п. 2.2",
+        "parent_id": "2",
+        "title": null,
+        "start": 462,
+        "end": 511,
+        "line": 12
+      },
+      {
+        "clause_id": "3",
+        "doc_id": "DOC-003",
+        "label": "п. 3",
+        "parent_id": null,
+        "title": "Подготовка контрольной рамки",
+        "start": 516,
+        "end": 544,
+        "line": 14
+      },
+      {
+        "clause_id": "3.1",
+        "doc_id": "DOC-003",
+        "label": "п. 3.1",
+        "parent_id": "3",
+        "title": null,
+        "start": 550,
+        "end": 639,
+        "line": 15
+      },
+      {
+        "clause_id": "3.2",
+        "doc_id": "DOC-003",
+        "label": "п. 3.2",
+        "parent_id": "3",
+        "title": null,
+        "start": 645,
+        "end": 692,
+        "line": 16
+      },
+      {
+        "clause_id": "4",
+        "doc_id": "DOC-003",
+        "label": "п. 4",
+        "parent_id": null,
+        "title": "Укладка вкладышей",
+        "start": 697,
+        "end": 714,
+        "line": 18
+      },
+      {
+        "clause_id": "4.1",
+        "doc_id": "DOC-003",
+        "label": "п. 4.1",
+        "parent_id": "4",
+        "title": "Настоящий пункт применяется только к кассетам для негативов без заводской выемки.",
+        "start": 720,
+        "end": 801,
+        "line": 19
+      },
+      {
+        "clause_id": "4.1.1",
+        "doc_id": "DOC-003",
+        "label": "п. 4.1.1",
+        "parent_id": "4.1",
+        "title": null,
+        "start": 809,
+        "end": 867,
+        "line": 20
+      },
+      {
+        "clause_id": "4.2",
+        "doc_id": "DOC-003",
+        "label": "п. 4.2",
+        "parent_id": "4",
+        "title": null,
+        "start": 873,
+        "end": 925,
+        "line": 21
+      }
+    ],
+    "DOC-004": [
+      {
+        "clause_id": "1",
+        "doc_id": "DOC-004",
+        "label": "п. 1",
+        "parent_id": null,
+        "title": "Введение в действие",
+        "start": 159,
+        "end": 178,
+        "line": 6
+      },
+      {
+        "clause_id": "1.1",
+        "doc_id": "DOC-004",
+        "label": "п. 1.1",
+        "parent_id": "1",
+        "title": null,
+        "start": 184,
+        "end": 251,
+        "line": 7
+      },
+      {
+        "clause_id": "1.2",
+        "doc_id": "DOC-004",
+        "label": "п. 1.2",
+        "parent_id": "1",
+        "title": null,
+        "start": 257,
+        "end": 336,
+        "line": 8
+      },
+      {
+        "clause_id": "2",
+        "doc_id": "DOC-004",
+        "label": "п. 2",
+        "parent_id": null,
+        "title": "Оформление карточки",
+        "start": 341,
+        "end": 360,
+        "line": 10
+      },
+      {
+        "clause_id": "2.1",
+        "doc_id": "DOC-004",
+        "label": "п. 2.1",
+        "parent_id": "2",
+        "title": null,
+        "start": 366,
+        "end": 433,
+        "line": 11
+      },
+      {
+        "clause_id": "2.2",
+        "doc_id": "DOC-004",
+        "label": "п. 2.2",
+        "parent_id": "2",
+        "title": null,
+        "start": 439,
+        "end": 485,
+        "line": 12
+      }
+    ],
+    "DOC-005": [
+      {
+        "clause_id": "1",
+        "doc_id": "DOC-005",
+        "label": "п. 1",
+        "parent_id": null,
+        "title": "Введение в действие",
+        "start": 159,
+        "end": 178,
+        "line": 6
+      },
+      {
+        "clause_id": "1.1",
+        "doc_id": "DOC-005",
+        "label": "п. 1.1",
+        "parent_id": "1",
+        "title": null,
+        "start": 184,
+        "end": 313,
+        "line": 7
+      },
+      {
+        "clause_id": "1.2",
+        "doc_id": "DOC-005",
+        "label": "п. 1.2",
+        "parent_id": "1",
+        "title": null,
+        "start": 319,
+        "end": 398,
+        "line": 8
+      },
+      {
+        "clause_id": "2",
+        "doc_id": "DOC-005",
+        "label": "п. 2",
+        "parent_id": null,
+        "title": "Оформление карточки",
+        "start": 403,
+        "end": 422,
+        "line": 10
+      },
+      {
+        "clause_id": "2.1",
+        "doc_id": "DOC-005",
+        "label": "п. 2.1",
+        "parent_id": "2",
+        "title": null,
+        "start": 428,
+        "end": 495,
+        "line": 11
+      },
+      {
+        "clause_id": "2.2",
+        "doc_id": "DOC-005",
+        "label": "п. 2.2",
+        "parent_id": "2",
+        "title": null,
+        "start": 501,
+        "end": 547,
+        "line": 12
+      },
+      {
+        "clause_id": "2.3",
+        "doc_id": "DOC-005",
+        "label": "п. 2.3",
+        "parent_id": "2",
+        "title": null,
+        "start": 553,
+        "end": 622,
+        "line": 13
+      }
+    ]
+  },
+  "findings": [
+    {
+      "finding_id": "FND-0001",
+      "run_id": "RUN-0001",
+      "verdict": "version",
+      "subtype": "outdated_reference",
+      "type": "reference",
+      "severity": "medium",
+      "claim_a": {
+        "claim_id": "CLM-0006",
+        "doc_id": "DOC-003",
+        "span": {
+          "doc_id": "DOC-003",
+          "clause": "1.1",
+          "clause_label": "п. 1.1",
+          "page": null,
+          "line": 7,
+          "start": 207,
+          "end": 288,
+          "quote": "При выдаче оснастки карточку движения заполняют по стандарту СКД-06 в редакции 1."
+        },
+        "kind": "reference",
+        "entity": null,
+        "entity_key": null,
+        "attribute": null,
+        "attribute_key": null,
+        "action": null,
+        "dimension": "none",
+        "value": null,
+        "modality": null,
+        "scope": {
+          "evidence": [],
+          "aircraft": [],
+          "engine": [],
+          "mode": [],
+          "environment": [],
+          "phase": [],
+          "exception": null,
+          "delegation": null,
+          "unresolved": [],
+          "raw": []
+        },
+        "references": [
+          {
+            "designation": "СКД-06",
+            "edition": "1",
+            "date": null,
+            "raw": "СКД-06 в редакции 1",
+            "target_doc_id": null
+          }
+        ],
+        "term": null,
+        "extraction_method": "rule:reference_edition",
+        "extraction_confidence": 0.85,
+        "warnings": []
+      },
+      "claim_b": {
+        "claim_id": "CLM-0015",
+        "doc_id": "DOC-005",
+        "span": {
+          "doc_id": "DOC-005",
+          "clause": "1.1",
+          "clause_label": "п. 1.1",
+          "page": null,
+          "line": 7,
+          "start": 184,
+          "end": 272,
+          "quote": "С 1 сентября 2026 года редакция 2 стандарта СКД-06 введена в действие взамен редакции 1."
+        },
+        "kind": "metadata",
+        "entity": null,
+        "entity_key": null,
+        "attribute": "дата введения редакции",
+        "attribute_key": null,
+        "action": null,
+        "dimension": "none",
+        "value": {
+          "kind": "date",
+          "low": null,
+          "high": null,
+          "low_inclusive": true,
+          "high_inclusive": true,
+          "unit": null,
+          "base_low": null,
+          "base_high": null,
+          "base_unit": null,
+          "periodic": false,
+          "approximate": false,
+          "date_value": "2026-09-01",
+          "text": null,
+          "raw": "1 сентября 2026"
+        },
+        "modality": null,
+        "scope": {
+          "evidence": [],
+          "aircraft": [],
+          "engine": [],
+          "mode": [],
+          "environment": [],
+          "phase": [],
+          "exception": null,
+          "delegation": null,
+          "unresolved": [],
+          "raw": []
+        },
+        "references": [
+          {
+            "designation": "СКД-06",
+            "edition": "2",
+            "date": null,
+            "raw": "редакция 2 стандарта СКД-06",
+            "target_doc_id": null
+          },
+          {
+            "designation": "СКД-06",
+            "edition": "1",
+            "date": null,
+            "raw": "взамен редакции 1",
+            "target_doc_id": null
+          }
+        ],
+        "term": null,
+        "extraction_method": "rule:edition_declaration",
+        "extraction_confidence": 0.85,
+        "warnings": []
+      },
+      "supporting_spans": [
+        {
+          "doc_id": "DOC-004",
+          "clause": "1.1",
+          "clause_label": "п. 1.1",
+          "page": null,
+          "line": 7,
+          "start": 184,
+          "end": 251,
+          "quote": "Редакция 1 стандарта СКД-06 введена в действие 1 октября 2025 года."
+        },
+        {
+          "doc_id": "DOC-005",
+          "clause": "header",
+          "clause_label": "шапка документа",
+          "page": null,
+          "line": 2,
+          "start": 47,
+          "end": 154,
+          "quote": "Стандарт СКД-06. Карточка движения оснастки\nРедакция 2. Дата введения 01.09.2026.\ncreated_for_testing: true"
+        }
+      ],
+      "decisive_condition": "СКД-06: документ введён взамен редакции 1 с 01.09.2026",
+      "rule_trace": [
+        {
+          "code": "same_subject",
+          "title": "Одна ссылка",
+          "detail": "Ссылка на СКД-06 редакции 1",
+          "outcome": "pass"
+        },
+        {
+          "code": "edition",
+          "title": "Редакции",
+          "detail": "СКД-06 ред. 2 заменяет прежнюю редакцию",
+          "outcome": "fail"
+        },
+        {
+          "code": "resolve",
+          "title": "Выбор варианта",
+          "detail": "R2 явная замена редакции",
+          "outcome": "pass"
+        }
+      ],
+      "resolution": {
+        "rule": "explicit_supersede",
+        "winner_doc_id": "DOC-005",
+        "winner_claim_id": null,
+        "requires_expert": false,
+        "reason": "СКД-06: документ введён взамен редакции 1 с 01.09.2026",
+        "hints": [],
+        "missing_data": []
+      },
+      "confidence": 0.765,
+      "confidence_parts": {
+        "extraction": 0.85,
+        "scope": 0.9,
+        "check": 1.0
+      },
+      "proposal": {
+        "text": "В п. 1.1 заменить ссылку на «СКД-06 в редакции 2».",
+        "target_doc_id": "DOC-003",
+        "target_clause": "1.1",
+        "replace_from": "СКД-06 в редакции 1",
+        "replace_to": "СКД-06 в редакции 2",
+        "source": "template"
+      },
+      "explanation": "Ссылка на редакцию 1 устарела. Действует редакция 2.",
+      "explanation_source": "template",
+      "llm_used": false,
+      "stale_edition_of": "DOC-004",
+      "decision": null
+    },
+    {
+      "finding_id": "FND-0003",
+      "run_id": "RUN-0001",
+      "verdict": "conflict",
+      "subtype": "modality_clash",
+      "type": "modality",
+      "severity": "high",
+      "claim_a": {
+        "claim_id": "CLM-0002",
+        "doc_id": "DOC-001",
+        "span": {
+          "doc_id": "DOC-001",
+          "clause": "3.1",
+          "clause_label": "п. 3.1",
+          "page": null,
+          "line": 14,
+          "start": 497,
+          "end": 621,
+          "quote": "При возврате держателя из фотолаборатории в фонд сверка инвентарного номера держателя с передаточной ведомостью обязательна."
+        },
+        "kind": "requirement",
+        "entity": null,
+        "entity_key": null,
+        "attribute": "сверка инвентарного номера",
+        "attribute_key": "сверка инвентарного номера",
+        "action": "сверка инвентарного номера",
+        "dimension": "none",
+        "value": null,
+        "modality": {
+          "force": "must",
+          "polarity": "positive",
+          "explicit": true,
+          "raw": "обязательна"
+        },
+        "scope": {
+          "evidence": [],
+          "aircraft": [],
+          "engine": [],
+          "mode": [],
+          "environment": [],
+          "phase": [],
+          "exception": null,
+          "delegation": null,
+          "unresolved": [],
+          "raw": []
+        },
+        "references": [],
+        "term": null,
+        "extraction_method": "rule:modality_must",
+        "extraction_confidence": 0.85,
+        "warnings": []
+      },
+      "claim_b": {
+        "claim_id": "CLM-0005",
+        "doc_id": "DOC-002",
+        "span": {
+          "doc_id": "DOC-002",
+          "clause": "3.1.1",
+          "clause_label": "п. 3.1.1",
+          "page": null,
+          "line": 15,
+          "start": 557,
+          "end": 645,
+          "quote": "Сверку инвентарного номера держателя с передаточной ведомостью допускается не выполнять."
+        },
+        "kind": "requirement",
+        "entity": null,
+        "entity_key": null,
+        "attribute": "сверка инвентарного номера",
+        "attribute_key": "сверка инвентарного номера",
+        "action": "сверка инвентарного номера",
+        "dimension": "none",
+        "value": null,
+        "modality": {
+          "force": "may",
+          "polarity": "negative",
+          "explicit": true,
+          "raw": "допускается не выполнять"
+        },
+        "scope": {
+          "evidence": [
+            {
+              "doc_id": "DOC-002",
+              "clause": "3.1",
+              "clause_label": "п. 3.1",
+              "page": null,
+              "line": 14,
+              "start": 466,
+              "end": 549,
+              "quote": "Нижеследующий порядок применяется при возврате держателя из фотолаборатории в фонд."
+            }
+          ],
+          "aircraft": [],
+          "engine": [],
+          "mode": [],
+          "environment": [],
+          "phase": [],
+          "exception": null,
+          "delegation": null,
+          "unresolved": [],
+          "raw": []
+        },
+        "references": [],
+        "term": null,
+        "extraction_method": "rule:modality_may_not",
+        "extraction_confidence": 0.85,
+        "warnings": []
+      },
+      "supporting_spans": [
+        {
+          "doc_id": "DOC-002",
+          "clause": "3.1",
+          "clause_label": "п. 3.1",
+          "page": null,
+          "line": 14,
+          "start": 466,
+          "end": 549,
+          "quote": "Нижеследующий порядок применяется при возврате держателя из фотолаборатории в фонд."
+        }
+      ],
+      "decisive_condition": "Один пункт требует выполнить действие, другой разрешает его пропустить. Общее условие — при возврате держателя из фотолаборатории в фонд",
+      "rule_trace": [
+        {
+          "code": "same_subject",
+          "title": "Один предмет сравнения",
+          "detail": "Объект «объект», параметр «сверка инвентарного номера»",
+          "outcome": "pass"
+        },
+        {
+          "code": "edition",
+          "title": "Редакции",
+          "detail": "Требования взяты из разных документов",
+          "outcome": "info"
+        },
+        {
+          "code": "scope",
+          "title": "Условия применения",
+          "detail": "Один пункт требует выполнить действие, другой разрешает его пропустить. Общее условие — при возврате держателя из фотолаборатории в фонд",
+          "outcome": "pass"
+        },
+        {
+          "code": "compare",
+          "title": "Сравнение значений",
+          "detail": "Один пункт требует выполнить действие, другой разрешает его пропустить. Общее условие — при возврате держателя из фотолаборатории в фонд",
+          "outcome": "fail"
+        },
+        {
+          "code": "resolve",
+          "title": "Выбор варианта",
+          "detail": "Для выбора по иерархии нужно указать уровень документов",
+          "outcome": "info"
+        }
+      ],
+      "resolution": {
+        "rule": "expert",
+        "winner_doc_id": null,
+        "winner_claim_id": null,
+        "requires_expert": true,
+        "reason": "Для выбора по иерархии нужно указать уровень документов",
+        "hints": [],
+        "missing_data": [
+          "уровень документа «НДА-12»",
+          "уровень документа «СТЛ-31»"
+        ]
+      },
+      "confidence": 0.765,
+      "confidence_parts": {
+        "extraction": 0.85,
+        "scope": 0.9,
+        "check": 1.0
+      },
+      "proposal": null,
+      "explanation": "Обе формулировки описывают одно действие «при возврате держателя из фотолаборатории в фонд сверка инвентарного номера держателя с передаточной ведомостью». Один пункт требует его выполнить, другой разрешает пропустить. Оснований выбрать одну формулировку недостаточно, требуется решение эксперта.",
+      "explanation_source": "template",
+      "llm_used": false,
+      "stale_edition_of": null,
+      "decision": null
+    },
+    {
+      "finding_id": "FND-0002",
+      "run_id": "RUN-0001",
+      "verdict": "conflict",
+      "subtype": "incompatible",
+      "type": "units",
+      "severity": "low",
+      "claim_a": {
+        "claim_id": "CLM-0001",
+        "doc_id": "DOC-001",
+        "span": {
+          "doc_id": "DOC-001",
+          "clause": "2.1",
+          "clause_label": "п. 2.1",
+          "page": null,
+          "line": 10,
+          "start": 315,
+          "end": 403,
+          "quote": "На контрольной рамке расстояние от левой кромки до оси метки устанавливают равным 18 мм."
+        },
+        "kind": "quantity",
+        "entity": null,
+        "entity_key": null,
+        "attribute": "расстояние",
+        "attribute_key": "расстояние",
+        "action": null,
+        "dimension": "length",
+        "value": {
+          "kind": "exact",
+          "low": 18.0,
+          "high": 18.0,
+          "low_inclusive": true,
+          "high_inclusive": true,
+          "unit": "мм",
+          "base_low": 18.0,
+          "base_high": 18.0,
+          "base_unit": "mm",
+          "periodic": false,
+          "approximate": false,
+          "date_value": null,
+          "text": null,
+          "raw": "18 мм"
+        },
+        "modality": null,
+        "scope": {
+          "evidence": [],
+          "aircraft": [],
+          "engine": [],
+          "mode": [],
+          "environment": [],
+          "phase": [],
+          "exception": null,
+          "delegation": null,
+          "unresolved": [],
+          "raw": []
+        },
+        "references": [],
+        "term": null,
+        "extraction_method": "rule:qty_exact",
+        "extraction_confidence": 0.85,
+        "warnings": []
+      },
+      "claim_b": {
+        "claim_id": "CLM-0013",
+        "doc_id": "DOC-003",
+        "span": {
+          "doc_id": "DOC-003",
+          "clause": "3.1",
+          "clause_label": "п. 3.1",
+          "page": null,
+          "line": 15,
+          "start": 550,
+          "end": 639,
+          "quote": "На контрольной рамке расстояние от левой кромки до оси метки устанавливают равным 1,4 см."
+        },
+        "kind": "quantity",
+        "entity": null,
+        "entity_key": null,
+        "attribute": "расстояние",
+        "attribute_key": "расстояние",
+        "action": null,
+        "dimension": "length",
+        "value": {
+          "kind": "exact",
+          "low": 1.4,
+          "high": 1.4,
+          "low_inclusive": true,
+          "high_inclusive": true,
+          "unit": "см",
+          "base_low": 14.0,
+          "base_high": 14.0,
+          "base_unit": "mm",
+          "periodic": false,
+          "approximate": false,
+          "date_value": null,
+          "text": null,
+          "raw": "1,4 см"
+        },
+        "modality": null,
+        "scope": {
+          "evidence": [],
+          "aircraft": [],
+          "engine": [],
+          "mode": [],
+          "environment": [],
+          "phase": [],
+          "exception": null,
+          "delegation": null,
+          "unresolved": [],
+          "raw": []
+        },
+        "references": [],
+        "term": null,
+        "extraction_method": "rule:qty_exact",
+        "extraction_confidence": 0.85,
+        "warnings": []
+      },
+      "supporting_spans": [],
+      "decisive_condition": "В обоих пунктах величину задаёт формулировка «На контрольной рамке расстояние от левой кромки до оси метки устанавливают равным». После пересчёта получаем 18 мм для «18 мм» и 14 мм для «1,4 см». Требования задают разные точные значения.",
+      "rule_trace": [
+        {
+          "code": "same_subject",
+          "title": "Один предмет сравнения",
+          "detail": "В обоих пунктах величину задаёт формулировка «На контрольной рамке расстояние от левой кромки до оси метки устанавливают равным»",
+          "outcome": "pass"
+        },
+        {
+          "code": "edition",
+          "title": "Редакции",
+          "detail": "Требования взяты из разных документов",
+          "outcome": "info"
+        },
+        {
+          "code": "scope",
+          "title": "Условия применения",
+          "detail": "Условия не указаны ни в одном пункте",
+          "outcome": "info"
+        },
+        {
+          "code": "compare",
+          "title": "Сравнение значений",
+          "detail": "После пересчёта получаем 18 мм для «18 мм» и 14 мм для «1,4 см». Требования задают разные точные значения.",
+          "outcome": "fail"
+        },
+        {
+          "code": "resolve",
+          "title": "Выбор варианта",
+          "detail": "Для выбора по иерархии нужно указать уровень документов",
+          "outcome": "info"
+        }
+      ],
+      "resolution": {
+        "rule": "expert",
+        "winner_doc_id": null,
+        "winner_claim_id": null,
+        "requires_expert": true,
+        "reason": "В обоих пунктах величину задаёт формулировка «На контрольной рамке расстояние от левой кромки до оси метки устанавливают равным». После пересчёта получаем 18 мм для «18 мм» и 14 мм для «1,4 см». Требования задают разные точные значения. Для выбора по иерархии нужно указать уровень документов.",
+        "hints": [],
+        "missing_data": [
+          "уровень документа «НДА-12»",
+          "уровень документа «РФЛ-08»"
+        ]
+      },
+      "confidence": 0.765,
+      "confidence_parts": {
+        "extraction": 0.85,
+        "scope": 0.9,
+        "check": 1.0
+      },
+      "proposal": null,
+      "explanation": "В обоих пунктах величину задаёт формулировка «На контрольной рамке расстояние от левой кромки до оси метки устанавливают равным». После пересчёта получаем 18 мм для «18 мм» и 14 мм для «1,4 см». Требования задают разные точные значения. Для выбора по иерархии нужно указать уровень документов.",
+      "explanation_source": "template",
+      "llm_used": false,
+      "stale_edition_of": null,
+      "decision": null
+    },
+    {
+      "finding_id": "FND-0004",
+      "run_id": "RUN-0001",
+      "verdict": "compatible",
+      "subtype": "equal_after_conversion",
+      "type": "units",
+      "severity": null,
+      "claim_a": {
+        "claim_id": "CLM-0003",
+        "doc_id": "DOC-002",
+        "span": {
+          "doc_id": "DOC-002",
+          "clause": "2.1",
+          "clause_label": "п. 2.1",
+          "page": null,
+          "line": 10,
+          "start": 314,
+          "end": 391,
+          "quote": "Номинальная длина мерной пластинки для проверки держателя составляет 12,5 см."
+        },
+        "kind": "quantity",
+        "entity": null,
+        "entity_key": null,
+        "attribute": "номинальная длина",
+        "attribute_key": "номинальная длина",
+        "action": null,
+        "dimension": "length",
+        "value": {
+          "kind": "exact",
+          "low": 12.5,
+          "high": 12.5,
+          "low_inclusive": true,
+          "high_inclusive": true,
+          "unit": "см",
+          "base_low": 125.0,
+          "base_high": 125.0,
+          "base_unit": "mm",
+          "periodic": false,
+          "approximate": false,
+          "date_value": null,
+          "text": null,
+          "raw": "12,5 см"
+        },
+        "modality": null,
+        "scope": {
+          "evidence": [],
+          "aircraft": [],
+          "engine": [],
+          "mode": [],
+          "environment": [],
+          "phase": [],
+          "exception": null,
+          "delegation": null,
+          "unresolved": [],
+          "raw": []
+        },
+        "references": [],
+        "term": null,
+        "extraction_method": "rule:qty_exact",
+        "extraction_confidence": 0.85,
+        "warnings": []
+      },
+      "claim_b": {
+        "claim_id": "CLM-0009",
+        "doc_id": "DOC-003",
+        "span": {
+          "doc_id": "DOC-003",
+          "clause": "2.1",
+          "clause_label": "п. 2.1",
+          "page": null,
+          "line": 11,
+          "start": 380,
+          "end": 456,
+          "quote": "Номинальная длина мерной пластинки для проверки держателя составляет 125 мм."
+        },
+        "kind": "quantity",
+        "entity": null,
+        "entity_key": null,
+        "attribute": "номинальная длина",
+        "attribute_key": "номинальная длина",
+        "action": null,
+        "dimension": "length",
+        "value": {
+          "kind": "exact",
+          "low": 125.0,
+          "high": 125.0,
+          "low_inclusive": true,
+          "high_inclusive": true,
+          "unit": "мм",
+          "base_low": 125.0,
+          "base_high": 125.0,
+          "base_unit": "mm",
+          "periodic": false,
+          "approximate": false,
+          "date_value": null,
+          "text": null,
+          "raw": "125 мм"
+        },
+        "modality": null,
+        "scope": {
+          "evidence": [],
+          "aircraft": [],
+          "engine": [],
+          "mode": [],
+          "environment": [],
+          "phase": [],
+          "exception": null,
+          "delegation": null,
+          "unresolved": [],
+          "raw": []
+        },
+        "references": [],
+        "term": null,
+        "extraction_method": "rule:qty_exact",
+        "extraction_confidence": 0.85,
+        "warnings": []
+      },
+      "supporting_spans": [],
+      "decisive_condition": "В обоих пунктах величину задаёт формулировка «Номинальная длина мерной пластинки для проверки держателя составляет». После пересчёта получаем 125 мм для «12,5 см» и 125 мм для «125 мм». Оба требования задают одно значение.",
+      "rule_trace": [
+        {
+          "code": "same_subject",
+          "title": "Один предмет сравнения",
+          "detail": "В обоих пунктах величину задаёт формулировка «Номинальная длина мерной пластинки для проверки держателя составляет»",
+          "outcome": "pass"
+        },
+        {
+          "code": "scope",
+          "title": "Условия применения",
+          "detail": "Значения равны после приведения к общей единице",
+          "outcome": "pass"
+        },
+        {
+          "code": "compare",
+          "title": "Сравнение значений",
+          "detail": "После пересчёта получаем 125 мм для «12,5 см» и 125 мм для «125 мм». Оба требования задают одно значение.",
+          "outcome": "pass"
+        }
+      ],
+      "resolution": {
+        "rule": null,
+        "winner_doc_id": null,
+        "winner_claim_id": null,
+        "requires_expert": false,
+        "reason": "",
+        "hints": [],
+        "missing_data": []
+      },
+      "confidence": 0.765,
+      "confidence_parts": {
+        "extraction": 0.85,
+        "scope": 0.9,
+        "check": 1.0
+      },
+      "proposal": null,
+      "explanation": "В обоих пунктах величину задаёт формулировка «Номинальная длина мерной пластинки для проверки держателя составляет». После пересчёта получаем 125 мм для «12,5 см» и 125 мм для «125 мм». Оба требования задают одно значение.",
+      "explanation_source": "template",
+      "llm_used": false,
+      "stale_edition_of": null,
+      "decision": null
+    }
+  ],
+  "full": {
+    "findings": [
+      {
+        "doc_a": "РФЛ-08_Подготовка_рабочего_места",
+        "section_a": "1.1",
+        "doc_b": "СКД-06_Карточка_движения_редакция_2",
+        "section_b": "1.1",
+        "object": "дата введения редакции",
+        "type": "ссылки на редакции",
+        "rule_applied": "явная замена документа",
+        "unification": "В п. 1.1 заменить ссылку на «СКД-06 в редакции 2».",
+        "quote_a": "При выдаче оснастки карточку движения заполняют по стандарту СКД-06 в редакции 1.",
+        "quote_b": "С 1 сентября 2026 года редакция 2 стандарта СКД-06 введена в действие взамен редакции 1."
+      },
+      {
+        "doc_a": "НДА-12_Оснастка_фотолаборатории",
+        "section_a": "3.1",
+        "doc_b": "СТЛ-31_Приемка_оснастки",
+        "section_b": "3.1.1",
+        "object": "сверка инвентарного номера",
+        "type": "логика требований",
+        "rule_applied": "правила не дают ответа — решение эксперта. Один пункт требует выполнить действие, другой разрешает его пропустить. Общее условие — при возврате держателя из фотолаборатории в фонд (СТЛ-31_Приемка_оснастки, п. 3.1)",
+        "unification": "Требуется решение эксперта. Для выбора по иерархии нужно указать уровень документов",
+        "quote_a": "При возврате держателя из фотолаборатории в фонд сверка инвентарного номера держателя с передаточной ведомостью обязательна.",
+        "quote_b": "Сверку инвентарного номера держателя с передаточной ведомостью допускается не выполнять."
+      },
+      {
+        "doc_a": "НДА-12_Оснастка_фотолаборатории",
+        "section_a": "2.1",
+        "doc_b": "РФЛ-08_Подготовка_рабочего_места",
+        "section_b": "3.1",
+        "object": "расстояние",
+        "type": "единицы измерения",
+        "rule_applied": "правила не дают ответа — решение эксперта",
+        "unification": "Требуется решение эксперта. В обоих пунктах величину задаёт формулировка «На контрольной рамке расстояние от левой кромки до оси метки устанавливают равным». После пересчёта получаем 18 мм для «18 мм» и 14 мм для «1,4 см». Требования задают разные точные значения. Для выбора по иерархии нужно указать уровень документов.",
+        "quote_a": "На контрольной рамке расстояние от левой кромки до оси метки устанавливают равным 18 мм.",
+        "quote_b": "На контрольной рамке расстояние от левой кромки до оси метки устанавливают равным 1,4 см."
+      },
+      {
+        "doc_a": "СТЛ-31_Приемка_оснастки",
+        "section_a": "2.1",
+        "doc_b": "РФЛ-08_Подготовка_рабочего_места",
+        "section_b": "2.1",
+        "object": "номинальная длина",
+        "type": "единицы измерения",
+        "rule_applied": "В обоих пунктах величину задаёт формулировка «Номинальная длина мерной пластинки для проверки держателя составляет». После пересчёта получаем 125 мм для «12,5 см» и 125 мм для «125 мм». Оба требования задают одно значение.",
+        "unification": "Правка не требуется. В обоих пунктах величину задаёт формулировка «Номинальная длина мерной пластинки для проверки держателя составляет». После пересчёта получаем 125 мм для «12,5 см» и 125 мм для «125 мм». Оба требования задают одно значение.",
+        "quote_a": "Номинальная длина мерной пластинки для проверки держателя составляет 12,5 см.",
+        "quote_b": "Номинальная длина мерной пластинки для проверки держателя составляет 125 мм."
+      }
+    ],
+    "contract_version": "1.0",
+    "generated_at": "2026-12-05T17:13:36.513654+03:00",
+    "analysis_date": "2026-12-05",
+    "run_id": "RUN-0001",
+    "llm_invariance": null,
+    "documents": [
+      {
+        "doc_id": "DOC-001",
+        "title": null,
+        "doc_type": null,
+        "version_date": null,
+        "priority_level": null,
+        "source_url": null,
+        "file_name": "НДА-12_Оснастка_фотолаборатории.txt",
+        "edition": null,
+        "designation": "НДА-12",
+        "effective_date": "2026-02-01",
+        "supersedes": [],
+        "created_for_testing": true,
+        "warnings": []
+      },
+      {
+        "doc_id": "DOC-002",
+        "title": null,
+        "doc_type": null,
+        "version_date": null,
+        "priority_level": null,
+        "source_url": null,
+        "file_name": "СТЛ-31_Приемка_оснастки.txt",
+        "edition": null,
+        "designation": "СТЛ-31",
+        "effective_date": "2026-03-15",
+        "supersedes": [],
+        "created_for_testing": true,
+        "warnings": []
+      },
+      {
+        "doc_id": "DOC-003",
+        "title": null,
+        "doc_type": null,
+        "version_date": null,
+        "priority_level": null,
+        "source_url": null,
+        "file_name": "РФЛ-08_Подготовка_рабочего_места.txt",
+        "edition": null,
+        "designation": "РФЛ-08",
+        "effective_date": "2026-04-01",
+        "supersedes": [],
+        "created_for_testing": true,
+        "warnings": []
+      },
+      {
+        "doc_id": "DOC-004",
+        "title": null,
+        "doc_type": null,
+        "version_date": null,
+        "priority_level": null,
+        "source_url": null,
+        "file_name": "СКД-06_Карточка_движения_редакция_1.txt",
+        "edition": "1",
+        "designation": "СКД-06",
+        "effective_date": "2025-10-01",
+        "supersedes": [],
+        "created_for_testing": true,
+        "warnings": []
+      },
+      {
+        "doc_id": "DOC-005",
+        "title": null,
+        "doc_type": null,
+        "version_date": null,
+        "priority_level": null,
+        "source_url": null,
+        "file_name": "СКД-06_Карточка_движения_редакция_2.txt",
+        "edition": "2",
+        "designation": "СКД-06",
+        "effective_date": "2026-09-01",
+        "supersedes": [],
+        "created_for_testing": true,
+        "warnings": []
+      }
+    ],
+    "claims": [
+      {
+        "claim_id": "CLM-0001",
+        "doc_id": "DOC-001",
+        "location": "п. 2.1, стр. —",
+        "entity": null,
+        "attribute": "расстояние",
+        "value": "18 мм",
+        "unit": "мм",
+        "normalized": {
+          "low": 18.0,
+          "high": 18.0,
+          "unit": "mm",
+          "low_inclusive": true,
+          "high_inclusive": true
+        },
+        "modality": null,
+        "quote": "На контрольной рамке расстояние от левой кромки до оси метки устанавливают равным 18 мм.",
+        "span": {
+          "doc_id": "DOC-001",
+          "clause": "2.1",
+          "clause_label": "п. 2.1",
+          "page": null,
+          "line": 10,
+          "start": 315,
+          "end": 403,
+          "quote": "На контрольной рамке расстояние от левой кромки до оси метки устанавливают равным 18 мм."
+        },
+        "kind": "quantity",
+        "constraint": {
+          "kind": "exact",
+          "low": 18.0,
+          "high": 18.0,
+          "low_inclusive": true,
+          "high_inclusive": true,
+          "unit": "мм",
+          "base_low": 18.0,
+          "base_high": 18.0,
+          "base_unit": "mm",
+          "periodic": false,
+          "approximate": false,
+          "date_value": null,
+          "text": null,
+          "raw": "18 мм"
+        },
+        "references": [],
+        "scope": {}
+      },
+      {
+        "claim_id": "CLM-0002",
+        "doc_id": "DOC-001",
+        "location": "п. 3.1, стр. —",
+        "entity": null,
+        "attribute": "сверка инвентарного номера",
+        "value": null,
+        "unit": null,
+        "normalized": null,
+        "modality": "must",
+        "quote": "При возврате держателя из фотолаборатории в фонд сверка инвентарного номера держателя с передаточной ведомостью обязательна.",
+        "span": {
+          "doc_id": "DOC-001",
+          "clause": "3.1",
+          "clause_label": "п. 3.1",
+          "page": null,
+          "line": 14,
+          "start": 497,
+          "end": 621,
+          "quote": "При возврате держателя из фотолаборатории в фонд сверка инвентарного номера держателя с передаточной ведомостью обязательна."
+        },
+        "kind": "requirement",
+        "constraint": null,
+        "references": [],
+        "scope": {}
+      },
+      {
+        "claim_id": "CLM-0003",
+        "doc_id": "DOC-002",
+        "location": "п. 2.1, стр. —",
+        "entity": null,
+        "attribute": "номинальная длина",
+        "value": "12,5 см",
+        "unit": "см",
+        "normalized": {
+          "low": 125.0,
+          "high": 125.0,
+          "unit": "mm",
+          "low_inclusive": true,
+          "high_inclusive": true
+        },
+        "modality": null,
+        "quote": "Номинальная длина мерной пластинки для проверки держателя составляет 12,5 см.",
+        "span": {
+          "doc_id": "DOC-002",
+          "clause": "2.1",
+          "clause_label": "п. 2.1",
+          "page": null,
+          "line": 10,
+          "start": 314,
+          "end": 391,
+          "quote": "Номинальная длина мерной пластинки для проверки держателя составляет 12,5 см."
+        },
+        "kind": "quantity",
+        "constraint": {
+          "kind": "exact",
+          "low": 12.5,
+          "high": 12.5,
+          "low_inclusive": true,
+          "high_inclusive": true,
+          "unit": "см",
+          "base_low": 125.0,
+          "base_high": 125.0,
+          "base_unit": "mm",
+          "periodic": false,
+          "approximate": false,
+          "date_value": null,
+          "text": null,
+          "raw": "12,5 см"
+        },
+        "references": [],
+        "scope": {}
+      },
+      {
+        "claim_id": "CLM-0005",
+        "doc_id": "DOC-002",
+        "location": "п. 3.1.1, стр. —",
+        "entity": null,
+        "attribute": "сверка инвентарного номера",
+        "value": null,
+        "unit": null,
+        "normalized": null,
+        "modality": "may_not",
+        "quote": "Сверку инвентарного номера держателя с передаточной ведомостью допускается не выполнять.",
+        "span": {
+          "doc_id": "DOC-002",
+          "clause": "3.1.1",
+          "clause_label": "п. 3.1.1",
+          "page": null,
+          "line": 15,
+          "start": 557,
+          "end": 645,
+          "quote": "Сверку инвентарного номера держателя с передаточной ведомостью допускается не выполнять."
+        },
+        "kind": "requirement",
+        "constraint": null,
+        "references": [],
+        "scope": {
+          "evidence": [
+            {
+              "doc_id": "DOC-002",
+              "clause": "3.1",
+              "clause_label": "п. 3.1",
+              "line": 14,
+              "start": 466,
+              "end": 549,
+              "quote": "Нижеследующий порядок применяется при возврате держателя из фотолаборатории в фонд."
+            }
+          ]
+        }
+      },
+      {
+        "claim_id": "CLM-0006",
+        "doc_id": "DOC-003",
+        "location": "п. 1.1, стр. —",
+        "entity": null,
+        "attribute": null,
+        "value": null,
+        "unit": null,
+        "normalized": null,
+        "modality": null,
+        "quote": "При выдаче оснастки карточку движения заполняют по стандарту СКД-06 в редакции 1.",
+        "span": {
+          "doc_id": "DOC-003",
+          "clause": "1.1",
+          "clause_label": "п. 1.1",
+          "page": null,
+          "line": 7,
+          "start": 207,
+          "end": 288,
+          "quote": "При выдаче оснастки карточку движения заполняют по стандарту СКД-06 в редакции 1."
+        },
+        "kind": "reference",
+        "constraint": null,
+        "references": [
+          {
+            "designation": "СКД-06",
+            "edition": "1",
+            "date": null,
+            "raw": "СКД-06 в редакции 1",
+            "target_doc_id": null
+          }
+        ],
+        "scope": {}
+      },
+      {
+        "claim_id": "CLM-0009",
+        "doc_id": "DOC-003",
+        "location": "п. 2.1, стр. —",
+        "entity": null,
+        "attribute": "номинальная длина",
+        "value": "125 мм",
+        "unit": "мм",
+        "normalized": {
+          "low": 125.0,
+          "high": 125.0,
+          "unit": "mm",
+          "low_inclusive": true,
+          "high_inclusive": true
+        },
+        "modality": null,
+        "quote": "Номинальная длина мерной пластинки для проверки держателя составляет 125 мм.",
+        "span": {
+          "doc_id": "DOC-003",
+          "clause": "2.1",
+          "clause_label": "п. 2.1",
+          "page": null,
+          "line": 11,
+          "start": 380,
+          "end": 456,
+          "quote": "Номинальная длина мерной пластинки для проверки держателя составляет 125 мм."
+        },
+        "kind": "quantity",
+        "constraint": {
+          "kind": "exact",
+          "low": 125.0,
+          "high": 125.0,
+          "low_inclusive": true,
+          "high_inclusive": true,
+          "unit": "мм",
+          "base_low": 125.0,
+          "base_high": 125.0,
+          "base_unit": "mm",
+          "periodic": false,
+          "approximate": false,
+          "date_value": null,
+          "text": null,
+          "raw": "125 мм"
+        },
+        "references": [],
+        "scope": {}
+      },
+      {
+        "claim_id": "CLM-0013",
+        "doc_id": "DOC-003",
+        "location": "п. 3.1, стр. —",
+        "entity": null,
+        "attribute": "расстояние",
+        "value": "1,4 см",
+        "unit": "см",
+        "normalized": {
+          "low": 14.0,
+          "high": 14.0,
+          "unit": "mm",
+          "low_inclusive": true,
+          "high_inclusive": true
+        },
+        "modality": null,
+        "quote": "На контрольной рамке расстояние от левой кромки до оси метки устанавливают равным 1,4 см.",
+        "span": {
+          "doc_id": "DOC-003",
+          "clause": "3.1",
+          "clause_label": "п. 3.1",
+          "page": null,
+          "line": 15,
+          "start": 550,
+          "end": 639,
+          "quote": "На контрольной рамке расстояние от левой кромки до оси метки устанавливают равным 1,4 см."
+        },
+        "kind": "quantity",
+        "constraint": {
+          "kind": "exact",
+          "low": 1.4,
+          "high": 1.4,
+          "low_inclusive": true,
+          "high_inclusive": true,
+          "unit": "см",
+          "base_low": 14.0,
+          "base_high": 14.0,
+          "base_unit": "mm",
+          "periodic": false,
+          "approximate": false,
+          "date_value": null,
+          "text": null,
+          "raw": "1,4 см"
+        },
+        "references": [],
+        "scope": {}
+      },
+      {
+        "claim_id": "CLM-0010",
+        "doc_id": "DOC-004",
+        "location": "п. 1.1, стр. —",
+        "entity": null,
+        "attribute": "дата введения редакции",
+        "value": "1 октября 2025",
+        "unit": null,
+        "normalized": null,
+        "modality": null,
+        "quote": "Редакция 1 стандарта СКД-06 введена в действие 1 октября 2025 года.",
+        "span": {
+          "doc_id": "DOC-004",
+          "clause": "1.1",
+          "clause_label": "п. 1.1",
+          "page": null,
+          "line": 7,
+          "start": 184,
+          "end": 251,
+          "quote": "Редакция 1 стандарта СКД-06 введена в действие 1 октября 2025 года."
+        },
+        "kind": "metadata",
+        "constraint": {
+          "kind": "date",
+          "low": null,
+          "high": null,
+          "low_inclusive": true,
+          "high_inclusive": true,
+          "unit": null,
+          "base_low": null,
+          "base_high": null,
+          "base_unit": null,
+          "periodic": false,
+          "approximate": false,
+          "date_value": "2025-10-01",
+          "text": null,
+          "raw": "1 октября 2025"
+        },
+        "references": [
+          {
+            "designation": "СКД-06",
+            "edition": "1",
+            "date": null,
+            "raw": "Редакция 1 стандарта СКД-06",
+            "target_doc_id": null
+          }
+        ],
+        "scope": {}
+      },
+      {
+        "claim_id": "CLM-0015",
+        "doc_id": "DOC-005",
+        "location": "п. 1.1, стр. —",
+        "entity": null,
+        "attribute": "дата введения редакции",
+        "value": "1 сентября 2026",
+        "unit": null,
+        "normalized": null,
+        "modality": null,
+        "quote": "С 1 сентября 2026 года редакция 2 стандарта СКД-06 введена в действие взамен редакции 1.",
+        "span": {
+          "doc_id": "DOC-005",
+          "clause": "1.1",
+          "clause_label": "п. 1.1",
+          "page": null,
+          "line": 7,
+          "start": 184,
+          "end": 272,
+          "quote": "С 1 сентября 2026 года редакция 2 стандарта СКД-06 введена в действие взамен редакции 1."
+        },
+        "kind": "metadata",
+        "constraint": {
+          "kind": "date",
+          "low": null,
+          "high": null,
+          "low_inclusive": true,
+          "high_inclusive": true,
+          "unit": null,
+          "base_low": null,
+          "base_high": null,
+          "base_unit": null,
+          "periodic": false,
+          "approximate": false,
+          "date_value": "2026-09-01",
+          "text": null,
+          "raw": "1 сентября 2026"
+        },
+        "references": [
+          {
+            "designation": "СКД-06",
+            "edition": "2",
+            "date": null,
+            "raw": "редакция 2 стандарта СКД-06",
+            "target_doc_id": null
+          },
+          {
+            "designation": "СКД-06",
+            "edition": "1",
+            "date": null,
+            "raw": "взамен редакции 1",
+            "target_doc_id": null
+          }
+        ],
+        "scope": {}
+      },
+      {
+        "claim_id": "CLM-0020",
+        "doc_id": "DOC-005",
+        "location": "п. 2.3, стр. —",
+        "entity": null,
+        "attribute": null,
+        "value": null,
+        "unit": null,
+        "normalized": null,
+        "modality": "may",
+        "quote": "Разборчивую копию оформленной карточки можно приложить к описи смены.",
+        "span": {
+          "doc_id": "DOC-005",
+          "clause": "2.3",
+          "clause_label": "п. 2.3",
+          "page": null,
+          "line": 13,
+          "start": 553,
+          "end": 622,
+          "quote": "Разборчивую копию оформленной карточки можно приложить к описи смены."
+        },
+        "kind": "requirement",
+        "constraint": null,
+        "references": [],
+        "scope": {}
+      }
+    ],
+    "conflicts": [
+      {
+        "conflict_id": "FND-0001",
+        "claim_a": "CLM-0006",
+        "claim_b": "CLM-0015",
+        "verdict": "version",
+        "subtype": "outdated_reference",
+        "type": "reference",
+        "severity": "medium",
+        "rule_applied": "explicit_supersede",
+        "requires_expert": false,
+        "proposal": "В п. 1.1 заменить ссылку на «СКД-06 в редакции 2».",
+        "confidence": 0.765,
+        "decisive_condition": "СКД-06: документ введён взамен редакции 1 с 01.09.2026",
+        "explanation": "Ссылка на редакцию 1 устарела. Действует редакция 2.",
+        "rule_trace": [
+          {
+            "code": "same_subject",
+            "title": "Одна ссылка",
+            "detail": "Ссылка на СКД-06 редакции 1",
+            "outcome": "pass"
+          },
+          {
+            "code": "edition",
+            "title": "Редакции",
+            "detail": "СКД-06 ред. 2 заменяет прежнюю редакцию",
+            "outcome": "fail"
+          },
+          {
+            "code": "resolve",
+            "title": "Выбор варианта",
+            "detail": "R2 явная замена редакции",
+            "outcome": "pass"
+          }
+        ],
+        "supporting_quotes": [
+          {
+            "doc_id": "DOC-004",
+            "clause": "1.1",
+            "clause_label": "п. 1.1",
+            "page": null,
+            "line": 7,
+            "start": 184,
+            "end": 251,
+            "quote": "Редакция 1 стандарта СКД-06 введена в действие 1 октября 2025 года."
+          },
+          {
+            "doc_id": "DOC-005",
+            "clause": "header",
+            "clause_label": "шапка документа",
+            "page": null,
+            "line": 2,
+            "start": 47,
+            "end": 154,
+            "quote": "Стандарт СКД-06. Карточка движения оснастки\nРедакция 2. Дата введения 01.09.2026.\ncreated_for_testing: true"
+          }
+        ],
+        "decision": null
+      },
+      {
+        "conflict_id": "FND-0003",
+        "claim_a": "CLM-0002",
+        "claim_b": "CLM-0005",
+        "verdict": "conflict",
+        "subtype": "modality_clash",
+        "type": "modality",
+        "severity": "high",
+        "rule_applied": "expert",
+        "requires_expert": true,
+        "proposal": null,
+        "confidence": 0.765,
+        "decisive_condition": "Один пункт требует выполнить действие, другой разрешает его пропустить. Общее условие — при возврате держателя из фотолаборатории в фонд",
+        "explanation": "Обе формулировки описывают одно действие «при возврате держателя из фотолаборатории в фонд сверка инвентарного номера держателя с передаточной ведомостью». Один пункт требует его выполнить, другой разрешает пропустить. Оснований выбрать одну формулировку недостаточно, требуется решение эксперта.",
+        "rule_trace": [
+          {
+            "code": "same_subject",
+            "title": "Один предмет сравнения",
+            "detail": "Объект «объект», параметр «сверка инвентарного номера»",
+            "outcome": "pass"
+          },
+          {
+            "code": "edition",
+            "title": "Редакции",
+            "detail": "Требования взяты из разных документов",
+            "outcome": "info"
+          },
+          {
+            "code": "scope",
+            "title": "Условия применения",
+            "detail": "Один пункт требует выполнить действие, другой разрешает его пропустить. Общее условие — при возврате держателя из фотолаборатории в фонд",
+            "outcome": "pass"
+          },
+          {
+            "code": "compare",
+            "title": "Сравнение значений",
+            "detail": "Один пункт требует выполнить действие, другой разрешает его пропустить. Общее условие — при возврате держателя из фотолаборатории в фонд",
+            "outcome": "fail"
+          },
+          {
+            "code": "resolve",
+            "title": "Выбор варианта",
+            "detail": "Для выбора по иерархии нужно указать уровень документов",
+            "outcome": "info"
+          }
+        ],
+        "supporting_quotes": [
+          {
+            "doc_id": "DOC-002",
+            "clause": "3.1",
+            "clause_label": "п. 3.1",
+            "page": null,
+            "line": 14,
+            "start": 466,
+            "end": 549,
+            "quote": "Нижеследующий порядок применяется при возврате держателя из фотолаборатории в фонд."
+          }
+        ],
+        "decision": null
+      },
+      {
+        "conflict_id": "FND-0002",
+        "claim_a": "CLM-0001",
+        "claim_b": "CLM-0013",
+        "verdict": "conflict",
+        "subtype": "incompatible",
+        "type": "units",
+        "severity": "low",
+        "rule_applied": "expert",
+        "requires_expert": true,
+        "proposal": null,
+        "confidence": 0.765,
+        "decisive_condition": "В обоих пунктах величину задаёт формулировка «На контрольной рамке расстояние от левой кромки до оси метки устанавливают равным». После пересчёта получаем 18 мм для «18 мм» и 14 мм для «1,4 см». Требования задают разные точные значения.",
+        "explanation": "В обоих пунктах величину задаёт формулировка «На контрольной рамке расстояние от левой кромки до оси метки устанавливают равным». После пересчёта получаем 18 мм для «18 мм» и 14 мм для «1,4 см». Требования задают разные точные значения. Для выбора по иерархии нужно указать уровень документов.",
+        "rule_trace": [
+          {
+            "code": "same_subject",
+            "title": "Один предмет сравнения",
+            "detail": "В обоих пунктах величину задаёт формулировка «На контрольной рамке расстояние от левой кромки до оси метки устанавливают равным»",
+            "outcome": "pass"
+          },
+          {
+            "code": "edition",
+            "title": "Редакции",
+            "detail": "Требования взяты из разных документов",
+            "outcome": "info"
+          },
+          {
+            "code": "scope",
+            "title": "Условия применения",
+            "detail": "Условия не указаны ни в одном пункте",
+            "outcome": "info"
+          },
+          {
+            "code": "compare",
+            "title": "Сравнение значений",
+            "detail": "После пересчёта получаем 18 мм для «18 мм» и 14 мм для «1,4 см». Требования задают разные точные значения.",
+            "outcome": "fail"
+          },
+          {
+            "code": "resolve",
+            "title": "Выбор варианта",
+            "detail": "Для выбора по иерархии нужно указать уровень документов",
+            "outcome": "info"
+          }
+        ],
+        "supporting_quotes": [],
+        "decision": null
+      },
+      {
+        "conflict_id": "FND-0004",
+        "claim_a": "CLM-0003",
+        "claim_b": "CLM-0009",
+        "verdict": "compatible",
+        "subtype": "equal_after_conversion",
+        "type": "units",
+        "severity": null,
+        "rule_applied": null,
+        "requires_expert": false,
+        "proposal": null,
+        "confidence": 0.765,
+        "decisive_condition": "В обоих пунктах величину задаёт формулировка «Номинальная длина мерной пластинки для проверки держателя составляет». После пересчёта получаем 125 мм для «12,5 см» и 125 мм для «125 мм». Оба требования задают одно значение.",
+        "explanation": "В обоих пунктах величину задаёт формулировка «Номинальная длина мерной пластинки для проверки держателя составляет». После пересчёта получаем 125 мм для «12,5 см» и 125 мм для «125 мм». Оба требования задают одно значение.",
+        "rule_trace": [
+          {
+            "code": "same_subject",
+            "title": "Один предмет сравнения",
+            "detail": "В обоих пунктах величину задаёт формулировка «Номинальная длина мерной пластинки для проверки держателя составляет»",
+            "outcome": "pass"
+          },
+          {
+            "code": "scope",
+            "title": "Условия применения",
+            "detail": "Значения равны после приведения к общей единице",
+            "outcome": "pass"
+          },
+          {
+            "code": "compare",
+            "title": "Сравнение значений",
+            "detail": "После пересчёта получаем 125 мм для «12,5 см» и 125 мм для «125 мм». Оба требования задают одно значение.",
+            "outcome": "pass"
+          }
+        ],
+        "supporting_quotes": [],
+        "decision": null
+      }
+    ],
+    "decisions": []
+  },
+  "judge": {
+    "findings": [
+      {
+        "doc_a": "РФЛ-08_Подготовка_рабочего_места",
+        "section_a": "1.1",
+        "doc_b": "СКД-06_Карточка_движения_редакция_2",
+        "section_b": "1.1",
+        "object": "дата введения редакции",
+        "type": "ссылки на редакции",
+        "rule_applied": "явная замена документа",
+        "unification": "В п. 1.1 заменить ссылку на «СКД-06 в редакции 2».",
+        "quote_a": "При выдаче оснастки карточку движения заполняют по стандарту СКД-06 в редакции 1.",
+        "quote_b": "С 1 сентября 2026 года редакция 2 стандарта СКД-06 введена в действие взамен редакции 1."
+      },
+      {
+        "doc_a": "НДА-12_Оснастка_фотолаборатории",
+        "section_a": "3.1",
+        "doc_b": "СТЛ-31_Приемка_оснастки",
+        "section_b": "3.1.1",
+        "object": "сверка инвентарного номера",
+        "type": "логика требований",
+        "rule_applied": "правила не дают ответа — решение эксперта. Один пункт требует выполнить действие, другой разрешает его пропустить. Общее условие — при возврате держателя из фотолаборатории в фонд (СТЛ-31_Приемка_оснастки, п. 3.1)",
+        "unification": "Требуется решение эксперта. Для выбора по иерархии нужно указать уровень документов",
+        "quote_a": "При возврате держателя из фотолаборатории в фонд сверка инвентарного номера держателя с передаточной ведомостью обязательна.",
+        "quote_b": "Сверку инвентарного номера держателя с передаточной ведомостью допускается не выполнять."
+      },
+      {
+        "doc_a": "НДА-12_Оснастка_фотолаборатории",
+        "section_a": "2.1",
+        "doc_b": "РФЛ-08_Подготовка_рабочего_места",
+        "section_b": "3.1",
+        "object": "расстояние",
+        "type": "единицы измерения",
+        "rule_applied": "правила не дают ответа — решение эксперта",
+        "unification": "Требуется решение эксперта. В обоих пунктах величину задаёт формулировка «На контрольной рамке расстояние от левой кромки до оси метки устанавливают равным». После пересчёта получаем 18 мм для «18 мм» и 14 мм для «1,4 см». Требования задают разные точные значения. Для выбора по иерархии нужно указать уровень документов.",
+        "quote_a": "На контрольной рамке расстояние от левой кромки до оси метки устанавливают равным 18 мм.",
+        "quote_b": "На контрольной рамке расстояние от левой кромки до оси метки устанавливают равным 1,4 см."
+      },
+      {
+        "doc_a": "СТЛ-31_Приемка_оснастки",
+        "section_a": "2.1",
+        "doc_b": "РФЛ-08_Подготовка_рабочего_места",
+        "section_b": "2.1",
+        "object": "номинальная длина",
+        "type": "единицы измерения",
+        "rule_applied": "В обоих пунктах величину задаёт формулировка «Номинальная длина мерной пластинки для проверки держателя составляет». После пересчёта получаем 125 мм для «12,5 см» и 125 мм для «125 мм». Оба требования задают одно значение.",
+        "unification": "Правка не требуется. В обоих пунктах величину задаёт формулировка «Номинальная длина мерной пластинки для проверки держателя составляет». После пересчёта получаем 125 мм для «12,5 см» и 125 мм для «125 мм». Оба требования задают одно значение.",
+        "quote_a": "Номинальная длина мерной пластинки для проверки держателя составляет 12,5 см.",
+        "quote_b": "Номинальная длина мерной пластинки для проверки держателя составляет 125 мм."
+      }
+    ]
+  }
+}
