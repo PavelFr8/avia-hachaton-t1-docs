@@ -8,6 +8,6 @@ backend/data/
 data/
 node_modules/
 frontend/dist/
-eval/results/*.json
+eval/results/**/*.json
 !eval/results/.gitkeep
 .claude/

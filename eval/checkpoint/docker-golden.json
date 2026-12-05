@@ -1,0 +1,70 @@
+{
+  "backend_sha256": "4ba68f2a99ceb8887dde8206711c683900253186e824cc1d011ccd7235ad1839",
+  "ocr_version": "tesseract 5.5.0",
+  "ocr_languages": [
+    "rus",
+    "eng"
+  ],
+  "docker_network": "none",
+  "suite": "golden-7",
+  "result": {
+    "documents": 7,
+    "claims": 110,
+    "verdicts": {
+      "version": 2,
+      "insufficient_data": 2
+    },
+    "line_errors": [],
+    "warnings": 40,
+    "verified_spans": 122,
+    "judge_rows": 4,
+    "zip_sha256": "a038c4f00646c8d44b899158214afb218ecb091b176320a804c0b8746ad84fd7"
+  },
+  "gold_checks": {
+    "V01": {
+      "passed": true,
+      "findings": [
+        "FND-0001"
+      ]
+    },
+    "V02": {
+      "passed": true,
+      "findings": [
+        "FND-0002"
+      ]
+    },
+    "E01": {
+      "passed": true,
+      "findings": [
+        "FND-0004"
+      ]
+    },
+    "E02": {
+      "passed": true,
+      "findings": [
+        "FND-0003"
+      ]
+    },
+    "D01": {
+      "passed": true
+    },
+    "D02": {
+      "passed": true
+    },
+    "N01": {
+      "passed": true,
+      "false_alerts": [],
+      "interval_confirmed_on_both_pages": true
+    },
+    "N02": {
+      "passed": true,
+      "false_alerts": []
+    },
+    "N03": {
+      "passed": true,
+      "false_alerts": []
+    }
+  },
+  "judge_sha256": "deafb506d17a22e044802569fde83db1916aeb19d84e50855967d7ed8b5f9b40",
+  "judge_identical_to_host": true
+}
