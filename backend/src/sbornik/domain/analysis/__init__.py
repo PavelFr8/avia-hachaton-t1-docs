@@ -62,6 +62,7 @@ class ExplanationOutput(BaseModel):
 
     explanation: str
     proposal_text: str | None = None
+    recommendation_text: str | None = None
 
 
 @dataclass(frozen=True)
@@ -262,6 +263,14 @@ def explain(
                     "source": "llm",
                 }
             )
+        recommendation = finding.recommendation
+        if recommendation is not None and response.recommendation_text:
+            recommendation = recommendation.model_copy(
+                update={
+                    "text": response.recommendation_text,
+                    "text_source": "llm",
+                }
+            )
         explained.append(
             finding.model_copy(
                 update={
@@ -269,6 +278,7 @@ def explain(
                     "explanation_source": "llm",
                     "llm_used": True,
                     "proposal": proposal,
+                    "recommendation": recommendation,
                 }
             )
         )
@@ -2107,6 +2117,9 @@ def _explanation_payload(
         "proposal": (
             finding.proposal.model_dump() if finding.proposal else None
         ),
+        "recommendation": (
+            finding.recommendation.text if finding.recommendation else None
+        ),
     }
 
 
@@ -2126,6 +2139,7 @@ def _verified_response(
             finding.decisive_condition,
             finding.explanation,
             finding.proposal.text if finding.proposal else "",
+            finding.recommendation.text if finding.recommendation else "",
         ]
     )
     evidence_terms = _topic_terms(evidence)
@@ -2154,9 +2168,14 @@ def _verified_response(
         return _numbers(designation.sub(" ", clause_ref.sub(" ", text)))
 
     allowed_numbers = content_numbers(evidence)
+    recommendation_text = (
+        response.recommendation_text if finding.recommendation else None
+    )
     texts = [response.explanation]
     if response.proposal_text:
         texts.append(response.proposal_text)
+    if recommendation_text:
+        texts.append(recommendation_text)
     for index, text in enumerate(texts):
         if len(re.findall(r"[а-яё]{2,}", text, re.IGNORECASE)) < 2:
             return None
@@ -2176,9 +2195,11 @@ def _verified_response(
             if not any(direct_quote in span.quote for span in spans):
                 return None
         texts[index] = text
+    checked = iter(texts[1:])
     return ExplanationOutput(
         explanation=texts[0],
-        proposal_text=texts[1] if len(texts) > 1 else None,
+        proposal_text=next(checked) if response.proposal_text else None,
+        recommendation_text=(next(checked) if recommendation_text else None),
     )
 
 

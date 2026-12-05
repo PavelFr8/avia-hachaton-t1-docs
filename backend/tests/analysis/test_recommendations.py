@@ -2,6 +2,9 @@
 
 import pytest
 
+from sbornik.domain.analysis import explain
+from sbornik.domain.models import Document, Finding
+
 HEADER = (
     "created_for_testing: true\n"
     "Обозначение: {code}\n"
@@ -139,3 +142,75 @@ def test_no_recommendation_when_rules_chose_the_variant(client):
 
     assert finding["resolution"]["rule"] == "hierarchy"
     assert finding["recommendation"] is None
+
+
+INTERVALS = (
+    "Осмотр гидроаккумулятора ГА-12 выполняется не реже одного раза "
+    "в 12 месяцев.",
+    "Осмотр гидроаккумулятора ГА-12 выполняется не реже одного раза "
+    "в 24 месяца.",
+)
+EXPLANATION = (
+    "Для осмотра гидроаккумулятора указаны разные интервалы: "
+    "12 и 24 месяца."
+)
+
+
+class _Gateway:
+    def __init__(self, recommendation_text):
+        self.recommendation_text = recommendation_text
+        self.payloads = []
+
+    def complete_json(self, task, prompt_version, payload, schema):
+        self.payloads.append(payload)
+        return schema(
+            explanation=EXPLANATION,
+            proposal_text=None,
+            recommendation_text=self.recommendation_text,
+        )
+
+
+def _explained(client, gateway):
+    raw = _finding(client, *INTERVALS, "внутренний регламент")
+    documents = [
+        Document.model_validate(doc)
+        for doc in client.get("/api/documents").json()
+    ]
+    template = Finding.model_validate(raw)
+    (finding,) = explain([template], documents, gateway)
+    return template, finding
+
+
+def test_llm_rephrases_recommendation_without_changing_the_choice(client):
+    text = (
+        "Безопаснее принять осмотр не реже одного раза в 12 месяцев: "
+        "так выполняется и требование про 24 месяца."
+    )
+    gateway = _Gateway(text)
+    template, finding = _explained(client, gateway)
+
+    (payload,) = gateway.payloads
+    assert payload["recommendation"] == template.recommendation.text
+    assert finding.recommendation.text == text
+    assert finding.recommendation.text_source == "llm"
+    assert finding.recommendation.basis == template.recommendation.basis
+    assert (
+        finding.recommendation.claim_ids == template.recommendation.claim_ids
+    )
+    assert finding.recommendation.proposal == template.recommendation.proposal
+    assert finding.resolution == template.resolution
+
+
+def test_llm_recommendation_with_invented_number_is_rejected(client):
+    gateway = _Gateway("Рекомендуем осмотр гидроаккумулятора раз в 9 месяцев.")
+    template, finding = _explained(client, gateway)
+
+    assert finding.recommendation == template.recommendation
+    assert finding.explanation_source == "template"
+
+
+def test_template_recommendation_stays_when_llm_skips_it(client):
+    template, finding = _explained(client, _Gateway(None))
+
+    assert finding.explanation == EXPLANATION
+    assert finding.recommendation == template.recommendation
