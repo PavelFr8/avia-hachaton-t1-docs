@@ -45,9 +45,18 @@ jobs:
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
         run: |
+          if [ -z "$DEPLOY_SSH_KEY" ]; then
+            echo "::error::Секрет DEPLOY_SSH_KEY не задан"
+            exit 1
+          fi
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          # ключ, вставленный из Windows, приходит с \r — ssh его не читает
+          printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
+          if ! ssh-keygen -y -P '' -f ~/.ssh/deploy_key > /dev/null; then
+            echo "::error::DEPLOY_SSH_KEY не читается: нужен приватный ключ целиком, от BEGIN до END, без пароля"
+            exit 1
+          fi
           printf '%s\n' "$DEPLOY_HOST_KEY" > ~/.ssh/known_hosts
 
       - name: Copy code to the VM

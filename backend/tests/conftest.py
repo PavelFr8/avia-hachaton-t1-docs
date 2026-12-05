@@ -11,6 +11,8 @@ from sbornik.settings import AppSettings, REPO_DIR
 
 SET_A_DIR = REPO_DIR / "corpus" / "synthetic" / "set_A"
 SET_A_FILES = sorted(SET_A_DIR.glob("doc*.txt"))
+DEMO_DIR = REPO_DIR / "corpus" / "synthetic" / "demo"
+DEMO_FILES = sorted(DEMO_DIR.glob("demo*.txt"))
 ANALYSIS_DATE = "2026-12-06"
 
 

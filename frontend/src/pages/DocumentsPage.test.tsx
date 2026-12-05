@@ -119,3 +119,27 @@ it('принимает смешанный комплект поддержива�
   fireEvent.change(input, { target: { files } })
   await waitFor(() => expect(upload).toHaveBeenCalledWith(names))
 })
+
+it('кнопка «Попробовать на примере» загружает пример и ведёт к результатам', async () => {
+  const pair = ['demo1_normativ.txt', 'demo2_reglament.txt'].map((name, i) => ({ ...mockDocuments[0], doc_id: `DOC-20${i}`, file_name: name }))
+  let documents: typeof mockDocuments = []
+  let analysis: unknown
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === '/api/health') return Response.json({ llm_mode: 'off' })
+    if (url === '/api/documents' && init?.method === 'POST') {
+      documents = pair
+      return Response.json(pair, { status: 201 })
+    }
+    if (url === '/api/documents') return Response.json(documents)
+    if (url === '/api/analyses' && init?.method === 'POST') {
+      analysis = JSON.parse(String(init.body))
+      return Response.json({ run_id: 'RUN-0040', status: 'queued' }, { status: 202 })
+    }
+    if (url === '/api/analyses/RUN-0040') return Response.json({ run_id: 'RUN-0040', status: 'done' })
+    throw new Error(`Неожиданный запрос ${url}`)
+  }))
+  showPage()
+  fireEvent.click(await screen.findByRole('button', { name: 'Попробовать на примере' }))
+  expect(await screen.findByRole('heading', { name: '/findings?run=RUN-0040' })).toBeTruthy()
+  expect(analysis).toEqual({ llm_mode: 'off', doc_ids: ['DOC-200', 'DOC-201'] })
+})

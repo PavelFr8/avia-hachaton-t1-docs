@@ -12,7 +12,7 @@ export default defineConfig({
   server: {
     port: 5173,
     fs: { allow: ['..'] },
-    proxy: { '/api': 'http://localhost:8000' },
+    proxy: { '/api/exports': 'http://localhost:8001', '/api': 'http://localhost:8000' },
   },
   test: {
     environment: 'jsdom',

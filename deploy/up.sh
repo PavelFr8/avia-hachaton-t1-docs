@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Пересобирает и перезапускает стенд на ВМ, затем ждёт /api/health.
+# Пересобирает и перезапускает стенд на ВМ, затем ждёт /api/health
+# бэкенда и /api/exports/health сервиса выгрузки.
 # Запуск из папки с кодом на ВМ: ./deploy/up.sh
 set -euo pipefail
 
@@ -17,7 +18,8 @@ compose=(docker compose -p sbornik
 "${compose[@]}" up -d --build --remove-orphans
 
 for attempt in $(seq 1 60); do
-    if curl -fsS http://localhost/api/health; then
+    if curl -fsS http://localhost/api/health &&
+        curl -fsS http://localhost/api/exports/health; then
         echo
         docker image prune -f > /dev/null
         exit 0
@@ -25,7 +27,7 @@ for attempt in $(seq 1 60); do
     sleep 2
 done
 
-echo "Стенд не ответил на /api/health за 2 минуты" >&2
+echo "Стенд не ответил на health-проверки за 2 минуты" >&2
 "${compose[@]}" ps
-"${compose[@]}" logs --tail 50 backend
+"${compose[@]}" logs --tail 50 backend exporter
 exit 1

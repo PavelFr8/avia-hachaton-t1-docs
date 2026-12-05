@@ -6,6 +6,7 @@ RUN npm ci
 COPY frontend/ ./
 COPY contracts/ /app/contracts/
 COPY corpus/synthetic/set_A/ /app/corpus/synthetic/set_A/
+COPY corpus/synthetic/demo/ /app/corpus/synthetic/demo/
 RUN npm run build
 
 FROM nginx:1.27-alpine

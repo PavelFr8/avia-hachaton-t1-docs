@@ -1,0 +1,154 @@
+[
+  {
+    "scenario": "D01",
+    "verdict": "conflict",
+    "subtype": "limits_differ",
+    "type": "numeric",
+    "severity": "high",
+    "claims": [
+      {
+        "file": "demo1_normativ.txt",
+        "clause": "4.1"
+      },
+      {
+        "file": "demo2_reglament.txt",
+        "clause": "3.1"
+      }
+    ],
+    "rule": "hierarchy",
+    "winner": "demo1_normativ.txt"
+  },
+  {
+    "scenario": "D02",
+    "verdict": "conflict",
+    "subtype": "limits_differ",
+    "type": "units",
+    "severity": "medium",
+    "claims": [
+      {
+        "file": "demo1_normativ.txt",
+        "clause": "4.2"
+      },
+      {
+        "file": "demo2_reglament.txt",
+        "clause": "3.2"
+      }
+    ],
+    "rule": "hierarchy",
+    "winner": "demo1_normativ.txt"
+  },
+  {
+    "scenario": "D03",
+    "verdict": "compatible",
+    "subtype": "equal_after_conversion",
+    "type": "units",
+    "severity": null,
+    "claims": [
+      {
+        "file": "demo1_normativ.txt",
+        "clause": "4.3"
+      },
+      {
+        "file": "demo2_reglament.txt",
+        "clause": "3.3"
+      }
+    ],
+    "rule": null,
+    "winner": null
+  },
+  {
+    "scenario": "D04",
+    "verdict": "conflict",
+    "subtype": "incompatible",
+    "type": "dates",
+    "severity": "low",
+    "claims": [
+      {
+        "file": "demo1_normativ.txt",
+        "clause": "4.4"
+      },
+      {
+        "file": "demo2_reglament.txt",
+        "clause": "3.4"
+      }
+    ],
+    "rule": "hierarchy",
+    "winner": "demo1_normativ.txt"
+  },
+  {
+    "scenario": "D05",
+    "verdict": "conflict",
+    "subtype": "modality_clash",
+    "type": "modality",
+    "severity": "high",
+    "claims": [
+      {
+        "file": "demo1_normativ.txt",
+        "clause": "5.1"
+      },
+      {
+        "file": "demo2_reglament.txt",
+        "clause": "3.5"
+      }
+    ],
+    "rule": "hierarchy",
+    "winner": "demo1_normativ.txt"
+  },
+  {
+    "scenario": "D06",
+    "verdict": "conflict",
+    "subtype": "definition_differs",
+    "type": "terminology",
+    "severity": "medium",
+    "claims": [
+      {
+        "file": "demo1_normativ.txt",
+        "clause": "2.1"
+      },
+      {
+        "file": "demo2_reglament.txt",
+        "clause": "2.1"
+      }
+    ],
+    "rule": "hierarchy",
+    "winner": "demo1_normativ.txt"
+  },
+  {
+    "scenario": "D07",
+    "verdict": "compatible",
+    "subtype": "disjoint_scope",
+    "type": "numeric",
+    "severity": null,
+    "claims": [
+      {
+        "file": "demo1_normativ.txt",
+        "clause": "5.2"
+      },
+      {
+        "file": "demo2_reglament.txt",
+        "clause": "3.6"
+      }
+    ],
+    "rule": null,
+    "winner": null
+  },
+  {
+    "scenario": "D08",
+    "verdict": "insufficient_data",
+    "subtype": "incomparable_basis",
+    "type": "dates",
+    "severity": "medium",
+    "claims": [
+      {
+        "file": "demo1_normativ.txt",
+        "clause": "4.5"
+      },
+      {
+        "file": "demo2_reglament.txt",
+        "clause": "3.7"
+      }
+    ],
+    "rule": "expert",
+    "winner": null
+  }
+]

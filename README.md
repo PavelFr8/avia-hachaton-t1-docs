@@ -37,7 +37,7 @@
    ```bash
    make install
    ```
-3. Запустите бэкенд (http://localhost:8000/docs) и фронт (http://localhost:5173):
+3. Запустите бэкенд (http://localhost:8000/docs), сервис выгрузки (http://localhost:8001/docs) и фронт (http://localhost:5173):
    ```bash
    make run
    ```
@@ -52,7 +52,7 @@
 make mocks
 ```
 
-В Docker (фронт на http://localhost:8080, API на :8000):
+В Docker (фронт на http://localhost:8080, API на :8000, выгрузка на :8001):
 
 ```bash
 docker compose up --build
@@ -64,6 +64,12 @@ docker compose up --build
 make eval
 ```
 
+Архив с итогами проверки собирает отдельный сервис `exporter/`: в интерфейсе кнопка «Выгрузить» на странице результатов. В архиве папка `Сверка_<документы>_<дата>` с отчётом в одном формате (JSON, HTML или DOCX) и, по выбору, согласованными копиями и diff. Контракт — [docs/contract.md, раздел 9](docs/contract.md). Тесты сервиса:
+
+```bash
+cd exporter && uv run pytest
+```
+
 Черновик редакции пишется в `DATA_DIR/drafts/<run_id>/`. Скопировать его из Docker:
 
 ```bash
@@ -73,6 +79,18 @@ docker compose cp backend:/data/drafts ./drafts
 Образ бэкенда включает Tesseract с русской и английской моделями. При запуске вне Docker нужен исполняемый файл `tesseract` в `PATH` или путь в переменной `TESSERACT_CMD`. Список доступных языков проверяется командой `tesseract --list-langs`. На распознанных страницах цифры и обозначения нужно сверять с изображением оригинала.
 
 В сборке `integration/txt-mvp` настоящие парсер (TXT, DOCX, PDF с текстовым слоем или локальным OCR, XLSX) и анализ. Состояние и результаты прогонов — в [журнале сборок](docs/integration-log.md) и [кратком отчёте](docs/report.md).
+
+## Демо-набор
+
+`corpus/synthetic/demo/` — два TXT (норматив и регламент) с восемью расхождениями D01–D08 и `gold.json` с ожидаемыми находками. Таблица сценариев — в [corpus/synthetic/demo/README.md](corpus/synthetic/demo/README.md).
+
+Попробовать: открыть интерфейс, на странице «Документы» нажать «Попробовать на примере» — файлы загрузятся, анализ запустится, откроется сводка.
+
+Проверить тестом:
+
+```bash
+cd backend && uv run pytest tests/e2e/test_demo_set.py
+```
 
 ## Стенд
 
