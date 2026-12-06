@@ -78,6 +78,7 @@ from sbornik.domain.extraction.procedures import (
     identify_check,
     term_definition,
 )
+from sbornik.domain.extraction.quantity_headings import merge_quantity_headings
 from sbornik.domain.extraction.storage_directions import (
     equal_authority_statements,
     storage_directions,
@@ -625,6 +626,9 @@ def extract_claim_payloads(
             )
             pieces = merge_passenger_services(
                 source, pieces, start, end, lexicons
+            )
+            pieces = merge_quantity_headings(
+                source, pieces, start, end, context, lexicons
             )
             pieces.extend(accepted_rows(source, start, end, lexicons.numeric))
             pieces.extend(equal_authority_statements(source, start, end))

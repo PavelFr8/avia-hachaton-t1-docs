@@ -1,5 +1,6 @@
 """Настройки приложения из окружения (.env). Владелец — Максим."""
 
+import os
 from pathlib import Path
 
 from pydantic import AliasChoices, Field, SecretStr
@@ -19,6 +20,8 @@ class AppSettings(BaseSettings):
     )
 
     data_dir: Path = BACKEND_DIR / "data"
+    # Файлы пакета разбираются одновременно, по одному на ядро.
+    parse_workers: int = Field(default_factory=lambda: os.cpu_count() or 1)
     llm_mode: LlmMode = LlmMode.OFF
     yandex_base_url: str = "https://llm.api.cloud.yandex.net/v1"
     llm_api_key: SecretStr | None = Field(

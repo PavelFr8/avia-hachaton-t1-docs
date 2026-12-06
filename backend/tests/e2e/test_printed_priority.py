@@ -29,6 +29,7 @@ def test_export_names_the_senior_source_that_backs_a_lower_ranked_side(
     ]
     assert "source-1.txt" in row["rule_applied"]
     assert "1.2" in row["rule_applied"]
+    assert "Диаметр втулки ВТ-17 — 7 мм." in row["rule_applied"]
     assert "9 мм" in row["unification"] and "7 мм" in row["unification"]
 
 

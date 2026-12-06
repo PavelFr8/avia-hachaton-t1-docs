@@ -7,18 +7,8 @@ from sbornik.adapters.parsers import parse_document
 from sbornik.settings import REPO_DIR
 
 
-@pytest.mark.parametrize(
-    "text",
-    [
-        "Для служебного пользования\nПункт 1. Зазор 5 мм.",
-        "created_for_testing: true\nПодписано: И. О. Примеров.",
-        "Контакт для проверки: example@example.invalid",
-        "СНИЛС: 000-000-000 00",
-    ],
-)
-def test_blocked_member_leaves_whole_batch_unpublished(
-    client, container, text
-):
+def test_blocked_member_leaves_whole_batch_unpublished(client, container):
+    text = "Для служебного пользования\nПункт 1. Зазор 5 мм."
     files = [
         ("files", ("clean.txt", b"Section 1")),
         ("files", ("other.txt", text.encode("utf-8"))),
@@ -28,6 +18,36 @@ def test_blocked_member_leaves_whole_batch_unpublished(
     assert text not in reply.text
     assert client.get("/api/documents").json() == []
     assert not list((container.settings.data_dir / "uploads").iterdir())
+
+
+@pytest.mark.parametrize(
+    ("text", "personal"),
+    [
+        (
+            "created_for_testing: true\nПодписано: И. О. Примеров.",
+            "Примеров",
+        ),
+        (
+            "Контакт для проверки: example@example.invalid",
+            "example@example.invalid",
+        ),
+        ("СНИЛС: 000-000-000 00", "000-000-000 00"),
+    ],
+)
+def test_personal_data_never_reaches_published_text(client, text, personal):
+    # Открытые директивы подписаны должностными лицами: документ
+    # принимается, а ФИО и контакты скрываются в разобранном тексте.
+    files = [
+        ("files", ("clean.txt", b"Section 1")),
+        ("files", ("other.txt", text.encode("utf-8"))),
+    ]
+    reply = client.post("/api/documents", files=files)
+    assert reply.status_code == 201
+    assert personal not in reply.text
+    for document in reply.json():
+        url = f"/api/documents/{document['doc_id']}/text"
+        stored = client.get(url).json()["source_text"]
+        assert personal not in stored
 
 
 def test_restricted_word_header_is_checked(client):
