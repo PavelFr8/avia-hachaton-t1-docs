@@ -1,12 +1,14 @@
 """Recognize printed document headers without relying on the upload name."""
 
+from itertools import islice
 import re
 
 from sbornik.domain.extraction.context import _morphology
-from sbornik.domain.extraction.dates import DATE, MONTH
+from sbornik.domain.extraction.dates import DATE, MONTH, source_date
 from sbornik.domain.extraction.directives import canonical_directive_id
 from sbornik.domain.extraction.edition_dates import CODE
 from sbornik.domain.extraction.printed_edition import confirmed_edition
+from sbornik.domain.text import SOURCE_LINE
 
 # OCR of scanned FAVT directives may read «ГОДНОСТИ» as «ГОДИОСТИ».
 DIRECTIVE = re.compile(r"директива\s+л[её]тной\s+год[ни]ости", re.I)
@@ -79,18 +81,102 @@ def cover_identity(row, source, end, patterns):
     return {}
 
 
+def directive_issue(source, *, markdown=False):
+    """Read the dated identifier immediately below the directive title."""
+    after_title = False
+    for line in islice(SOURCE_LINE.finditer(source), 30):
+        text = line[1].strip()
+        if markdown:
+            text = re.sub(r"^#{1,6}[ \t]+", "", text.lstrip("\ufeff"))
+        if not text:
+            continue
+        if after_title:
+            issued = DIRECTIVE_NUMBER.fullmatch(text)
+            if issued:
+                fields = issued.groupdict()
+                fields["designation"] = canonical_directive_id(
+                    fields["designation"]
+                )
+                return line.start(1), fields
+            break
+        after_title = bool(DIRECTIVE.fullmatch(text))
+    return None, {}
+
+
+def restore_directive_header(parsed):
+    """Correct an earlier reader's misclassified body citation for this run."""
+    doc = parsed.document
+    span = doc.header_span
+    if (
+        doc.metadata_edited
+        or not span
+        or not DIRECTIVE.fullmatch(doc.title or "")
+    ):
+        return parsed
+    position, fields = directive_issue(
+        parsed.source_text, markdown=doc.format == "md"
+    )
+    if not fields:
+        return parsed
+    issue_date = source_date(fields["version_date"])
+    if not issue_date or (
+        fields["designation"] == doc.designation
+        and issue_date == doc.version_date
+    ):
+        return parsed
+
+    # Limit repairs to the exact numbered citation that the old reader put
+    # inside its header. Other metadata can originate from labelled fields.
+    mistaken = []
+    for line in SOURCE_LINE.finditer(parsed.source_text, span.start, span.end):
+        candidate = DIRECTIVE_NUMBER.fullmatch(line[1].strip())
+        if (
+            candidate
+            and line.start(1) != position
+            and canonical_directive_id(candidate["designation"])
+            == doc.designation
+            and source_date(candidate["version_date"]) == doc.version_date
+        ):
+            mistaken.append(line.start(1))
+    if not mistaken:
+        return parsed
+
+    blocks = [
+        (
+            block.model_copy(update={"kind": "paragraph"})
+            if block.start in mistaken and block.kind == "header_field"
+            else block
+        )
+        for block in parsed.blocks
+    ]
+    header_end = max(
+        (
+            block.end
+            for block in blocks
+            if block.kind == "header_field" and block.end <= min(mistaken)
+        ),
+        default=span.start,
+    )
+    header = span.model_copy(
+        update={
+            "end": header_end,
+            "quote": parsed.source_text[span.start : header_end],
+        }
+    )
+    document = doc.model_copy(
+        update={
+            "designation": fields["designation"],
+            "version_date": issue_date,
+            "header_span": header,
+        }
+    )
+    return parsed.model_copy(update={"document": document, "blocks": blocks})
+
+
 def printed_fields(row, metadata):
     text = row.strip()
     if DIRECTIVE.fullmatch(text):
         return {"title": text, "doc_type": "норматив"}
-    if DIRECTIVE.fullmatch(metadata.get("title", "")):
-        issued = DIRECTIVE_NUMBER.fullmatch(text)
-        if issued:
-            fields = issued.groupdict()
-            fields["designation"] = canonical_directive_id(
-                fields["designation"]
-            )
-            return fields
     if re.match(r"^(?:применимость|applicability)\s*[-—–]\s*\S", text, re.I):
         return {"applicability": text}
     if (

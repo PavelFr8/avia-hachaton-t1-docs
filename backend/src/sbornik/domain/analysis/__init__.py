@@ -15,7 +15,10 @@ from sbornik.domain.analysis.dated_references import (
     nonoperative_reference,
 )
 from sbornik.domain.analysis.definitions import definition_difference
-from sbornik.domain.analysis.directives import directive_evaluations
+from sbornik.domain.analysis.directives import (
+    directive_evaluations,
+    review_stopped_work,
+)
 from sbornik.domain.analysis.flight_schedules import schedule_reviews
 from sbornik.domain.analysis.numeric_evidence import explain_exact_values
 from sbornik.domain.analysis.observations import observation_evaluation
@@ -179,7 +182,11 @@ def analyze(
     )
     # A directive revoked by an uploaded directive is no longer in force.
     # Its requirements are reported once, as the revocation, not compared.
-    revoked = {evaluation.stale_edition_of for _, _, evaluation in revocations}
+    revoked = {
+        result.stale_edition_of
+        for _, _, result in revocations
+        if result.stale_edition_of
+    }
     evaluations.extend(schedule_reviews(claims))
     keys = {
         claim.claim_id: _claim_key(
@@ -230,6 +237,7 @@ def analyze(
         if evaluation is not None:
             evaluations.append((claim_a, claim_b, evaluation))
 
+    evaluations = review_stopped_work(evaluations, revocations)
     evaluations = apply_source_instructions(
         evaluations,
         documents_by_id,

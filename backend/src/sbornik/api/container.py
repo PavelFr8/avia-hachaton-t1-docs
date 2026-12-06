@@ -60,6 +60,7 @@ def build_container(
                 mode, telemetry, settings, run_id=run_id
             ),
             server_llm_mode=settings.llm_mode,
+            uploads_dir=settings.data_dir / "uploads",
             clock=clock,
         ),
         drafts=DraftService(repository, settings.data_dir / "drafts"),

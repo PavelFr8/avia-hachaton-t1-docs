@@ -12,6 +12,7 @@ import yaml
 from sbornik.adapters.parsers.headers import (
     cover_identity,
     DAY_HEADER,
+    directive_issue,
     printed_fields,
     PROVENANCE,
 )
@@ -102,6 +103,7 @@ def _parse_lines(
     title_pending = True
     block = clause = first_header = last_header = None
     markdown = metadata["format"] == "md"
+    issued_at, issued = directive_issue(source, markdown=markdown)
     for line_no, match in enumerate(SOURCE_LINE.finditer(source), start=1):
         start, end = match.span(1)
         row = match[1]
@@ -135,6 +137,8 @@ def _parse_lines(
             if marker is None and line_no <= 30 and not clauses
             else []
         )
+        if start == issued_at and marker is None and not clauses:
+            fields.extend(issued.items())
         # Only the title line can establish priority from an unlabelled type.
         if title_pending:
             title = lexicon["patterns"]["typed_title"].fullmatch(row)

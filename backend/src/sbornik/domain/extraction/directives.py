@@ -1,6 +1,9 @@
 """Recognize statements that revoke an entire numbered directive."""
 
+from collections import defaultdict
 import re
+
+from razdel import sentenize
 
 from sbornik.domain.extraction.dates import DATE
 
@@ -73,7 +76,6 @@ def revoked_directive(text, patterns):
     for pattern in (
         patterns["revoke_directive"],
         patterns["directive_revoked"],
-        patterns["directive_works_stopped"],
         _ENDS,
     ):
         match = pattern.search(text)
@@ -86,6 +88,8 @@ def revoked_directive(text, patterns):
         if re.search(r"\bс\s+\d", text, re.I) and not _SCHEDULED.search(text):
             return None
         tail = text[match.end() :].lstrip()
+        if _CAUSE.match(tail) and _QUALIFIER.search(tail):
+            return None
         if re.match(r"^(?:для|при|с)\b", tail, re.I) and not _SCHEDULED.match(
             tail
         ):
@@ -115,6 +119,12 @@ _ENTRIES = re.compile(
 )
 _END_ACTION = re.compile(
     r"\s+(?:прекратить|прекращается|отменить|отменяется)\b", re.I
+)
+_CAUSE = re.compile(r"в\s+связи\s+с(?:о)?\s+\S", re.I)
+_QUALIFIER = re.compile(
+    r"\b(?:для|при|до|начиная|когда|пока|по\s+мере|в\s+отношении|"
+    r"на\s+период|с(?=\s+\d))\b",
+    re.I,
 )
 _JOIN = re.compile(r"\s*(?:[,;]\s*(?:и\s+)?|\s+и\s+|\n\s*[-–—]\s*)")
 
@@ -156,7 +166,9 @@ def _list_references(text):
             return []
         tail = items[end.end() :].strip(" .")
         if tail and not (
-            _ON_ISSUE.fullmatch(tail) or _SCHEDULED.fullmatch(tail)
+            _ON_ISSUE.fullmatch(tail)
+            or _SCHEDULED.fullmatch(tail)
+            or (_CAUSE.match(tail) and not _QUALIFIER.search(tail))
         ):
             return []
         items = items[: end.start()].rstrip(" ,")
@@ -239,3 +251,57 @@ def directive_requirement(text):
             "extraction_method": "rule:directive_requirement",
         }
     ]
+
+
+def _old_work_links(parsed, stop_pattern):
+    links = set()
+    if not parsed.document.supersedes:
+        return links
+    for block in parsed.blocks:
+        text = parsed.source_text[block.start : block.end]
+        if "выполнять" not in text.casefold():
+            continue
+        for sentence in sentenize(text):
+            # Older uploads treated a matching prefix as a document repeal,
+            # even if a qualification followed the stop-work instruction.
+            stop = stop_pattern.match(sentence.text)
+            if stop:
+                links.add(stop["designation"])
+    return links
+
+
+def apply_directive_links(parsed_documents, claims, stop_pattern):
+    """Refresh automatically extracted links only for the current run."""
+    revoked = defaultdict(list)
+    declared = defaultdict(set)
+    for claim in claims:
+        if claim.extraction_method == "rule:revoke_directive":
+            revoked[claim.doc_id].extend(
+                ref.designation for ref in claim.references
+            )
+        elif claim.extraction_method in {
+            "rule:header_supersedes",
+            "rule:body_supersedes",
+        }:
+            declared[claim.doc_id].add(claim.value.text)
+            declared[claim.doc_id].update(
+                ref.designation for ref in claim.references
+            )
+    result = []
+    for parsed in parsed_documents:
+        doc = parsed.document
+        if not doc.metadata_edited:
+            obsolete = (
+                _old_work_links(parsed, stop_pattern) - declared[doc.doc_id]
+            )
+            if obsolete or revoked[doc.doc_id]:
+                links = [
+                    code for code in doc.supersedes if code not in obsolete
+                ]
+                for code in revoked[doc.doc_id]:
+                    if code not in links:
+                        links.append(code)
+                if links != doc.supersedes:
+                    doc = doc.model_copy(update={"supersedes": links})
+        result.append(doc)
+    return result
