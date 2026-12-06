@@ -201,3 +201,90 @@ def test_prescribed_designations_in_referenced_clauses(tmp_path, container):
     assert a.entity_key == b.entity_key == "свободный лист"
     assert (a.value.text, b.value.text) == ("ЛВ-1", "ЛВ-2")
     assert a.span.clause == "4.3" and b.span.clause == "4.4"
+
+
+def _cited_directive(path, number_line):
+    path.write_text(
+        "ФЕДЕРАЛЬНОЕ АГЕНТСТВО ВОЗДУШНОГО ТРАНСПОРТА\n"
+        "ДИРЕКТИВА ЛЕТНОЙ ГОДНОСТИ\n"
+        + number_line
+        + "Применимость — самолёты\n"
+        "Работы выполнены в соответствии с директивой от\n"
+        "28.12.2018 № 2018-777-03.\n"
+        "1. Выполнить осмотр."
+    )
+    return parse_document(path, "DOC-001")
+
+
+def test_dated_reference_before_first_clause_cannot_identify_directive(
+    tmp_path,
+):
+    for line, expected in [
+        (
+            "03 марта 2019 года № 2019-777-01\n",
+            ("2019-777-01", date(2019, 3, 3)),
+        ),
+        ("", (None, None)),
+    ]:
+        parsed = _cited_directive(tmp_path / "renamed.txt", line)
+        doc = parsed.document
+        assert (doc.designation, doc.version_date) == expected
+        assert "2018-777-03" not in doc.header_span.quote
+
+
+def test_new_run_restores_legacy_header_without_changing_original_or_edits(
+    tmp_path, client, container
+):
+    from tests.conftest import analyze
+
+    parsed = _cited_directive(
+        tmp_path / "renamed.txt", "03 марта 2019 года № 2019-777-01\n"
+    )
+    # Emulate an upload from the reader that classified the body date as a
+    # header. The source and its character offsets have been retained.
+    parsed.document.designation = "2018-777-03."
+    parsed.document.version_date = date(2018, 12, 28)
+    end = parsed.source_text.index("2018-777-03.") + len("2018-777-03.")
+    span = parsed.document.header_span
+    span.end = end
+    span.quote = parsed.source_text[span.start : end]
+    saved = container.repository.save_document(parsed)
+    run_id = analyze(client)["run_id"]
+    result = container.repository.get_run_parsed(run_id, saved.doc_id)
+    assert (result.document.designation, result.document.version_date) == (
+        "2019-777-01",
+        date(2019, 3, 3),
+    )
+    assert result.document.header_span.quote in parsed.source_text
+    assert "2018-777-03" not in result.document.header_span.quote
+    assert result.source_text == parsed.source_text
+    assert (
+        container.repository.get_document(saved.doc_id).designation
+        == "2018-777-03."
+    )
+
+    patched = client.patch(
+        f"/api/documents/{saved.doc_id}",
+        json={"designation": "Правка эксперта"},
+    )
+    assert patched.status_code == 200 and patched.json()["metadata_edited"]
+    later = analyze(client)["run_id"]
+    later_doc = container.repository.get_run_parsed(
+        later, saved.doc_id
+    ).document
+    assert later_doc.designation == "Правка эксперта"
+    assert container.repository.get_run_parsed(run_id, saved.doc_id) == result
+
+
+def test_unreadable_original_title_number_does_not_clear_saved_metadata(
+    tmp_path,
+):
+    from sbornik.adapters.parsers.headers import restore_directive_header
+
+    parsed = _cited_directive(tmp_path / "unnamed.txt", "")
+    parsed.document.designation = "2018-777-03."
+    parsed.document.version_date = date(2018, 12, 28)
+    span = parsed.document.header_span
+    span.end = parsed.source_text.index("2018-777-03.") + len("2018-777-03.")
+    span.quote = parsed.source_text[span.start : span.end]
+    assert restore_directive_header(parsed) is parsed

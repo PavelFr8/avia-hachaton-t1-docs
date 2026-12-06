@@ -3,15 +3,19 @@
 from collections import Counter
 from collections.abc import Callable
 import logging
+from pathlib import Path
 import time
 
+from sbornik.adapters.parsers.headers import restore_directive_header
 from sbornik.application.clock import Clock
 from sbornik.application.config import RulesConfig
 from sbornik.application.data_policy import check_upload_text
+from sbornik.application.legacy_directive_scan import refresh_scanned_header
 from sbornik.domain.analysis import analyze, explain
 from sbornik.domain.analysis.phrasing import effective_mode
 from sbornik.domain.enums import LlmMode, RunStatus, Stage
 from sbornik.domain.extraction import extract_claims, Lexicons
+from sbornik.domain.extraction.directives import apply_directive_links
 from sbornik.domain.extraction.edition_dates import apply_edition_dates
 from sbornik.domain.models import (
     AnalysisRequest,
@@ -44,6 +48,7 @@ class AnalysisService:
         gateway_factory: GatewayFactory,
         server_llm_mode: LlmMode,
         clock: Clock,
+        uploads_dir: Path,
     ) -> None:
         self.repository = repository
         self.telemetry = telemetry
@@ -52,6 +57,7 @@ class AnalysisService:
         self.gateway_factory = gateway_factory
         self.server_llm_mode = server_llm_mode
         self.clock = clock
+        self.uploads_dir = uploads_dir
         self._claims_cache: dict[str, tuple[str, list[Claim]]] = {}
 
     def start(self, request: AnalysisRequest) -> AnalysisRun:
@@ -112,7 +118,13 @@ class AnalysisService:
         parsed_documents = [
             self.repository.get_parsed(doc_id) for doc_id in run.doc_ids
         ]
-        parsed_documents = [p for p in parsed_documents if p is not None]
+        parsed_documents = [
+            refresh_scanned_header(
+                restore_directive_header(p), self.uploads_dir
+            )
+            for p in parsed_documents
+            if p is not None
+        ]
         mode = effective_mode(
             self.server_llm_mode,
             run.llm_mode,
@@ -129,6 +141,7 @@ class AnalysisService:
         documents = apply_edition_dates(
             [p.document for p in parsed_documents], claims, run.analysis_date
         )
+        documents = apply_directive_links(documents, claims)
         settings = AnalysisSettings(
             run_id=run.run_id,
             analysis_date=run.analysis_date,
@@ -201,11 +214,12 @@ class AnalysisService:
         for parsed in parsed_documents:
             document = parsed.document
             cached = self._claims_cache.get(document.sha256)
-            # Claims and their spans carry IDs assigned to this upload.
-            if cached is None or cached[0] != document.doc_id:
+            # Identity claims depend on the upload ID and its current metadata.
+            metadata = document.model_dump_json()
+            if cached is None or cached[0] != metadata:
                 document_claims = extract_claims(parsed, self.lexicons, None)
                 self._claims_cache[document.sha256] = (
-                    document.doc_id,
+                    metadata,
                     document_claims,
                 )
             else:

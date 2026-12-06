@@ -210,7 +210,7 @@ def _edition_order(text, patterns):
     ]
 
 
-def _revocation_fields(text, refs):
+def _directive_fields(text, refs, *, stop_work=None):
     for ref in refs:
         if ref["date"]:
             ref["date"] = source_date(ref["date"])
@@ -228,16 +228,24 @@ def _revocation_fields(text, refs):
             return []
         value = {"kind": "date", "date_value": activation, "raw": start_date}
     condition = issue_condition(text)
+    attribute = "прекращение действия директивы" if condition else None
+    scope = {"raw": [condition]} if condition else {}
+    if stop_work:
+        attribute = "прекращение работ по директиве"
+        if stop_work["aircraft"]:
+            scope = {"aircraft": [stop_work["aircraft"]]}
     return [
         {
             "kind": "metadata",
-            "attribute": (
-                "прекращение действия директивы" if condition else None
-            ),
-            "scope": {"raw": [condition]} if condition else {},
+            "attribute": attribute,
+            "scope": scope,
             "references": refs,
             "value": value,
-            "extraction_method": "rule:revoke_directive",
+            "extraction_method": (
+                "rule:stop_directive_work"
+                if stop_work
+                else "rule:revoke_directive"
+            ),
         }
     ]
 
@@ -272,7 +280,13 @@ def _requirement_fields(
         return order
     refs = revoked_references(text, patterns)
     if refs:
-        return _revocation_fields(text, refs)
+        return _directive_fields(text, refs)
+    stop = patterns["directive_works_stopped"].fullmatch(text.strip(" ."))
+    if stop:
+        ref = dict(
+            designation=stop["designation"], date=stop["date"], raw=stop[0]
+        )
+        return _directive_fields(text, [ref], stop_work=stop)
     reference_requirement = directive_requirement(text)
     if reference_requirement:
         return reference_requirement
@@ -593,7 +607,7 @@ def extract_claim_payloads(
                 else []
             )
             if len(listed) > 1:
-                pieces = [(start, end, _revocation_fields(text, listed))]
+                pieces = [(start, end, _directive_fields(text, listed))]
             elif cell_values:
                 fields = _requirement_fields(
                     text, context, lexicons, cell_values

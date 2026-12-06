@@ -1,5 +1,6 @@
 """Recognize statements that revoke an entire numbered directive."""
 
+from collections import defaultdict
 import re
 
 from sbornik.domain.extraction.dates import DATE
@@ -73,7 +74,6 @@ def revoked_directive(text, patterns):
     for pattern in (
         patterns["revoke_directive"],
         patterns["directive_revoked"],
-        patterns["directive_works_stopped"],
         _ENDS,
     ):
         match = pattern.search(text)
@@ -86,6 +86,8 @@ def revoked_directive(text, patterns):
         if re.search(r"\bс\s+\d", text, re.I) and not _SCHEDULED.search(text):
             return None
         tail = text[match.end() :].lstrip()
+        if _CAUSE.match(tail) and _QUALIFIER.search(tail):
+            return None
         if re.match(r"^(?:для|при|с)\b", tail, re.I) and not _SCHEDULED.match(
             tail
         ):
@@ -115,6 +117,12 @@ _ENTRIES = re.compile(
 )
 _END_ACTION = re.compile(
     r"\s+(?:прекратить|прекращается|отменить|отменяется)\b", re.I
+)
+_CAUSE = re.compile(r"в\s+связи\s+с(?:о)?\s+\S", re.I)
+_QUALIFIER = re.compile(
+    r"\b(?:для|при|до|начиная|когда|пока|по\s+мере|в\s+отношении|"
+    r"на\s+период|с(?=\s+\d))\b",
+    re.I,
 )
 _JOIN = re.compile(r"\s*(?:[,;]\s*(?:и\s+)?|\s+и\s+|\n\s*[-–—]\s*)")
 
@@ -156,7 +164,9 @@ def _list_references(text):
             return []
         tail = items[end.end() :].strip(" .")
         if tail and not (
-            _ON_ISSUE.fullmatch(tail) or _SCHEDULED.fullmatch(tail)
+            _ON_ISSUE.fullmatch(tail)
+            or _SCHEDULED.fullmatch(tail)
+            or (_CAUSE.match(tail) and not _QUALIFIER.search(tail))
         ):
             return []
         items = items[: end.start()].rstrip(" ,")
@@ -239,3 +249,33 @@ def directive_requirement(text):
             "extraction_method": "rule:directive_requirement",
         }
     ]
+
+
+def apply_directive_links(documents, claims):
+    """Refresh automatically extracted links only for the current run."""
+    revoked = defaultdict(list)
+    stopped = defaultdict(set)
+    for claim in claims:
+        if claim.extraction_method == "rule:stop_directive_work":
+            stopped[claim.doc_id].update(
+                ref.designation for ref in claim.references
+            )
+        elif claim.extraction_method == "rule:revoke_directive":
+            revoked[claim.doc_id].extend(
+                ref.designation for ref in claim.references
+            )
+    result = []
+    for doc in documents:
+        if not doc.metadata_edited and (
+            doc.doc_id in stopped or doc.doc_id in revoked
+        ):
+            retained = [
+                code
+                for code in doc.supersedes
+                if code not in stopped[doc.doc_id]
+            ]
+            links = list(dict.fromkeys([*retained, *revoked[doc.doc_id]]))
+            if links != doc.supersedes:
+                doc = doc.model_copy(update={"supersedes": links})
+        result.append(doc)
+    return result

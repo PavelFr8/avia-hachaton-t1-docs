@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 
+from sbornik.adapters.parsers.headers import DIRECTIVE, DIRECTIVE_NUMBER
 from sbornik.adapters.parsers.ocr_figures import CAPTION, deskew_for_labels
 from sbornik.adapters.parsers.ocr_list import resolve_list_letters
 from sbornik.adapters.parsers.ocr_signs import verify_numeric_sign
@@ -16,7 +17,56 @@ class OcrError(ValueError):
     """The OCR engine or its language data could not produce usable text."""
 
 
-def _read_lines(tsv, image, captions_only=False):
+def ocr_number_candidate(number):
+    """The full identifier a new image read would need to corroborate."""
+    parts = re.fullmatch(r"(\d{4})-[ЕEФF][АA][ТT][АA]-([\w-]+)", number)
+    if not parts or "-FATA-" in number:
+        return None
+    suffix = parts[2].translate(str.maketrans("АВЕКМНОРСТХ", "ABEKMHOPCTX"))
+    return f"{parts[1]}-FATA-{suffix}"
+
+
+def _verify_header_number(lines, image, read_word):
+    for index, words in enumerate(lines[:30]):
+        title = " ".join(row["text"] for row in words)
+        if not DIRECTIVE.fullmatch(title) or index + 1 >= len(lines):
+            continue
+        header = lines[index + 1]
+        issued = DIRECTIVE_NUMBER.fullmatch(
+            " ".join(row["text"] for row in header)
+        )
+        word = header[-1]
+        if not issued or issued["designation"] != word["text"]:
+            return
+        expected = ocr_number_candidate(word["text"])
+        if not expected:
+            return
+        x, y, width, height = (
+            int(word[k]) for k in ("left", "top", "width", "height")
+        )
+        crop = image.crop(
+            (
+                max(x - 8, 0),
+                max(y - 8, 0),
+                min(x + width + 8, image.width),
+                min(y + height + 8, image.height),
+            )
+        )
+        # A sideways word needs a quarter turn. The two segmentation
+        # modes must agree on every character of the identifier.
+        try:
+            for angle in ((90, 270) if height > width else (0,)):
+                upright = crop.rotate(angle, expand=True) if angle else crop
+                if read_word(upright, "eng", "7") == expected:
+                    if read_word(upright, "eng", "13") == expected:
+                        word["text"] = expected
+                    return
+        except (OcrError, OSError, subprocess.SubprocessError):
+            return
+        return
+
+
+def _read_lines(tsv, image, captions_only=False, read_word=None):
     lines = []
     words = []
     last = None
@@ -44,6 +94,8 @@ def _read_lines(tsv, image, captions_only=False):
             ):
                 captions.append(caption)
         return "\n".join(captions)
+    if read_word is not None:
+        _verify_header_number(lines, image, read_word)
     resolve_list_letters(lines, image)
     # A low-confidence line is kept out of the evidence stream as a whole;
     # deleting individual words can reverse a requirement or change a number.
@@ -66,7 +118,13 @@ def recognize_page(page):
         buffer = BytesIO()
         image.save(buffer, format="PNG")
         return _recognize(
-            executable, buffer.getvalue(), dpi, languages, layout, image
+            executable,
+            buffer.getvalue(),
+            dpi,
+            languages,
+            layout,
+            image,
+            read_word=read if layout == "3" else None,
         )
 
     text = read(image, "rus+eng", "3")
@@ -100,7 +158,9 @@ def recognize_page(page):
     return text
 
 
-def _recognize(executable, raster, dpi, languages, layout, image):
+def _recognize(
+    executable, raster, dpi, languages, layout, image, read_word=None
+):
     process = subprocess.run(
         [
             executable,
@@ -128,5 +188,8 @@ def _recognize(executable, raster, dpi, languages, layout, image):
             "Tesseract не смог прочитать страницу с языками rus+eng"
         )
     return _read_lines(
-        process.stdout.decode("utf-8"), image, captions_only=layout == "11"
+        process.stdout.decode("utf-8"),
+        image,
+        captions_only=layout == "11",
+        read_word=read_word,
     )
