@@ -1,0 +1,339 @@
+{
+  "date": "2026-12-06",
+  "baseline_commit": "fd00e6b",
+  "environment": {
+    "macos": "Tesseract 5.5.5 (Homebrew), rus из tesseract-ocr/tessdata, eng tessdata_fast",
+    "docker": "backend/Dockerfile, Debian, Tesseract 5.5.0, tesseract-ocr-rus/eng, --network none"
+  },
+  "docker": {
+    "baseline": {
+      "verdicts": {
+        "conflict": 1,
+        "version": 3,
+        "insufficient_data": 3
+      },
+      "conflicts": 1,
+      "conflict_cards": [
+        {
+          "verdict": "conflict",
+          "rule": "expert",
+          "sides": [
+            {
+              "doc_id": "DOC-017",
+              "clause": "3.а",
+              "page": 6,
+              "quote": "Проверку необходимо проводить при температуре от 0°С до 30°C и\nотносительной влажности не выше 90%."
+            },
+            {
+              "doc_id": "DOC-018",
+              "clause": "2.3.а",
+              "page": 7,
+              "quote": "Проверку необходимо проводить при температуре от 13°C до 30°С и\nотносительной влажности не выше 90%."
+            }
+          ]
+        }
+      ],
+      "coverage": {
+        "ALL": {
+          "claims": 448,
+          "modal_requirements": 162,
+          "modal_with_action": 25,
+          "modal_with_entity": 4,
+          "action_share": 0.154
+        },
+        "EN": {
+          "claims": 16,
+          "modal_requirements": 10,
+          "modal_with_action": 0,
+          "modal_with_entity": 0,
+          "action_share": 0.0
+        },
+        "RU": {
+          "claims": 432,
+          "modal_requirements": 152,
+          "modal_with_action": 25,
+          "modal_with_entity": 4,
+          "action_share": 0.164
+        }
+      },
+      "golden": {
+        "passed": 9,
+        "checks": 9,
+        "failed": []
+      },
+      "actions": {
+        "labels": 21,
+        "quote_not_found": 1,
+        "filled": 2,
+        "correct": 0
+      },
+      "seconds": {
+        "upload": 153.7,
+        "analysis": 1.1
+      },
+      "warnings": 146,
+      "verified_spans": 467
+    },
+    "after": {
+      "verdicts": {
+        "version": 4,
+        "insufficient_data": 2
+      },
+      "conflicts": 0,
+      "conflict_cards": [],
+      "cards": [
+        {
+          "verdict": "version",
+          "rule": "explicit_supersede",
+          "sides": [
+            [
+              "DOC-001",
+              "header"
+            ],
+            [
+              "DOC-002",
+              "2"
+            ]
+          ]
+        },
+        {
+          "verdict": "version",
+          "rule": "explicit_supersede",
+          "sides": [
+            [
+              "DOC-004",
+              "header"
+            ],
+            [
+              "DOC-005",
+              "1"
+            ]
+          ]
+        },
+        {
+          "verdict": "version",
+          "rule": "explicit_supersede",
+          "sides": [
+            [
+              "DOC-015",
+              "header"
+            ],
+            [
+              "DOC-002",
+              "3"
+            ]
+          ]
+        },
+        {
+          "verdict": "version",
+          "rule": "explicit_supersede",
+          "sides": [
+            [
+              "DOC-018",
+              "header"
+            ],
+            [
+              "DOC-016",
+              "6"
+            ]
+          ]
+        },
+        {
+          "verdict": "insufficient_data",
+          "rule": "expert",
+          "sides": [
+            [
+              "DOC-006",
+              "1.а"
+            ],
+            [
+              "DOC-006",
+              "1.б"
+            ]
+          ]
+        },
+        {
+          "verdict": "insufficient_data",
+          "rule": "expert",
+          "sides": [
+            [
+              "DOC-006",
+              "1.б"
+            ],
+            [
+              "DOC-006",
+              "1.2"
+            ]
+          ]
+        }
+      ],
+      "coverage": {
+        "ALL": {
+          "claims": 450,
+          "modal_requirements": 162,
+          "modal_with_action": 59,
+          "modal_with_entity": 6,
+          "action_share": 0.364
+        },
+        "EN": {
+          "claims": 16,
+          "modal_requirements": 10,
+          "modal_with_action": 0,
+          "modal_with_entity": 0,
+          "action_share": 0.0
+        },
+        "RU": {
+          "claims": 434,
+          "modal_requirements": 152,
+          "modal_with_action": 59,
+          "modal_with_entity": 6,
+          "action_share": 0.388
+        }
+      },
+      "golden": {
+        "passed": 9,
+        "checks": 9,
+        "failed": []
+      },
+      "actions": {
+        "labels": 21,
+        "quote_not_found": 1,
+        "filled": 14,
+        "correct": 10
+      },
+      "seconds": {
+        "upload": 154.9,
+        "analysis": 1.1
+      },
+      "warnings": 146,
+      "verified_spans": 468
+    }
+  },
+  "macos": {
+    "baseline": {
+      "verdicts": {
+        "version": 2,
+        "insufficient_data": 2
+      },
+      "conflicts": 0,
+      "coverage": {
+        "ALL": {
+          "claims": 454,
+          "modal_requirements": 159,
+          "modal_with_action": 26,
+          "modal_with_entity": 5,
+          "action_share": 0.164
+        },
+        "EN": {
+          "claims": 16,
+          "modal_requirements": 10,
+          "modal_with_action": 0,
+          "modal_with_entity": 0,
+          "action_share": 0.0
+        },
+        "RU": {
+          "claims": 438,
+          "modal_requirements": 149,
+          "modal_with_action": 26,
+          "modal_with_entity": 5,
+          "action_share": 0.174
+        }
+      },
+      "golden": {
+        "passed": 6,
+        "checks": 9,
+        "failed": [
+          "V01",
+          "E01",
+          "E02"
+        ]
+      },
+      "actions": {
+        "labels": 22,
+        "filled": 2,
+        "correct": 0
+      },
+      "seconds": {
+        "upload": 149.5,
+        "analysis": 1.1
+      },
+      "warnings": 146,
+      "verified_spans": 464
+    },
+    "after": {
+      "verdicts": {
+        "version": 2,
+        "insufficient_data": 2
+      },
+      "conflicts": 0,
+      "coverage": {
+        "ALL": {
+          "claims": 454,
+          "modal_requirements": 159,
+          "modal_with_action": 57,
+          "modal_with_entity": 7,
+          "action_share": 0.358
+        },
+        "EN": {
+          "claims": 16,
+          "modal_requirements": 10,
+          "modal_with_action": 0,
+          "modal_with_entity": 0,
+          "action_share": 0.0
+        },
+        "RU": {
+          "claims": 438,
+          "modal_requirements": 149,
+          "modal_with_action": 57,
+          "modal_with_entity": 7,
+          "action_share": 0.383
+        }
+      },
+      "golden": {
+        "passed": 6,
+        "checks": 9,
+        "failed": [
+          "V01",
+          "E01",
+          "E02"
+        ]
+      },
+      "actions": {
+        "labels": 22,
+        "filled": 13,
+        "correct": 10
+      },
+      "seconds": {
+        "upload": 147.2,
+        "analysis": 1.1
+      },
+      "warnings": 146,
+      "verified_spans": 464
+    }
+  },
+  "synthetic_same_before_after": true,
+  "synthetic": {
+    "set_A": {
+      "type": null,
+      "tp": 15,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "set_B": {
+      "type": null,
+      "tp": 7,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    }
+  },
+  "backend_tests": {
+    "baseline": 677,
+    "after": 703
+  }
+}

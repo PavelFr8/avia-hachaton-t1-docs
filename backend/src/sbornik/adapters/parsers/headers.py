@@ -8,7 +8,8 @@ from sbornik.domain.extraction.directives import canonical_directive_id
 from sbornik.domain.extraction.edition_dates import CODE
 from sbornik.domain.extraction.printed_edition import confirmed_edition
 
-DIRECTIVE = re.compile(r"директива\s+л[её]тной\s+годности", re.I)
+# OCR of scanned FAVT directives may read «ГОДНОСТИ» as «ГОДИОСТИ».
+DIRECTIVE = re.compile(r"директива\s+л[её]тной\s+год[ни]ости", re.I)
 DIRECTIVE_NUMBER = re.compile(
     rf"(?P<version_date>{DATE})(?:\s+г(?:ода|\.)?)?\s*(?:№|N[eo°])\s*"
     r"(?P<designation>\d{4}\s*[-‑–]\s*[\w.]+(?:\s*[-‑–,]\s*[\w.]+)+)",
