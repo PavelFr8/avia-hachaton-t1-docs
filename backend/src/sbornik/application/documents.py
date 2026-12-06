@@ -15,8 +15,10 @@ from sbornik.adapters.parsers import (
 )
 from sbornik.application.clock import Clock
 from sbornik.application.data_policy import (
+    check_access,
     check_office_notes,
     check_upload_text,
+    hide_personal_data,
 )
 from sbornik.domain.enums import Stage
 from sbornik.domain.models import Document, ParsedDocument, StageRecord
@@ -63,7 +65,7 @@ class DocumentService:
                     raise UnsupportedFormatError(
                         "Формат файла не поддерживается"
                     )
-                check_upload_text(Path(name).stem.replace("_", " "))
+                check_access(Path(name).stem.replace("_", " "))
                 digest = hashlib.sha256(content).hexdigest()
                 order.append(digest)
                 if digest in documents or digest in staged:
@@ -80,6 +82,9 @@ class DocumentService:
             for digest, parsed in zip(
                 staged, self._parse_all(list(staged.values()))
             ):
+                check_access(parsed.source_text)
+                parsed = hide_personal_data(parsed, digest=digest)
+                # Страховка: после скрытия текст проходит прежнюю проверку.
                 check_upload_text(parsed.source_text, digest=digest)
                 pending[digest] = parsed
             for digest, parsed in pending.items():
