@@ -18,6 +18,7 @@ from sbornik.domain.models import (
     DraftResult,
     Finding,
     FindingFilters,
+    Proposal,
 )
 from sbornik.domain.ports import Repository
 
@@ -80,9 +81,18 @@ def apply_edits(
     return draft, skipped
 
 
+def _proposal(finding: Finding) -> Proposal | None:
+    """Правка по правилу, а при решении эксперта — из рекомендации."""
+    if finding.proposal is not None:
+        return finding.proposal
+    if finding.recommendation is not None:
+        return finding.recommendation.proposal
+    return None
+
+
 def _edited_quote_value(finding: Finding, text: str) -> tuple[str, str] | None:
     """Recognize the target quote with just its proposed value edited."""
-    proposal = finding.proposal
+    proposal = _proposal(finding)
     if not proposal or not proposal.replace_from:
         return None
     old = proposal.replace_from
@@ -108,7 +118,7 @@ def _edited_quote_value(finding: Finding, text: str) -> tuple[str, str] | None:
 def _replacement(
     finding: Finding, decision: Decision
 ) -> tuple[str, str] | None:
-    proposal = finding.proposal
+    proposal = _proposal(finding)
     if decision.action == DecisionAction.ACCEPT and proposal is not None:
         if proposal.replace_from and proposal.replace_to:
             return proposal.replace_from, proposal.replace_to
@@ -125,8 +135,9 @@ def _replacement(
 
 
 def _target_doc_id(finding: Finding) -> str | None:
-    if finding.proposal is not None:
-        return finding.proposal.target_doc_id
+    proposal = _proposal(finding)
+    if proposal is not None:
+        return proposal.target_doc_id
     return None
 
 
@@ -137,16 +148,16 @@ def plan_edit(
     if decision.action == DecisionAction.REJECT:
         return None
     replacement = _replacement(finding, decision)
-    target = _target_doc_id(finding)
-    if replacement is None or target is None:
+    proposal = _proposal(finding)
+    if replacement is None or proposal is None:
         return SkippedEdit(finding.finding_id, "правку нужно внести вручную")
     replace_from, replace_to = replacement
     for claim in (finding.claim_a, finding.claim_b):
         if (
-            claim.doc_id == target
+            claim.doc_id == proposal.target_doc_id
             and (
-                not finding.proposal.target_clause
-                or claim.span.clause == finding.proposal.target_clause
+                not proposal.target_clause
+                or claim.span.clause == proposal.target_clause
             )
             and replace_from in claim.span.quote
         ):
@@ -157,7 +168,7 @@ def plan_edit(
                 replace_from,
                 replace_to,
             )
-            return target, edit
+            return claim.doc_id, edit
     return SkippedEdit(
         finding.finding_id, "заменяемый текст не найден в цитате"
     )

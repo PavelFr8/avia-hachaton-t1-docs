@@ -23,8 +23,8 @@ def test_health(client):
 def test_single_report_is_still_a_folder_in_a_zip(client, backend):
     response = client.get(f"/api/exports/{RUN_ID}?report=html")
     archive = _archive(response)
-    assert archive.namelist() == [f"{FOLDER}/", f"{FOLDER}/отчёт.html"]
-    assert archive.read(f"{FOLDER}/отчёт.html") == REPORTS["html"]
+    assert archive.namelist() == [f"{FOLDER}/", f"{FOLDER}/html/отчёт.html"]
+    assert archive.read(f"{FOLDER}/html/отчёт.html") == REPORTS["html"]
     assert "sbornik_RUN-0001.zip" in response.headers["content-disposition"]
     assert f"GET /api/analyses/{RUN_ID}/export" in backend.calls
     assert f"POST /api/analyses/{RUN_ID}/draft" not in backend.calls
@@ -32,18 +32,30 @@ def test_single_report_is_still_a_folder_in_a_zip(client, backend):
 
 def test_report_defaults_to_html(client):
     archive = _archive(client.get(f"/api/exports/{RUN_ID}"))
-    assert f"{FOLDER}/отчёт.html" in archive.namelist()
+    assert f"{FOLDER}/html/отчёт.html" in archive.namelist()
+
+
+def test_each_chosen_format_gets_its_own_folder(client, backend):
+    url = f"/api/exports/{RUN_ID}?report=json&report=html&report=json"
+    archive = _archive(client.get(url))
+    assert archive.namelist() == [
+        f"{FOLDER}/",
+        f"{FOLDER}/json/отчёт.json",
+        f"{FOLDER}/html/отчёт.html",
+    ]
+    assert archive.read(f"{FOLDER}/html/отчёт.html") == REPORTS["html"]
+    assert backend.calls.count(f"GET /api/analyses/{RUN_ID}/export") == 2
 
 
 def test_archive_keeps_original_name_after_input_removed(client, backend):
     backend.removed_docs.add("DOC-000")
     archive = _archive(client.get(f"/api/exports/{RUN_ID}"))
-    assert archive.namelist() == [f"{FOLDER}/", f"{FOLDER}/отчёт.html"]
+    assert archive.namelist() == [f"{FOLDER}/", f"{FOLDER}/html/отчёт.html"]
 
 
 def test_json_report_is_readable_and_unchanged(client):
     archive = _archive(client.get(f"/api/exports/{RUN_ID}?report=json"))
-    text = archive.read(f"{FOLDER}/отчёт.json").decode("utf-8")
+    text = archive.read(f"{FOLDER}/json/отчёт.json").decode("utf-8")
     assert json.loads(text) == json.loads(REPORTS["json"])
     assert "\n  " in text
 
@@ -54,7 +66,7 @@ def test_drafts_and_diffs_are_taken_from_backend_drafts(client, backend):
     archive = _archive(client.get(url))
     assert archive.namelist() == [
         f"{FOLDER}/",
-        f"{FOLDER}/отчёт.docx",
+        f"{FOLDER}/docx/отчёт.docx",
         f"{FOLDER}/согласованные/demo2_reglament.согласовано.txt",
         f"{FOLDER}/diff/demo2_reglament.diff",
     ]
@@ -68,7 +80,33 @@ def test_drafts_and_diffs_are_taken_from_backend_drafts(client, backend):
 def test_without_accepted_edits_only_the_report_is_packed(client):
     url = f"/api/exports/{RUN_ID}?include=drafts&include=diffs"
     archive = _archive(client.get(url))
-    assert archive.namelist() == [f"{FOLDER}/", f"{FOLDER}/отчёт.html"]
+    assert archive.namelist() == [f"{FOLDER}/", f"{FOLDER}/html/отчёт.html"]
+
+
+def test_scanned_document_gets_diff_but_no_edited_copy(client, backend):
+    # в фейковом бэкенде DOC-000 — demo1_normativ.txt, DOC-001 — demo2
+    backend.ocr_pages = {"DOC-000": [2, 3]}
+    backend.removed_docs.add("DOC-000")
+    backend.add_draft("demo1_normativ", "скан", "-7\n+5\n", "DOC-000")
+    backend.add_draft("demo2_reglament", "текст", "-0,7\n+0,4\n", "DOC-001")
+    url = f"/api/exports/{RUN_ID}?include=drafts&include=diffs"
+    archive = _archive(client.get(url))
+    names = archive.namelist()
+    copies = f"{FOLDER}/согласованные"
+    assert f"{copies}/demo1_normativ.согласовано.txt" not in names
+    assert f"{copies}/demo2_reglament.согласовано.txt" in names
+    assert f"{FOLDER}/diff/demo1_normativ.diff" in names
+    note = archive.read(f"{copies}/сканы_без_копии.txt").decode("utf-8")
+    assert "demo1_normativ.txt — OCR: стр. 2, 3" in note
+    assert "demo2_reglament" not in note
+    assert "diff" in note
+
+
+def test_scan_without_edits_adds_no_note(client, backend):
+    backend.ocr_pages = {"DOC-000": [1]}
+    url = f"/api/exports/{RUN_ID}?include=drafts"
+    names = _archive(client.get(url)).namelist()
+    assert names == [f"{FOLDER}/", f"{FOLDER}/html/отчёт.html"]
 
 
 def test_draft_outside_data_dir_is_not_read(client, backend, tmp_path):
@@ -98,5 +136,7 @@ def test_backend_down_is_502(client, backend):
 
 def test_unknown_format_or_part_is_422(client):
     assert client.get(f"/api/exports/{RUN_ID}?report=pdf").status_code == 422
+    url = f"/api/exports/{RUN_ID}?report=html&report=pdf"
+    assert client.get(url).status_code == 422
     url = f"/api/exports/{RUN_ID}?include=sources"
     assert client.get(url).status_code == 422

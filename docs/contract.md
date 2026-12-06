@@ -136,6 +136,7 @@ class Document(BaseModel):
     header_span: Span | None = None
     metadata_edited: bool = False       # человек правил метаданные
     warnings: list[str] = []
+    ocr_pages: list[int] = []           # страницы PDF, текст которых дал OCR
 
 
 class Block(BaseModel):
@@ -263,6 +264,17 @@ class Proposal(BaseModel):
     source: Literal["template", "llm"] = "template"
 
 
+class Recommendation(BaseModel):
+    """Подсказка эксперту при requires_expert. Вариант выбирает код,
+    LLM может только переписать text (проверка как у explanation).
+    Решение не принимается без эксперта."""
+    basis: Literal["stricter", "earliest_of_both"]
+    claim_ids: list[str]                # stricter — один claim, earliest_of_both — оба
+    text: str                           # «Рекомендуем … : при нём выполняется и второе требование»
+    text_source: Literal["template", "llm"] = "template"
+    proposal: Proposal | None = None    # правка, если эксперт примет рекомендацию (только stricter)
+
+
 class ConfidenceParts(BaseModel):
     extraction: float
     scope: float
@@ -304,6 +316,7 @@ class Finding(BaseModel):
     explanation_source: Literal["template", "llm"] = "template"
     llm_used: bool = False
     stale_edition_of: str | None = None # doc_id утратившей силу редакции с тем же значением (S08b)
+    recommendation: Recommendation | None = None  # только при requires_expert
     decision: Decision | None = None    # последнее решение эксперта
 
 
@@ -736,23 +749,28 @@ default: low
 | Метод и путь | Запрос | Ответ | Коды |
 |---|---|---|---|
 | `GET /api/exports/health` | — | `{status: "ok"}` | 200 |
-| `GET /api/exports/{run_id}` | query: `report=json\|html\|docx` (один формат, по умолчанию `html`); `include` — ноль или несколько из `drafts`, `diffs` (повторяется: `?include=drafts&include=diffs`) | `application/zip` | 200; 404 — запуск не найден; 409 — анализ не завершён; 422 — неизвестный формат или часть; 502 — бэкенд недоступен |
+| `GET /api/exports/{run_id}` | query: `report` — один или несколько из `json`, `html`, `docx` (повторяется: `?report=json&report=html`, по умолчанию `html`); `include` — ноль или несколько из `drafts`, `diffs` (повторяется: `?include=drafts&include=diffs`) | `application/zip` | 200; 404 — запуск не найден; 409 — анализ не завершён; 422 — неизвестный формат или часть; 502 — бэкенд недоступен |
 
-Отчёт в архиве всегда один. Нужен второй формат — выгрузка запускается ещё раз.
+Каждый выбранный формат отчёта лежит в своей папке. Повтор формата в запросе не создаёт второй папки.
 
-**Состав архива.** Архив всегда содержит одну папку с тем же именем, даже если файл в ней один:
+**Состав архива.** Архив всегда содержит одну корневую папку с тем же именем, даже если файл в ней один:
 
 ```
 Сверка_demo1_normativ_demo2_reglament_2026-12-06.zip
 └── Сверка_demo1_normativ_demo2_reglament_2026-12-06/
-    ├── отчёт.html                          отчёт в выбранном формате
+    ├── json/отчёт.json                      report=json
+    ├── html/отчёт.html                      report=html
+    ├── docx/отчёт.docx                      report=docx
     ├── согласованные/<имя>.согласовано.txt  include=drafts
+    ├── согласованные/сканы_без_копии.txt    include=drafts и есть правки в скане
     └── diff/<имя>.diff                      include=diffs
 ```
 
 Копии и diff собирает `POST /api/analyses/{run_id}/draft` бэкенда. Они есть только у документов, в которые внесены принятые правки. Если правок нет, папок `согласованные/` и `diff/` в архиве нет.
 
 Для ручной правки можно отредактировать предложенную команду «заменить … на …» или ввести исходную цитату с новым значением. Например, при исходном «Масса груза — 11 кг.» текст решения «Масса груза — 8 кг.» меняет только этот фрагмент в копии. Свободный комментарий сохраняется в журнале. В HTML и DOCX видны решение по находке и итоговый текст эксперта.
+
+**Сканы.** У документа с непустым `Document.ocr_pages` (страницы PDF, текст которых получен OCR) согласованная копия не собирается: распознанный текст может отличаться от оригинала. Для такого документа в архив идут только отчёт и diff, а в `согласованные/сканы_без_копии.txt` перечислены файлы и страницы OCR.
 
 **Имя архива и папки:** `Сверка_<документы>_<analysis_date>`.
 
@@ -761,6 +779,6 @@ default: low
 - Пробелы и символы `\ / : * ? " < > |` заменяются на `_`, повторы `_` схлопываются.
 - `Content-Disposition: attachment; filename="sbornik_<run_id>.zip"; filename*=UTF-8''<имя>.zip` — браузер берёт русское имя из `filename*`.
 
-**Расширение.** Части архива зарегистрированы в `exporter/src/sbornik_exporter/parts.py`. Новая часть — класс с полем `key` и методом `collect(context) -> list[ArchiveFile]`, добавленный в реестр `PARTS`. Новый формат отчёта — строка в `REPORT_FORMATS`.
+**Расширение.** Части архива зарегистрированы в `exporter/src/sbornik_exporter/parts.py`. Новая часть — класс с полем `key` и методом `collect(context) -> list[ArchiveFile]`, добавленный в реестр `PARTS`. Новый формат отчёта — строка в `REPORT_FORMATS`; его папка называется по ключу формата.
 
 **Окружение:** `BACKEND_URL` (по умолчанию `http://localhost:8000`), `DATA_DIR` — та же папка данных, что у бэкенда (по умолчанию `../backend/data`). Порт 8001. nginx отдаёт `/api/exports/` сервису, остальное `/api/` — бэкенду.

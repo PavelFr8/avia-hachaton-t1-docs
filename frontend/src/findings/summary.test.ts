@@ -73,3 +73,8 @@ it('scopeFindings ищет по объекту, цитате и имени фа�
   const quote = mockFindings[3].claim_a.span.quote.slice(0, 20)
   expect(scope('q=' + encodeURIComponent(quote)).map(f => f.finding_id)).toContain('FND-0004')
 })
+
+it('scopeFindings фильтрует по документу с любой стороны пары', () => {
+  expect(scope('doc=DOC-005').map(f => f.finding_id)).toEqual(['FND-0004', 'FND-0005', 'FND-0012', 'FND-0013', 'FND-0014'])
+  expect(scope('doc=DOC-003&type=reference').map(f => f.finding_id)).toEqual(['FND-0008'])
+})

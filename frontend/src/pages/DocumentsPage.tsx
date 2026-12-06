@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { api, useMocks } from '../api/client'
 import { analysisFailureText, RUN_STATUS_LABELS } from '../api/labels'
+import { PageFrame } from '../components/PageFrame'
 import { runDemo } from '../demo/demoSet'
 import './WorkspacePages.css'
 
@@ -28,6 +29,29 @@ function FileIcon({ kind }: { kind: 'upload' | 'file' | 'close' }) {
   }
   const size = kind === 'upload' ? 32 : kind === 'file' ? 22 : 18
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[kind]} /></svg>
+}
+
+/** Чекбокс в шапке: все документы в анализе, ни одного или часть (полузакрашен). */
+function SelectAllCheckbox({ selected, total, disabled, onChange }: {
+  selected: number
+  total: number
+  disabled: boolean
+  onChange: (selectAll: boolean) => void
+}) {
+  const checkbox = useRef<HTMLInputElement>(null)
+  const allSelected = total > 0 && selected === total
+  const someSelected = selected > 0 && !allSelected
+  useEffect(() => {
+    if (checkbox.current) checkbox.current.indeterminate = someSelected
+  }, [someSelected])
+  return <label className="erp-select-all" title={allSelected ? 'Снять выбор со всех' : 'Выбрать все'}>
+    <input ref={checkbox} type="checkbox" className="corpus-ui-check"
+      aria-label="Выбрать все документы"
+      checked={allSelected} disabled={disabled || total === 0}
+      onChange={() => onChange(!allSelected)}
+    />
+    <span className="erp-select-all-text" aria-hidden="true">Выбрать все</span>
+  </label>
 }
 
 export function DocumentsPage() {
@@ -131,11 +155,18 @@ export function DocumentsPage() {
     upload.mutate(files)
   }
 
+  const runButton = <button type="button" className="erp-btn erp-primary" disabled={selectedIds.length === 0 || locked} onClick={() => analyze.mutate()}>
+    {working ? 'Анализ…' : useMocks ? 'Открыть пример анализа' : `Запустить анализ (${selectedIds.length})`}
+  </button>
+  const actions = <>
+    {runButton}
+    {!useMocks && <button type="button" className="erp-btn" disabled={locked} onClick={() => demo.mutate()}>Попробовать на примере</button>}
+    {!useMocks && health.data && <span className="erp-meta">LLM · {health.data.llm_mode}</span>}
+  </>
+
   return (
-    <section className="corpus-ui-page corpus-ui-upload">
-      <Link to="/history" className="corpus-ui-back">Мои проверки</Link>
-      <header className="corpus-ui-heading"><h1>Новая проверка</h1></header>
-      <section className="corpus-ui-panel corpus-ui-upload-form" aria-label="Документы проверки">
+    <PageFrame title="Новая проверка" back={{ to: '/history', label: 'Мои проверки' }} actions={actions} className="corpus-ui-upload">
+      <section className="erp-list" aria-label="Документы проверки">
         {!useMocks && (
           <div
             className={`corpus-ui-dropzone${dragging ? ' is-dragover' : ''}`}
@@ -152,8 +183,8 @@ export function DocumentsPage() {
             />
             <div className="corpus-ui-dropzone-content">
               <FileIcon kind="upload" />
-              <strong>Перетащите документы</strong>
-              <span className="corpus-ui-btn corpus-ui-secondary">Выбрать файлы</span>
+              <strong>Перетащите документы сюда или</strong>
+              <span className="erp-btn">Выбрать файлы…</span>
               <small id="upload-formats">TXT, Markdown (.md), DOCX, PDF с текстовым слоем, XLSX · Открытые или синтетические документы</small>
             </div>
           </div>
@@ -170,63 +201,62 @@ export function DocumentsPage() {
         )}
 
         {list.length > 0 && (
-          <>
-            <div className="corpus-ui-files-heading"><h2>Добавленные документы</h2><span>{list.length}</span></div>
-            <ul className="corpus-ui-files">
-              {list.map(doc => (
-                <li key={doc.doc_id}>
-                  {!useMocks && (
-                    <input type="checkbox" className="corpus-ui-check"
-                      aria-label={`Включить в анализ ${doc.file_name}`}
-                      checked={selectedIds.includes(doc.doc_id)} disabled={locked}
-                      onChange={event => setSelection(event.target.checked
-                        ? [...selectedIds, doc.doc_id]
-                        : selectedIds.filter(id => id !== doc.doc_id))}
-                    />
-                  )}
-                  <span className="corpus-ui-file-icon"><FileIcon kind="file" /></span>
-                  <div className="corpus-ui-file-info">
-                    <button className="corpus-ui-filename"
-                      aria-label={`Открыть текст ${doc.file_name}`}
-                      aria-haspopup="dialog" type="button"
-                      onClick={event => { previewTrigger.current = event.currentTarget; setPreviewId(doc.doc_id) }}
-                    >{doc.file_name}</button>
-                    <span>{[doc.designation, doc.edition && `ред. ${doc.edition}`, doc.version_date].filter(Boolean).join(' · ') || doc.format.toUpperCase()}</span>
-                  </div>
-                  {!useMocks && (
-                    <button type="button" className="corpus-ui-icon-btn" disabled={locked}
-                      title="Удалить из загруженных документов" onClick={() => remove.mutate(doc.doc_id)} aria-label={`Убрать ${doc.file_name}`}
-                    ><FileIcon kind="close" /></button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </>
+          <div className="erp-grid-wrap"><table className="erp-grid erp-docs">
+            <caption className="rv-sr">Добавленные документы</caption>
+            <thead><tr>
+              {!useMocks && <th className="erp-docs-check">
+                <SelectAllCheckbox selected={selectedIds.length} total={list.length} disabled={locked}
+                  onChange={selectAll => setSelection(selectAll ? null : [])} />
+              </th>}
+              <th>Файл</th><th>Обозначение</th><th>Тип</th><th>Уровень</th><th>Редакция</th><th>Дата</th><th>Формат</th>
+              {!useMocks && <th className="erp-docs-remove"><span className="rv-sr">Убрать</span></th>}
+            </tr></thead>
+            <tbody>{list.map(doc => (
+              <tr key={doc.doc_id}>
+                {!useMocks && <td className="erp-docs-check">
+                  <input type="checkbox" className="corpus-ui-check"
+                    aria-label={`Включить в анализ ${doc.file_name}`}
+                    checked={selectedIds.includes(doc.doc_id)} disabled={locked}
+                    onChange={event => setSelection(event.target.checked
+                      ? [...selectedIds, doc.doc_id]
+                      : selectedIds.filter(id => id !== doc.doc_id))}
+                  />
+                </td>}
+                <td className="erp-docs-name">
+                  <button className="corpus-ui-filename"
+                    aria-label={`Открыть текст ${doc.file_name}`}
+                    aria-haspopup="dialog" type="button"
+                    onClick={event => { previewTrigger.current = event.currentTarget; setPreviewId(doc.doc_id) }}
+                  >{doc.file_name}</button>
+                </td>
+                <td data-label="Обозначение">{doc.designation ?? '—'}</td>
+                <td data-label="Тип">{doc.doc_type ? documentTypeLabels[doc.doc_type] : '—'}</td>
+                <td data-label="Уровень">{doc.priority_level ?? '—'}</td>
+                <td data-label="Редакция">{doc.edition ?? '—'}</td>
+                <td data-label="Дата" className="erp-run-date">{doc.version_date ? doc.version_date.split('-').reverse().join('.') : '—'}</td>
+                <td data-label="Формат">{doc.format.toUpperCase()}</td>
+                {!useMocks && <td className="erp-docs-remove">
+                  <button type="button" className="corpus-ui-icon-btn" disabled={locked}
+                    title="Удалить из загруженных документов" onClick={() => remove.mutate(doc.doc_id)} aria-label={`Убрать ${doc.file_name}`}
+                  ><FileIcon kind="close" /></button>
+                </td>}
+              </tr>
+            ))}</tbody>
+          </table></div>
         )}
-        {remove.error && <p className="corpus-ui-feedback" role="alert">Не удалось убрать документ. {remove.error.message}</p>}
-
-        <div className="corpus-ui-actions">
-          <button type="button" className="corpus-ui-btn corpus-ui-primary" disabled={selectedIds.length === 0 || locked} onClick={() => analyze.mutate()}>
-            {working ? 'Анализ…' : useMocks ? 'Открыть пример анализа' : `Запустить анализ (${selectedIds.length})`}
-          </button>
-          {!useMocks && (
-            <button type="button" className="corpus-ui-btn corpus-ui-secondary" disabled={locked} onClick={() => demo.mutate()}>
-              Попробовать на примере
-            </button>
-          )}
-          {!useMocks && health.data && <span className="corpus-ui-meta">LLM · {health.data.llm_mode}</span>}
-        </div>
-        {status && <p className="corpus-ui-feedback" role="status">{runId} · {RUN_STATUS_LABELS[status]}{status === 'running' && run.data?.stage && ` · ${stageLabels[run.data.stage]}`}</p>}
-        {analyze.error && <p className="corpus-ui-feedback" role="alert">Не удалось запустить анализ. {analyze.error.message}</p>}
-        {demo.error && <p className="corpus-ui-feedback" role="alert">Не удалось запустить пример. {demo.error.message}</p>}
-        {run.error && (
-          <div className="corpus-ui-feedback" role="alert">
-            <p>Не удалось получить статус {runId}. {run.error.message}</p>
-            <button type="button" className="corpus-ui-link" onClick={() => run.refetch()}>Проверить статус</button>
-          </div>
-        )}
-        {status === 'failed' && <p className="corpus-ui-feedback" role="alert">{analysisFailureText(run.data?.error)}</p>}
+        {list.length > 0 && <footer className="erp-statusbar"><span>Документов: {list.length}</span><span>В анализе: {selectedIds.length}</span></footer>}
       </section>
+      {remove.error && <p className="corpus-ui-feedback" role="alert">Не удалось убрать документ. {remove.error.message}</p>}
+      {status && <p className="corpus-ui-feedback" role="status">{runId} · {RUN_STATUS_LABELS[status]}{status === 'running' && run.data?.stage && ` · ${stageLabels[run.data.stage]}`}</p>}
+      {analyze.error && <p className="corpus-ui-feedback" role="alert">Не удалось запустить анализ. {analyze.error.message}</p>}
+      {demo.error && <p className="corpus-ui-feedback" role="alert">Не удалось запустить пример. {demo.error.message}</p>}
+      {run.error && (
+        <div className="corpus-ui-feedback" role="alert">
+          <p>Не удалось получить статус {runId}. {run.error.message}</p>
+          <button type="button" className="corpus-ui-link" onClick={() => run.refetch()}>Проверить статус</button>
+        </div>
+      )}
+      {status === 'failed' && <p className="corpus-ui-feedback" role="alert">{analysisFailureText(run.data?.error)}</p>}
 
       {previewDoc && (
         <dialog ref={previewDialog} className="corpus-ui-document-dialog" aria-labelledby="document-preview-title"
@@ -259,6 +289,6 @@ export function DocumentsPage() {
           </div>
         </dialog>
       )}
-    </section>
+    </PageFrame>
   )
 }

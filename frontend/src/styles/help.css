@@ -1,8 +1,8 @@
 /* Помощь: вопросы и ответы. Только токены из tokens.css. */
 .help { max-width: 900px; display: grid; align-content: start; gap: calc(var(--space) * 3); }
 .help-intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-.help-status { color: var(--muted); font-size: 14px; }
-.help-error { padding: 10px 14px; border-radius: var(--radius-sm); background: var(--amber-bg); color: var(--ink); font-size: 14px; }
+.help-status { color: var(--muted); font-size: 16px; }
+.help-error { padding: 10px 14px; border-radius: var(--radius-sm); background: var(--amber-bg); color: var(--ink); font-size: 16px; }
 .help-topics { display: grid; gap: 8px; }
 .help-group { border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); }
 .help-group[open] { border-color: var(--cyan-dark); }
@@ -31,7 +31,7 @@
 .help-topics details[open] > summary .help-chevron { transform: rotate(180deg); }
 .help-questions { padding-inline: clamp(14px, 2.4vw, 22px); }
 .help-question { border-top: 1px solid var(--line); }
-.help-question > summary { padding-block: 10px; font-size: 15px; font-weight: 500; }
+.help-question > summary { padding-block: 10px; font-size: 17px; font-weight: 500; }
 .help-question > summary:hover, .help-question[open] > summary { color: var(--cyan-dark); }
 .help-question .help-chevron { width: 16px; height: 16px; }
 .help-question p { max-width: 65ch; margin: 0 0 16px; color: var(--muted); line-height: 1.55; white-space: pre-line; }

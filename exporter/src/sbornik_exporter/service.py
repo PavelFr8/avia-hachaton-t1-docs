@@ -21,15 +21,19 @@ class ExportService:
         self._data_dir = data_dir
 
     def build(
-        self, run_id: str, report_format: str, include: list[str]
+        self, run_id: str, report_formats: list[str], include: list[str]
     ) -> ExportResult:
-        """Отчёт в одном формате плюс выбранные части архива."""
+        """Отчёт в выбранных форматах (по папке на формат) и части архива."""
         run = self._backend.run(run_id)
         if run.status != "done":
             raise RunNotReadyError("Анализ ещё не завершён")
-        name = archive_name(self._backend.file_names(run), run.analysis_date)
-        context = ExportContext(run, self._backend, self._data_dir)
-        files = [report_file(context, report_format)]
+        documents = self._backend.documents(run)
+        name = archive_name(
+            [doc.file_name for doc in documents], run.analysis_date
+        )
+        context = ExportContext(run, self._backend, self._data_dir, documents)
+        unique_formats = list(dict.fromkeys(report_formats))
+        files = [report_file(context, fmt) for fmt in unique_formats]
         for key, part in PARTS.items():
             if key in include:
                 files.extend(part.collect(context))

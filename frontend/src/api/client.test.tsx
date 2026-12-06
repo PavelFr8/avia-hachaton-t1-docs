@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
-import { FindingList } from '../components/FindingList'
+import { FindingsTable } from '../components/FindingsTable'
+import { evidenceValue } from '../components/reviewPresentation'
 import { filterFindings } from './client'
 import { mockFindings } from './mocks'
 
@@ -18,10 +19,13 @@ describe('моки из contracts/', () => {
     expect(byDoc.every((f) => [f.claim_a.doc_id, f.claim_b.doc_id].includes('DOC-005'))).toBe(true)
   })
 
-  it('список показывает обе цитаты находки', () => {
+  it('таблица показывает значения и места обеих сторон находки', () => {
     const finding = mockFindings[0]
-    render(<MemoryRouter><FindingList findings={[finding]} documents={{}} detailUrl={id => '/findings?finding=' + id}/></MemoryRouter>)
-    expect(screen.getByText(finding.claim_a.span.quote)).toBeTruthy()
-    expect(screen.getByText(finding.claim_b.span.quote)).toBeTruthy()
+    render(<MemoryRouter><FindingsTable findings={[finding]} numberOf={() => 1} documents={{}} onSelect={() => {}}
+      sort={{ key: 'number', direction: 'ascending' }} onSortChange={() => {}} /></MemoryRouter>)
+    for (const claim of [finding.claim_a, finding.claim_b]) {
+      expect(screen.getByText(evidenceValue(claim)!)).toBeTruthy()
+      expect(screen.getByText(`${claim.doc_id}, ${claim.span.clause_label}`)).toBeTruthy()
+    }
   })
 })

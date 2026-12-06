@@ -102,4 +102,11 @@ python3 eval/real_quality.py eval/results/holdout-replay.json \
   eval/results/transfer-replay.json --output eval/results/real-quality.json
 ```
 
-Дата в сводке берётся из завершившегося позже из двух запусков. На результат OCR могут влиять версия Tesseract и языковые модели. В опубликованном прогоне использован Tesseract 5.5.5. SHA-256 файлов языков: `rus.traineddata` — `e16e5e036cce1d9ec2b00063cf8b54472625b9e14d893a169e2b0dedeb4df225`, `eng.traineddata` — `7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2`. Полные исходные тексты и подробные выгрузки остаются в локальном каталоге `eval/results/`.
+Дата в сводке берётся из завершившегося позже из двух запусков. На результат OCR могут влиять версия Tesseract и языковые модели. В опубликованном прогоне использован Tesseract 5.5.5 со следующими файлами языков.
+
+| Файл | SHA-256 |
+| --- | --- |
+| `rus.traineddata` | `e16e5e036cce1d9ec2b00063cf8b54472625b9e14d893a169e2b0dedeb4df225` |
+| `eng.traineddata` | `7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2` |
+
+Полные исходные тексты и подробные выгрузки остаются в локальном каталоге `eval/results/`.

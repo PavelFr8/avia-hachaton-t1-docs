@@ -143,3 +143,31 @@ it('кнопка «Попробовать на примере» загружае
   expect(await screen.findByRole('heading', { name: '/findings?run=RUN-0040' })).toBeTruthy()
   expect(analysis).toEqual({ llm_mode: 'off', doc_ids: ['DOC-200', 'DOC-201'] })
 })
+
+it('«Выбрать все» в шапке таблицы снимает и ставит все документы в анализ', async () => {
+  const documents = ['a', 'b', 'c'].map((name, i) => ({
+    ...mockDocuments[0], doc_id: `DOC-00${i + 1}`, file_name: `${name}.txt`,
+  }))
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url === '/api/health') return Response.json({ llm_mode: 'off' })
+    if (url === '/api/documents') return Response.json(documents)
+    throw new Error(`Неожиданный запрос ${url}`)
+  }))
+  showPage()
+  await screen.findByText('a.txt')
+  const all = screen.getByRole('checkbox', { name: 'Выбрать все документы' }) as HTMLInputElement
+  expect(all.checked).toBe(true)
+
+  fireEvent.click(all)
+  expect(all.checked).toBe(false)
+  expect((screen.getByRole('button', { name: 'Запустить анализ (0)' }) as HTMLButtonElement).disabled).toBe(true)
+
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Включить в анализ b.txt' }))
+  expect(all.checked).toBe(false)
+  expect(all.indeterminate).toBe(true)
+
+  fireEvent.click(all)
+  expect(all.checked).toBe(true)
+  expect(all.indeterminate).toBe(false)
+  expect(screen.getByRole('button', { name: 'Запустить анализ (3)' })).toBeTruthy()
+})
