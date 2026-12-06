@@ -111,7 +111,12 @@ def load_lexicons(path: Path) -> Lexicons:
 
     patterns = read("claims.yaml")
     reader = read("txt_reader.yaml")["patterns"]
-    for key in ("body_supersedes", "revoke_directive", "directive_revoked"):
+    for key in (
+        "body_supersedes",
+        "revoke_directive",
+        "directive_revoked",
+        "directive_works_stopped",
+    ):
         patterns[key] = reader[key]
     modality = read("modality.yaml")
     return Lexicons(

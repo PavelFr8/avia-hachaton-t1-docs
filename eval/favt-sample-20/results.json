@@ -76,34 +76,100 @@
     },
     "after": {
       "verdicts": {
-        "conflict": 1,
-        "version": 3,
-        "insufficient_data": 3
+        "version": 4,
+        "insufficient_data": 2
       },
-      "conflicts": 1,
-      "conflict_cards": [
+      "conflicts": 0,
+      "conflict_cards": [],
+      "cards": [
         {
-          "verdict": "conflict",
+          "verdict": "version",
+          "rule": "explicit_supersede",
+          "sides": [
+            [
+              "DOC-001",
+              "header"
+            ],
+            [
+              "DOC-002",
+              "2"
+            ]
+          ]
+        },
+        {
+          "verdict": "version",
+          "rule": "explicit_supersede",
+          "sides": [
+            [
+              "DOC-004",
+              "header"
+            ],
+            [
+              "DOC-005",
+              "1"
+            ]
+          ]
+        },
+        {
+          "verdict": "version",
+          "rule": "explicit_supersede",
+          "sides": [
+            [
+              "DOC-015",
+              "header"
+            ],
+            [
+              "DOC-002",
+              "3"
+            ]
+          ]
+        },
+        {
+          "verdict": "version",
+          "rule": "explicit_supersede",
+          "sides": [
+            [
+              "DOC-018",
+              "header"
+            ],
+            [
+              "DOC-016",
+              "6"
+            ]
+          ]
+        },
+        {
+          "verdict": "insufficient_data",
           "rule": "expert",
           "sides": [
-            {
-              "doc_id": "DOC-017",
-              "clause": "3.а",
-              "page": 6,
-              "quote": "Проверку необходимо проводить при температуре от 0°С до 30°C и\nотносительной влажности не выше 90%."
-            },
-            {
-              "doc_id": "DOC-018",
-              "clause": "2.3.а",
-              "page": 7,
-              "quote": "Проверку необходимо проводить при температуре от 13°C до 30°С и\nотносительной влажности не выше 90%."
-            }
+            [
+              "DOC-006",
+              "1.а"
+            ],
+            [
+              "DOC-006",
+              "1.б"
+            ]
+          ]
+        },
+        {
+          "verdict": "insufficient_data",
+          "rule": "expert",
+          "sides": [
+            [
+              "DOC-006",
+              "1.б"
+            ],
+            [
+              "DOC-006",
+              "1.2"
+            ]
           ]
         }
       ],
       "coverage": {
         "ALL": {
-          "claims": 448,
+          "claims": 450,
           "modal_requirements": 162,
           "modal_with_action": 59,
           "modal_with_entity": 6,
@@ -117,7 +183,7 @@
           "action_share": 0.0
         },
         "RU": {
-          "claims": 432,
+          "claims": 434,
           "modal_requirements": 152,
           "modal_with_action": 59,
           "modal_with_entity": 6,
@@ -136,11 +202,11 @@
         "correct": 10
       },
       "seconds": {
-        "upload": 153.9,
+        "upload": 154.9,
         "analysis": 1.1
       },
       "warnings": 146,
-      "verified_spans": 467
+      "verified_spans": 468
     }
   },
   "macos": {
@@ -238,7 +304,7 @@
         "correct": 10
       },
       "seconds": {
-        "upload": 146.1,
+        "upload": 147.2,
         "analysis": 1.1
       },
       "warnings": 146,
@@ -268,6 +334,6 @@
   },
   "backend_tests": {
     "baseline": 677,
-    "after": 696
+    "after": 703
   }
 }
