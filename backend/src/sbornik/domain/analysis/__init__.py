@@ -21,6 +21,7 @@ from sbornik.domain.analysis.observations import observation_evaluation
 from sbornik.domain.analysis.phrasing import explain  # noqa: F401 (public API)
 from sbornik.domain.analysis.proposals import proposal_for
 from sbornik.domain.analysis.recommendations import recommend
+from sbornik.domain.analysis.slot_pairs import slot_pairs
 from sbornik.domain.analysis.source_authority import (
     apply_source_instructions,
     review_disputed_priorities,
@@ -174,6 +175,10 @@ def analyze(
         for claim in claims
     }
     pairs = _candidate_pairs(claims, covered_refs, keys)
+    paired = {frozenset((a.claim_id, b.claim_id)) for a, b in pairs}
+    for claim_a, claim_b in slot_pairs(claims, keys):
+        if frozenset((claim_a.claim_id, claim_b.claim_id)) not in paired:
+            pairs.append(_ordered_pair(claim_a, claim_b))
 
     issue_spans = {}
     for claim in claims:

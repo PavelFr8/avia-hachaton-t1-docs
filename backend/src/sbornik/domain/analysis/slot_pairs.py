@@ -1,0 +1,184 @@
+"""Pair numeric claims that have no named subject by their wording.
+
+The extractor often reads a value («более двух часов») but not the object
+it limits. Such a claim gets no canonical key, so it is never compared.
+Here the number is replaced by a slot and the remaining wording is
+compared across documents:
+
+1. similarity — how close the wording around the slot is;
+2. mutual best match — each claim pairs with at most one claim per
+   document, so «одного часа» is not compared with «двух часов» in the
+   same sentence;
+3. veto — if the texts differ in a qualifier («дневное» / «ночное»,
+   «RRJ-95B» / «RRJ-95LR», «выше» / «ниже») or inside «для … / при …»,
+   they set different conditions and are not paired at all.
+
+The verdict is still computed by the regular pair evaluation.
+"""
+
+from collections.abc import Callable, Sequence
+from difflib import SequenceMatcher
+from functools import lru_cache
+import re
+
+from rapidfuzz import fuzz
+
+from sbornik.domain.enums import ClaimKind
+from sbornik.domain.extraction.context import _morphology
+from sbornik.domain.models import Claim
+
+# Scores are in [0, 1]. Chosen on the dev pairs before the 18 frozen
+# control scenarios were replayed; see eval/slot-pairs/README.md.
+SIMILARITY_THRESHOLD = 0.75
+
+Similarity = Callable[[Sequence[str], Sequence[str]], list[list[float]]]
+
+_SLOT = "N"
+_WORD = re.compile(r"[\w-]+|[°%]")
+_QUALIFIER_POS = {"ADJF", "ADJS", "COMP", "PRTF"}
+_CODE = "CODE"
+_CONDITION_HEADS = {"для", "при"}
+_CONDITION_TAILS = {"время", "период", "серия", "сезон"}
+_CONDITION_LOOKBACK = 3
+
+
+@lru_cache(maxsize=4096)
+def _lemma(token: str) -> tuple[str, str]:
+    if token == _SLOT.lower():
+        return _SLOT, "SLOT"
+    if re.search(r"\d|[a-z]", token):
+        return token, _CODE
+    parse = _morphology().parse(token)[0]
+    return parse.normal_form, str(parse.tag.POS)
+
+
+def _lemmas(text: str) -> list[tuple[str, str]]:
+    return [_lemma(token) for token in _WORD.findall(text.casefold())]
+
+
+def slot_context(claim: Claim) -> str:
+    """Quote with the measured value replaced by a slot."""
+    quote = claim.span.quote
+    raw = claim.value.raw if claim.value else ""
+    position = quote.find(raw) if raw else -1
+    if position < 0:
+        return quote
+    after = position + len(raw)
+    return f"{quote[:position]} {_SLOT} {quote[after:]}"
+
+
+def lexical_similarity(
+    left: Sequence[str], right: Sequence[str]
+) -> list[list[float]]:
+    """Word-set overlap of lemmatised contexts, insensitive to order."""
+    left_lemmas = [" ".join(w for w, _ in _lemmas(text)) for text in left]
+    right_lemmas = [" ".join(w for w, _ in _lemmas(text)) for text in right]
+    return [
+        [fuzz.token_set_ratio(a, b) / 100 for b in right_lemmas]
+        for a in left_lemmas
+    ]
+
+
+def contrasting_condition(left: str, right: str) -> str | None:
+    """Return the differing condition, or None if one text restates the
+    other. Inserted or dropped words are allowed; replaced qualifiers and
+    replacements inside «для … / при …» are not."""
+    left_lemmas, right_lemmas = _lemmas(left), _lemmas(right)
+    left_words = [word for word, _ in left_lemmas]
+    right_words = [word for word, _ in right_lemmas]
+    matcher = SequenceMatcher(a=left_words, b=right_words, autojunk=False)
+    for operation, i1, i2, j1, j2 in matcher.get_opcodes():
+        if operation != "replace":
+            continue
+        left_qualifiers = {
+            word
+            for word, pos in left_lemmas[i1:i2]
+            if pos in _QUALIFIER_POS or pos == _CODE
+        }
+        right_qualifiers = {
+            word
+            for word, pos in right_lemmas[j1:j2]
+            if pos in _QUALIFIER_POS or pos == _CODE
+        }
+        if (
+            left_qualifiers
+            and right_qualifiers
+            and left_qualifiers != right_qualifiers
+        ):
+            return (
+                f"{', '.join(sorted(left_qualifiers))} / "
+                f"{', '.join(sorted(right_qualifiers))}"
+            )
+        lookback = set(left_words[max(0, i1 - _CONDITION_LOOKBACK) : i1])
+        following = set(left_words[i2 : i2 + 1]) | set(
+            right_words[j2 : j2 + 1]
+        )
+        if lookback & _CONDITION_HEADS or following & _CONDITION_TAILS:
+            return (
+                f"{' '.join(left_words[i1:i2])} / "
+                f"{' '.join(right_words[j1:j2])}"
+            )
+    return None
+
+
+def _measured(claim: Claim) -> bool:
+    value = claim.value
+    return (
+        claim.kind == ClaimKind.QUANTITY
+        and value is not None
+        and value.base_unit is not None
+        and (value.base_low is not None or value.base_high is not None)
+    )
+
+
+def _same_bounds(claim_a: Claim, claim_b: Claim) -> bool:
+    a, b = claim_a.value, claim_b.value
+    return (a.base_low, a.base_high) == (b.base_low, b.base_high)
+
+
+def _unnamed(key: tuple[str, ...] | None) -> bool:
+    """No subject was extracted. A «wording» key pairs only claims whose
+    surrounding text is identical, so a paraphrase still needs a match."""
+    return key is None or key[0] == "wording"
+
+
+def _best(scores: list[float]) -> int:
+    return max(range(len(scores)), key=lambda index: scores[index])
+
+
+def slot_pairs(
+    claims: Sequence[Claim],
+    keys: dict[str, tuple[str, ...] | None],
+    similarity: Similarity = lexical_similarity,
+) -> list[tuple[Claim, Claim]]:
+    """Pairs of unnamed numeric claims from different documents."""
+    by_document: dict[str, list[Claim]] = {}
+    for claim in claims:
+        if _unnamed(keys.get(claim.claim_id)) and _measured(claim):
+            by_document.setdefault(claim.doc_id, []).append(claim)
+
+    pairs = []
+    documents = sorted(by_document)
+    for index, left_doc in enumerate(documents):
+        for right_doc in documents[index + 1 :]:
+            left = by_document[left_doc]
+            right = by_document[right_doc]
+            left_texts = [slot_context(claim) for claim in left]
+            right_texts = [slot_context(claim) for claim in right]
+            scores = similarity(left_texts, right_texts)
+            columns = [list(column) for column in zip(*scores)]
+            for i, claim_a in enumerate(left):
+                j = _best(scores[i])
+                if _best(columns[j]) != i:
+                    continue
+                if scores[i][j] < SIMILARITY_THRESHOLD:
+                    continue
+                claim_b = right[j]
+                if claim_a.value.base_unit != claim_b.value.base_unit:
+                    continue
+                if _same_bounds(claim_a, claim_b):
+                    continue
+                if contrasting_condition(left_texts[i], right_texts[j]):
+                    continue
+                pairs.append((claim_a, claim_b))
+    return pairs
