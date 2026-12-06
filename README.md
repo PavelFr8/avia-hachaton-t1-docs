@@ -67,3 +67,4 @@ LLM_MODE=off make run
 - [Правила сравнения и выбора правки](docs/decision-logic.md)
 - [Реестр 107 исходных PDF Росавиации](corpus/real/archive-2026-12-05/Реестр.csv) и [демонстрационные выписки](corpus/real/README.md)
 - [Методика проверки и наборы данных](eval/README.md)
+- [Инструкции для агентов](AGENTS.md), [шаблон постановки задачи](docs/development.md#10-как-поставить-задачу-агенту) и [журнал проверок при разработке](docs/integration-log.md)

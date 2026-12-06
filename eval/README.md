@@ -71,3 +71,5 @@ python3 eval/real_quality.py "$HOLDOUT_REPLAY" "$TRANSFER_REPLAY" --output /tmp/
 | `eng.traineddata` | `7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2` |
 
 Полные исходные тексты и подробные выгрузки остаются в локальном каталоге `eval/results/`.
+
+Историческое сравнение версий парсера на 20 PDF доступно вместе с исходной разметкой и командой воспроизведения. [Протокол испытания на 20 PDF](https://github.com/PavelFr8/avia-hachaton-t1-docs/tree/2f85ffe38a35075e271225f440c8bf70855f783a/eval/favt-sample-20)
