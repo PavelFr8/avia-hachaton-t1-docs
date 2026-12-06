@@ -24,13 +24,14 @@ export function useSelectedRun(pollActive = false) {
   })
   const selectedRun = selectRun(runs.data ?? [], requested)
   const runId = requested || selectedRun?.run_id
+  const params = new URLSearchParams(search)
+  if (runId) params.set('run', runId)
+  const runSearch = params.toString()
 
   useEffect(() => {
     if (requested || !runId) return
-    const params = new URLSearchParams(search)
-    params.set('run', runId)
-    void navigate({ search: params.toString(), hash }, { replace: true })
-  }, [requested, runId, search, hash, navigate])
+    void navigate({ search: runSearch, hash }, { replace: true })
+  }, [requested, runId, runSearch, hash, navigate])
 
-  return { runs, runId, selectedRun }
+  return { runs, runId, selectedRun, runSearch }
 }

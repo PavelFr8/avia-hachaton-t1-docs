@@ -416,7 +416,7 @@ export function AdminPage() {
   const navigate = useNavigate()
   const view = [overview, technical, ...archiveViews].find(item => item.sections.includes(hash)) ?? overview
   const live = view === overview || view === technical
-  const { runs, runId, selectedRun } = useSelectedRun(live)
+  const { runs, runId, selectedRun, runSearch } = useSelectedRun(live)
   const status = selectedRun?.status
   const unfinished = status === 'queued' || status === 'running'
   const metrics = useQuery({
@@ -449,10 +449,10 @@ export function AdminPage() {
     </> : undefined}>
       {useMocks && <p className="quality-demo-note">Открыт демонстрационный режим. Показаны примеры данных для интерфейса.</p>}
       <nav className="quality-nav" aria-label="Разделы метрик">
-        {[overview, technical].map(item => <Link key={item.href} to={{ search, hash: item.href }} aria-current={view === item ? 'page' : undefined}>
+        {[overview, technical].map(item => <Link key={item.href} to={{ search: runSearch, hash: item.href }} aria-current={view === item ? 'page' : undefined}>
           {item.label}
         </Link>)}
-        <Link to={{ search, hash: '#benchmarks' }} aria-current={live ? undefined : 'page'}>Контрольные испытания</Link>
+        <Link to={{ search: runSearch, hash: '#benchmarks' }} aria-current={live ? undefined : 'page'}>Контрольные испытания</Link>
       </nav>
       {(runs.isLoading || metrics.isLoading) && <p role="status">Загружаем метрики…</p>}
       {(runs.error || metrics.error) && <div className="corpus-ui-feedback" role="alert">
@@ -475,7 +475,7 @@ export function AdminPage() {
       {metrics.isSuccess && !live && <>
         <p className="quality-scope">Здесь опубликованы результаты отдельных контрольных испытаний. У каждого замера указаны набор данных и версия программы.</p>
         <nav className="quality-nav" aria-label="Контрольные испытания">{archiveViews.map(item =>
-          <Link key={item.href} to={{ search, hash: item.href }} aria-current={view === item ? 'page' : undefined}>{item.label}</Link>
+          <Link key={item.href} to={{ search: runSearch, hash: item.href }} aria-current={view === item ? 'page' : undefined}>{item.label}</Link>
         )}</nav>
         {view.href === '#benchmarks' && <QualityBenchmarks reports={metrics.data.benchmarks}/>}
         {view.href === '#document-evidence' && <>
