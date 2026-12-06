@@ -281,6 +281,12 @@ def _summary(
         for verdict in Verdict
         if verdict != Verdict.CONFLICT and counts[verdict]
     )
+    if not conflicts and counts[Verdict.VERSION]:
+        stats.append(
+            "В строку «Противоречия» входят несовместимые требования, "
+            "действующие одновременно. Замена или отмена прежнего "
+            "документа учитывается в строке «Редакция»."
+        )
     _, benchmark = evaluate_snapshot(
         repository,
         run,
@@ -534,12 +540,7 @@ def run_answer(
                 severity=Severity.HIGH if critical else None,
             )
             findings = repository.list_findings(run.run_id, filters)
-            if (
-                filters.verdict
-                and count_request
-                and not critical
-                and not findings
-            ):
+            if filters.verdict and not critical and not findings:
                 return _summary(repository, run, documents)
             return _list_findings(
                 "Противоречий" if filters.verdict else "Находок", findings

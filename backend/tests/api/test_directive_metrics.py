@@ -93,10 +93,12 @@ def test_pdf_pairs_are_scored_against_this_run(client, container, snapshot):
         "Дай сводку по конфликтам",
         "Почему в разборе пар 3 строки, а противоречий 0?",
         "Сколько противоречий?",
+        "Почему нет противоречий, если в документах есть отмены?",
     ):
         stats = ask(question)
         assert "Находок: 2." in stats and "Противоречий: 0." in stats
         assert "Редакция — 2" in stats
+        assert "действующие одновременно" in stats
         assert "Карточек с прямой отменой — 2" in stats
         assert "подтверждено 1" in stats and "лишних карточек — 1" in stats
         assert "Пропущено 1 из 2" in stats
