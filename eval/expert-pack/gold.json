@@ -1,0 +1,685 @@
+{
+  "dataset": "Контрольный комплект организатора, 8 Markdown",
+  "source": "korpus-kontrolnyy.zip",
+  "source_sha256": "3a5f3f8bf5f091b53caf8610e0aab86ba68ed489fa45db622a3c67f5ab4ca0b4",
+  "source_readme_sha256": "5ac08fd8a0e60ad6fd57faf00bc50fb1bc2769b85d54ea5cee7187fc1800af9e",
+  "source_kind": "organizer_exercise",
+  "annotation_by": "Codex, независимая техническая разметка команды по исходному тексту",
+  "official_key": false,
+  "created_at": "2026-12-06T00:47:18.854408+00:00",
+  "scope": "Явные межфайловые расхождения в нормативных числах одного параметра. Две стороны одного параметра с равным нормализованным значением совместимы.",
+  "documents": [
+    {
+      "file": "doc01.md",
+      "sha256": "4e73b641e6c80f76338536cb77cba9d343c8050c1c55144d0b923c79e29511b1"
+    },
+    {
+      "file": "doc02.md",
+      "sha256": "0ffb0be9f5d8a42c25bbacbd36f7ae0cdf8d8f61425c0000aeaa298eeb9ce392"
+    },
+    {
+      "file": "doc03.md",
+      "sha256": "0638a06500b9a6e9a1279f9cf4eaa06fb31b1094f16204e10c8efd57ffdb9e1e"
+    },
+    {
+      "file": "doc04.md",
+      "sha256": "e7e2836f42274a08d34519e1bd81430fda68f1069532e4eda5e057304d8c29e4"
+    },
+    {
+      "file": "doc05.md",
+      "sha256": "f444e46b5e22fb8e529f8bb1b511d9945b690fbc5e0cd393ea6ab6a5d61b081e"
+    },
+    {
+      "file": "doc06.md",
+      "sha256": "3742050d04f34535c9060d94b0700de12e98bc4f68ebc9e7cd20ff0aea867f68"
+    },
+    {
+      "file": "doc07.md",
+      "sha256": "0f5ef90462d609573ae66f6b6d404784b6e3709f92671f3bf0bf267ed0d9c63e"
+    },
+    {
+      "file": "doc08.md",
+      "sha256": "752b094b7060b04968ba3efffb7a476b10c9c1b41ebc226d9f439330e6088e6f"
+    }
+  ],
+  "parameters": [
+    {
+      "id": "cuff_check_interval",
+      "label": "Периодичность проверки манжет"
+    },
+    {
+      "id": "min_coating_thickness",
+      "label": "Минимальная толщина покрытия"
+    },
+    {
+      "id": "max_pad_geometry_deviation",
+      "label": "Предельное отклонение геометрии площадки"
+    },
+    {
+      "id": "brake_pad_wear_limit",
+      "label": "Допустимый износ тормозных колодок"
+    },
+    {
+      "id": "min_annual_training_count",
+      "label": "Минимальное число тренировок в год"
+    },
+    {
+      "id": "taxi_speed_limit",
+      "label": "Предельная скорость руления"
+    },
+    {
+      "id": "extinguishant_shelf_life",
+      "label": "Срок хранения огнетушащего состава"
+    },
+    {
+      "id": "gear_check_interval",
+      "label": "Интервал контроля узла шасси"
+    },
+    {
+      "id": "emergency_response_time",
+      "label": "Время реагирования аварийной службы"
+    },
+    {
+      "id": "replaceable_unit_mass",
+      "label": "Масса сменного агрегата"
+    },
+    {
+      "id": "personnel_training_interval",
+      "label": "Периодичность тренировки персонала"
+    },
+    {
+      "id": "oxygen_check_interval",
+      "label": "Периодичность проверки кислородного оборудования"
+    },
+    {
+      "id": "baggage_mass_per_passenger",
+      "label": "Масса багажа на пассажира"
+    },
+    {
+      "id": "brake_disc_life",
+      "label": "Ресурс тормозных дисков"
+    },
+    {
+      "id": "life_to_first_repair",
+      "label": "Ресурс до первого ремонта"
+    },
+    {
+      "id": "surface_depression_depth",
+      "label": "Глубина впадин на покрытии"
+    }
+  ],
+  "facts": [
+    {
+      "id": "doc01:2.1",
+      "file": "doc01.md",
+      "clause": "2.1",
+      "parameter": "cuff_check_interval",
+      "quote": "12 месяцев",
+      "line": 11,
+      "quote_start": 428,
+      "quote_end": 438,
+      "value": 12,
+      "unit": "month"
+    },
+    {
+      "id": "doc01:3.1",
+      "file": "doc01.md",
+      "clause": "3.1",
+      "parameter": "min_coating_thickness",
+      "quote": "50 мм",
+      "line": 15,
+      "quote_start": 514,
+      "quote_end": 519,
+      "value": 50,
+      "unit": "mm"
+    },
+    {
+      "id": "doc01:4.1",
+      "file": "doc01.md",
+      "clause": "4.1",
+      "parameter": "max_pad_geometry_deviation",
+      "quote": "3 мм",
+      "line": 19,
+      "quote_start": 644,
+      "quote_end": 648,
+      "value": 3,
+      "unit": "mm"
+    },
+    {
+      "id": "doc01:5.1",
+      "file": "doc01.md",
+      "clause": "5.1",
+      "parameter": "brake_pad_wear_limit",
+      "quote": "2 мм",
+      "line": 23,
+      "quote_start": 761,
+      "quote_end": 765,
+      "value": 2,
+      "unit": "mm"
+    },
+    {
+      "id": "doc01:6.1",
+      "file": "doc01.md",
+      "clause": "6.1",
+      "parameter": "min_annual_training_count",
+      "quote": "2 раза",
+      "line": 27,
+      "quote_start": 853,
+      "quote_end": 859,
+      "value": 2,
+      "unit": "times"
+    },
+    {
+      "id": "doc01:7.1",
+      "file": "doc01.md",
+      "clause": "7.1",
+      "parameter": "taxi_speed_limit",
+      "quote": "20 км/ч",
+      "line": 31,
+      "quote_start": 933,
+      "quote_end": 940,
+      "value": 20,
+      "unit": "km/h"
+    },
+    {
+      "id": "doc02:2.1",
+      "file": "doc02.md",
+      "clause": "2.1",
+      "parameter": "extinguishant_shelf_life",
+      "quote": "18 месяцев",
+      "line": 11,
+      "quote_start": 352,
+      "quote_end": 362,
+      "value": 18,
+      "unit": "month"
+    },
+    {
+      "id": "doc02:3.1",
+      "file": "doc02.md",
+      "clause": "3.1",
+      "parameter": "gear_check_interval",
+      "quote": "24 месяца",
+      "line": 15,
+      "quote_start": 438,
+      "quote_end": 447,
+      "value": 24,
+      "unit": "month"
+    },
+    {
+      "id": "doc02:4.1",
+      "file": "doc02.md",
+      "clause": "4.1",
+      "parameter": "brake_pad_wear_limit",
+      "quote": "5 мм",
+      "line": 19,
+      "quote_start": 535,
+      "quote_end": 539,
+      "value": 5,
+      "unit": "mm"
+    },
+    {
+      "id": "doc02:5.1",
+      "file": "doc02.md",
+      "clause": "5.1",
+      "parameter": "emergency_response_time",
+      "quote": "20 минут",
+      "line": 23,
+      "quote_start": 629,
+      "quote_end": 637,
+      "value": 20,
+      "unit": "min"
+    },
+    {
+      "id": "doc02:6.1",
+      "file": "doc02.md",
+      "clause": "6.1",
+      "parameter": "min_annual_training_count",
+      "quote": "2 раза",
+      "line": 27,
+      "quote_start": 750,
+      "quote_end": 756,
+      "value": 2,
+      "unit": "times"
+    },
+    {
+      "id": "doc02:7.1",
+      "file": "doc02.md",
+      "clause": "7.1",
+      "parameter": "taxi_speed_limit",
+      "quote": "20 км/ч",
+      "line": 31,
+      "quote_start": 830,
+      "quote_end": 837,
+      "value": 20,
+      "unit": "km/h"
+    },
+    {
+      "id": "doc03:11.2",
+      "file": "doc03.md",
+      "clause": "11.2",
+      "parameter": "replaceable_unit_mass",
+      "quote": "12 кг",
+      "line": 11,
+      "quote_start": 372,
+      "quote_end": 377,
+      "value": 12,
+      "unit": "kg"
+    },
+    {
+      "id": "doc03:12.2",
+      "file": "doc03.md",
+      "clause": "12.2",
+      "parameter": "personnel_training_interval",
+      "quote": "12 месяц",
+      "line": 15,
+      "quote_start": 466,
+      "quote_end": 474,
+      "value": 12,
+      "unit": "month"
+    },
+    {
+      "id": "doc03:13.1",
+      "file": "doc03.md",
+      "clause": "13.1",
+      "parameter": "oxygen_check_interval",
+      "quote": "3 месяц",
+      "line": 19,
+      "quote_start": 616,
+      "quote_end": 623,
+      "value": 3,
+      "unit": "month"
+    },
+    {
+      "id": "doc03:14.2",
+      "file": "doc03.md",
+      "clause": "14.2",
+      "parameter": "min_coating_thickness",
+      "quote": "40 мм",
+      "line": 23,
+      "quote_start": 700,
+      "quote_end": 705,
+      "value": 40,
+      "unit": "mm"
+    },
+    {
+      "id": "doc03:15.2",
+      "file": "doc03.md",
+      "clause": "15.2",
+      "parameter": "max_pad_geometry_deviation",
+      "quote": "3 мм",
+      "line": 27,
+      "quote_start": 806,
+      "quote_end": 810,
+      "value": 3,
+      "unit": "mm"
+    },
+    {
+      "id": "doc04:2.1",
+      "file": "doc04.md",
+      "clause": "2.1",
+      "parameter": "baggage_mass_per_passenger",
+      "quote": "20 кг",
+      "line": 11,
+      "quote_start": 375,
+      "quote_end": 380,
+      "value": 20,
+      "unit": "kg"
+    },
+    {
+      "id": "doc05:2.1",
+      "file": "doc05.md",
+      "clause": "2.1",
+      "parameter": "personnel_training_interval",
+      "quote": "24 месяца",
+      "line": 11,
+      "quote_start": 352,
+      "quote_end": 361,
+      "value": 24,
+      "unit": "month"
+    },
+    {
+      "id": "doc05:3.1",
+      "file": "doc05.md",
+      "clause": "3.1",
+      "parameter": "cuff_check_interval",
+      "quote": "6 месяцев",
+      "line": 15,
+      "quote_start": 439,
+      "quote_end": 448,
+      "value": 6,
+      "unit": "month"
+    },
+    {
+      "id": "doc05:4.1",
+      "file": "doc05.md",
+      "clause": "4.1",
+      "parameter": "brake_disc_life",
+      "quote": "2500 часов",
+      "line": 19,
+      "quote_start": 514,
+      "quote_end": 524,
+      "value": 2500,
+      "unit": "h"
+    },
+    {
+      "id": "doc05:5.1",
+      "file": "doc05.md",
+      "clause": "5.1",
+      "parameter": "emergency_response_time",
+      "quote": "30 минут",
+      "line": 23,
+      "quote_start": 639,
+      "quote_end": 647,
+      "value": 30,
+      "unit": "min"
+    },
+    {
+      "id": "doc05:6.1",
+      "file": "doc05.md",
+      "clause": "6.1",
+      "parameter": "life_to_first_repair",
+      "quote": "2000 часов",
+      "line": 27,
+      "quote_start": 717,
+      "quote_end": 727,
+      "value": 2000,
+      "unit": "h"
+    },
+    {
+      "id": "doc06:2.1",
+      "file": "doc06.md",
+      "clause": "2.1",
+      "parameter": "surface_depression_depth",
+      "quote": "8 мм",
+      "line": 11,
+      "quote_start": 336,
+      "quote_end": 340,
+      "value": 8,
+      "unit": "mm"
+    },
+    {
+      "id": "doc06:3.1",
+      "file": "doc06.md",
+      "clause": "3.1",
+      "parameter": "min_coating_thickness",
+      "quote": "40 мм",
+      "line": 15,
+      "quote_start": 416,
+      "quote_end": 421,
+      "value": 40,
+      "unit": "mm"
+    },
+    {
+      "id": "doc06:4.1",
+      "file": "doc06.md",
+      "clause": "4.1",
+      "parameter": "max_pad_geometry_deviation",
+      "quote": "5 мм",
+      "line": 19,
+      "quote_start": 521,
+      "quote_end": 525,
+      "value": 5,
+      "unit": "mm"
+    },
+    {
+      "id": "doc06:5.1",
+      "file": "doc06.md",
+      "clause": "5.1",
+      "parameter": "gear_check_interval",
+      "quote": "12 месяцев",
+      "line": 23,
+      "quote_start": 601,
+      "quote_end": 611,
+      "value": 12,
+      "unit": "month"
+    },
+    {
+      "id": "doc06:6.1",
+      "file": "doc06.md",
+      "clause": "6.1",
+      "parameter": "life_to_first_repair",
+      "quote": "5000 часов",
+      "line": 27,
+      "quote_start": 681,
+      "quote_end": 691,
+      "value": 5000,
+      "unit": "h"
+    },
+    {
+      "id": "doc07:2.1",
+      "file": "doc07.md",
+      "clause": "2.1",
+      "parameter": "baggage_mass_per_passenger",
+      "quote": "23 кг",
+      "line": 11,
+      "quote_start": 334,
+      "quote_end": 339,
+      "value": 23,
+      "unit": "kg"
+    },
+    {
+      "id": "doc07:3.1",
+      "file": "doc07.md",
+      "clause": "3.1",
+      "parameter": "surface_depression_depth",
+      "quote": "12 мм",
+      "line": 15,
+      "quote_start": 411,
+      "quote_end": 416,
+      "value": 12,
+      "unit": "mm"
+    },
+    {
+      "id": "doc07:4.1",
+      "file": "doc07.md",
+      "clause": "4.1",
+      "parameter": "personnel_training_interval",
+      "quote": "12 месяцев",
+      "line": 19,
+      "quote_start": 504,
+      "quote_end": 514,
+      "value": 12,
+      "unit": "month"
+    },
+    {
+      "id": "doc07:5.1",
+      "file": "doc07.md",
+      "clause": "5.1",
+      "parameter": "extinguishant_shelf_life",
+      "quote": "12 месяцев",
+      "line": 23,
+      "quote_start": 602,
+      "quote_end": 612,
+      "value": 12,
+      "unit": "month"
+    },
+    {
+      "id": "doc07:6.1",
+      "file": "doc07.md",
+      "clause": "6.1",
+      "parameter": "brake_disc_life",
+      "quote": "1500 часов",
+      "line": 27,
+      "quote_start": 678,
+      "quote_end": 688,
+      "value": 1500,
+      "unit": "h"
+    },
+    {
+      "id": "doc08:11.1",
+      "file": "doc08.md",
+      "clause": "11.1",
+      "parameter": "life_to_first_repair",
+      "quote": "3000 час",
+      "line": 11,
+      "quote_start": 376,
+      "quote_end": 384,
+      "value": 3000,
+      "unit": "h"
+    },
+    {
+      "id": "doc08:12.1",
+      "file": "doc08.md",
+      "clause": "12.1",
+      "parameter": "min_coating_thickness",
+      "quote": "60 мм",
+      "line": 15,
+      "quote_start": 461,
+      "quote_end": 466,
+      "value": 60,
+      "unit": "mm"
+    }
+  ],
+  "pairs": [
+    {
+      "id": "P01",
+      "left": "doc01:2.1",
+      "right": "doc05:3.1",
+      "expected": "conflict"
+    },
+    {
+      "id": "P02",
+      "left": "doc01:3.1",
+      "right": "doc03:14.2",
+      "expected": "conflict"
+    },
+    {
+      "id": "P03",
+      "left": "doc01:3.1",
+      "right": "doc06:3.1",
+      "expected": "conflict"
+    },
+    {
+      "id": "P04",
+      "left": "doc01:3.1",
+      "right": "doc08:12.1",
+      "expected": "conflict"
+    },
+    {
+      "id": "P05",
+      "left": "doc01:4.1",
+      "right": "doc03:15.2",
+      "expected": "compatible"
+    },
+    {
+      "id": "P06",
+      "left": "doc01:4.1",
+      "right": "doc06:4.1",
+      "expected": "conflict"
+    },
+    {
+      "id": "P07",
+      "left": "doc01:5.1",
+      "right": "doc02:4.1",
+      "expected": "conflict"
+    },
+    {
+      "id": "P08",
+      "left": "doc01:6.1",
+      "right": "doc02:6.1",
+      "expected": "compatible"
+    },
+    {
+      "id": "P09",
+      "left": "doc01:7.1",
+      "right": "doc02:7.1",
+      "expected": "compatible"
+    },
+    {
+      "id": "P10",
+      "left": "doc02:2.1",
+      "right": "doc07:5.1",
+      "expected": "conflict"
+    },
+    {
+      "id": "P11",
+      "left": "doc02:3.1",
+      "right": "doc06:5.1",
+      "expected": "conflict"
+    },
+    {
+      "id": "P12",
+      "left": "doc02:5.1",
+      "right": "doc05:5.1",
+      "expected": "conflict"
+    },
+    {
+      "id": "P13",
+      "left": "doc03:12.2",
+      "right": "doc05:2.1",
+      "expected": "conflict"
+    },
+    {
+      "id": "P14",
+      "left": "doc03:12.2",
+      "right": "doc07:4.1",
+      "expected": "compatible"
+    },
+    {
+      "id": "P15",
+      "left": "doc03:14.2",
+      "right": "doc06:3.1",
+      "expected": "compatible"
+    },
+    {
+      "id": "P16",
+      "left": "doc03:14.2",
+      "right": "doc08:12.1",
+      "expected": "conflict"
+    },
+    {
+      "id": "P17",
+      "left": "doc03:15.2",
+      "right": "doc06:4.1",
+      "expected": "conflict"
+    },
+    {
+      "id": "P18",
+      "left": "doc04:2.1",
+      "right": "doc07:2.1",
+      "expected": "conflict"
+    },
+    {
+      "id": "P19",
+      "left": "doc05:2.1",
+      "right": "doc07:4.1",
+      "expected": "conflict"
+    },
+    {
+      "id": "P20",
+      "left": "doc05:4.1",
+      "right": "doc07:6.1",
+      "expected": "conflict"
+    },
+    {
+      "id": "P21",
+      "left": "doc05:6.1",
+      "right": "doc06:6.1",
+      "expected": "conflict"
+    },
+    {
+      "id": "P22",
+      "left": "doc05:6.1",
+      "right": "doc08:11.1",
+      "expected": "conflict"
+    },
+    {
+      "id": "P23",
+      "left": "doc06:2.1",
+      "right": "doc07:3.1",
+      "expected": "conflict"
+    },
+    {
+      "id": "P24",
+      "left": "doc06:3.1",
+      "right": "doc08:12.1",
+      "expected": "conflict"
+    },
+    {
+      "id": "P25",
+      "left": "doc06:6.1",
+      "right": "doc08:11.1",
+      "expected": "conflict"
+    }
+  ]
+}

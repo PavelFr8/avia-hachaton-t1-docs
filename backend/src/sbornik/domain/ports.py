@@ -3,6 +3,7 @@
 Доменный код зависит только от этих протоколов, а не от адаптеров.
 """
 
+from datetime import datetime
 from typing import Protocol, TypeVar
 
 from pydantic import BaseModel
@@ -93,6 +94,10 @@ class Repository(Protocol):
         parsed_documents: list[ParsedDocument] | None = None,
     ) -> None: ...
 
+    def get_run_parsed(
+        self, run_id: str, doc_id: str
+    ) -> ParsedDocument | None: ...
+
     def list_findings(
         self, run_id: str, filters: FindingFilters
     ) -> list[Finding]: ...
@@ -104,3 +109,11 @@ class Repository(Protocol):
     def list_decisions(self, run_id: str | None) -> list[Decision]: ...
 
     def next_decision_id(self) -> str: ...
+
+    def accept_group(
+        self,
+        run_id: str,
+        group_findings: list[str],
+        target_findings: list[str],
+        at: datetime,
+    ) -> bool: ...

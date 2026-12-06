@@ -30,6 +30,12 @@ export const mockRun: AnalysisRun = {
 export const demoRuns = [reviewRun, mockRun]
 export const demoDocuments = [...reviewPair.map(({ document }) => document), ...mockDocuments]
 
+export function documentsForDemoRun(runId: string): Document[] {
+  const run = demoRuns.find(r => r.run_id === runId)
+  if (!run) throw new Error('Запуск не найден')
+  return demoDocuments.filter(d => run.doc_ids.includes(d.doc_id))
+}
+
 const setATexts = import.meta.glob<string>('../../../corpus/synthetic/set_A/*.txt', {
   import: 'default', query: '?raw',
 })

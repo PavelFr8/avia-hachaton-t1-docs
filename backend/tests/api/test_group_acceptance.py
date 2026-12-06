@@ -1,10 +1,14 @@
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 from pathlib import Path
+from threading import Barrier
 
 from docx import Document
+from fastapi.testclient import TestClient
 import pytest
 
+from sbornik.api.container import build_container
+from sbornik.api.main import create_app
 from tests.conftest import analyze, upload
 
 
@@ -85,6 +89,43 @@ def test_group_plan_is_visible_in_both_human_reports(client, grouped_run):
     assert "Сводка по требованиям" in [p.text for p in docx.paragraphs]
 
 
+@pytest.mark.parametrize(
+    ("decision", "expected"),
+    [
+        ({"action": "reject"}, "Отклонено · 11 мм → 7 мм"),
+        (
+            {"action": "edit", "final_text": "8 мм"},
+            "Изменено · 8 мм",
+        ),
+    ],
+)
+def test_group_report_uses_each_members_decision(
+    client, grouped_run, decision, expected
+):
+    url, group, _, _ = grouped_run
+    change_a, change_b = [
+        m for m in group["members"] if m["status"] == "change"
+    ]
+    for member, choice in (
+        (change_a, {"action": "accept"}),
+        (change_b, decision),
+    ):
+        client.post(
+            f"{url}/findings/{member['finding_id']}/decisions", json=choice
+        ).raise_for_status()
+    html = client.get(f"{url}/export?format=html").text
+    summary = html.split("<h2>Сводка по требованиям</h2>")[1].split(
+        "<h2>Находки</h2>"
+    )[0]
+    docx = Document(BytesIO(client.get(f"{url}/export?format=docx").content))
+    for text in (
+        summary,
+        "\n".join(docx.tables[1]._tbl.xpath(".//w:t/text()")),
+    ):
+        assert "Принято · 9 мм → 7 мм" in text
+        assert expected in text
+
+
 def test_group_drafts_keep_both_copies_with_the_same_upload_name(client):
     files = [
         (
@@ -109,3 +150,49 @@ def test_group_drafts_keep_both_copies_with_the_same_upload_name(client):
     )
     drafts = client.post(f"{url}/draft").json()["files"]
     assert len({Path(d["path"]).name for d in drafts}) == 2
+
+
+def test_parallel_services_keep_a_manual_edit_when_accepting_a_group(
+    client, container, grouped_run
+):
+    url, group, _, _ = grouped_run
+    target = next(
+        member for member in group["members"] if member["status"] == "change"
+    )
+    manual_url = url + "/findings/" + target["finding_id"] + "/decisions"
+    group_url = url + "/groups/" + group["group_id"] + "/accept"
+    edited = "Проверено ответственным специалистом"
+    with TestClient(create_app(build_container(container.settings))) as peer:
+        barrier = Barrier(2)
+
+        def post_group():
+            barrier.wait()
+            return client.post(group_url)
+
+        def post_edit():
+            barrier.wait()
+            return peer.post(
+                manual_url, json={"action": "edit", "final_text": edited}
+            )
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            group_response = pool.submit(post_group)
+            edit_response = pool.submit(post_edit)
+            assert edit_response.result().status_code == 201
+            assert group_response.result().status_code in (201, 409)
+        decisions = peer.get("/api/decisions").json()
+        assert peer.get(url + "/groups").json()[0]["actionable"] is False
+        assert (
+            decisions[-1]["action"] == "edit"
+            and decisions[-1]["final_text"] == edited
+        )
+        assert len({d["decision_id"] for d in decisions}) == len(decisions)
+        assert len(decisions) == (
+            3 if group_response.result().status_code == 201 else 1
+        )
+        assert (
+            peer.get(url + "/findings/" + target["finding_id"]).json()[
+                "decision"
+            ]
+            == decisions[-1]
+        )

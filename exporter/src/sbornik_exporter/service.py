@@ -27,7 +27,7 @@ class ExportService:
         run = self._backend.run(run_id)
         if run.status != "done":
             raise RunNotReadyError("Анализ ещё не завершён")
-        documents = self._backend.documents(run.doc_ids)
+        documents = self._backend.documents(run)
         name = archive_name(
             [doc.file_name for doc in documents], run.analysis_date
         )

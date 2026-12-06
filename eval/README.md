@@ -23,6 +23,19 @@ uv run --project backend python eval/check_corpora.py \
 
 Процесс возвращает ненулевой код при пропуске эталонного расхождения, дублировании, лишней карточке конфликта, неверной проверяемой правке или ошибке целостности. Числа последней контрольной сборки и границы проверки приведены в [отчёте](checkpoint/README.md).
 
+## Точность и полнота на размеченных парах
+
+На главной вкладке `/admin` каждая оценка относится к одной задаче. Для 42 подлинных директив проверяется направленная отмена целого документа. Для восьми учебных Markdown организатора проверяются пары конфликтующих числовых требований. Для каждого совпадения, пропуска и лишней карточки сохранены источники. [Методика по PDF](directive-quality/README.md) · [Методика по Markdown](expert-pack/README.md)
+
+Из корня репозитория запустите команды в окружении с зависимостями backend. `PDF_DIR` указывает на каталог с оригиналами из реестра, `MD_DIR` — на распакованный архив организатора. Для PDF нужны Tesseract с языками `rus` и `eng`. Драйвер проверяет SHA-256 входных файлов, распаковывает движок зафиксированной ревизии из Git и запускает загрузку и анализ в новом временном хранилище. Через `--revision` можно проверить изменения движка по тому же ключу. Для неглубокого клона потребуется загрузить историю с указанной ревизией.
+
+```sh
+uv run --project backend python -m eval.reviewed_pairs directives --documents "$PDF_DIR" --output /tmp/directives.json
+uv run --project backend python -m eval.reviewed_pairs organizer --documents "$MD_DIR" --output /tmp/organizer.json
+```
+
+Для просмотра оригиналов без сети укажите бэкенду `EVAL_SOURCE_DIR` — отдельный каталог с проверочными оригиналами под именами `<SHA-256>.pdf` или `<SHA-256>.md`. При совпадении контрольной суммы ссылка в карточке откроет этот файл. Для PDF сохраняется номер страницы. По умолчанию используются архивные ссылки из реестра. Полученный от организатора комплект в Git не входит.
+
 ## Реальные данные
 
 Для семи исходников из реестра проекта и семи демонстрационных представлений выполните следующие команды.
@@ -74,3 +87,39 @@ docker run --rm --network none --read-only --tmpfs /tmp --tmpfs /data \
 python3 eval/check_real_gold.py "$BENCHMARK_DIR/golden-set.json" \
   eval/results/docker-golden/golden-7-evidence.json
 ```
+
+Для отдельного измерения precision, recall и F1 на 18 контролируемых парах TXT используйте [описание набора и команду запуска](controlled-quality/README.md).
+
+### Какие ошибки проявились на оригинальных PDF
+
+[Сводка реальных прогонов](checkpoint/real-quality.json) содержит результаты на 7 российских PDF (385 страниц) и 6 PDF перевозчиков, аэропорта и регуляторов (369 страниц). Для каждого набора отдельно подсчитаны ожидаемые парные карточки, извлечённые факты, найденные цитаты, верные пункты и отрицательные контроли. За одну пару можно получить максимум один зачёт. Отсутствие тревоги может означать, что обе стороны пропущены.
+
+Оба ключа составлены по оригиналам до первого запуска. Позднее разработчики изучали эти примеры. Полная разметка всех возможных пар в документах отсутствует, поэтому общие precision и recall конфликтов здесь неизвестны. Для первого набора применяется проверка структурированных полей и связанных карточек. Во втором случае оценки команды сверены с фактическим текстом, утверждениями на всех размеченных страницах и полным списком карточек. Скрипт проверяет контрольную сумму этих данных и останавливается при изменениях, требующих повторной оценки.
+
+Чтобы повторить опубликованные измерения, нужны Git, uv и Tesseract с языками rus и eng. Из корня репозитория распакуйте версию анализатора, указанную в сводке, и загрузите PDF по адресам из разметки. Команда проверяет SHA-256 каждого файла. Если оригиналы уже скачаны, подставьте их каталоги и опустите `--download`. Имена файлов указаны в gold.json.
+
+```sh
+ENGINE=$(mktemp -d)
+REVISION=$(python3 -c 'import json; print(json.load(open("eval/checkpoint/real-quality.json"))["revision"])')
+git cat-file -e "$REVISION^{commit}" || git fetch --depth=1 origin "$REVISION"
+git archive "$REVISION" backend eval corpus/real/holdout-2026-12-05 corpus/real/transfer-2026-12-05 | tar -xf - -C "$ENGINE"
+mkdir -p "$ENGINE/inputs/holdout" "$ENGINE/inputs/transfer" eval/results
+for SUITE in holdout transfer
+do
+  PYTHONPATH="$ENGINE/backend/src" CONFIG_DIR="$ENGINE/backend/config" LEXICONS_DIR="$ENGINE/backend/lexicons" \
+  uv run --project "$ENGINE/backend" --frozen python "$ENGINE/eval/replay_holdout.py" \
+    "$ENGINE/corpus/real/${SUITE}-2026-12-05/gold.json" "$ENGINE/inputs/$SUITE" \
+    --download --output "eval/results/${SUITE}-replay.json"
+done
+python3 eval/real_quality.py eval/results/holdout-replay.json \
+  eval/results/transfer-replay.json --output eval/results/real-quality.json
+```
+
+Дата в сводке берётся из завершившегося позже из двух запусков. На результат OCR могут влиять версия Tesseract и языковые модели. В опубликованном прогоне использован Tesseract 5.5.5 со следующими файлами языков.
+
+| Файл | SHA-256 |
+| --- | --- |
+| `rus.traineddata` | `e16e5e036cce1d9ec2b00063cf8b54472625b9e14d893a169e2b0dedeb4df225` |
+| `eng.traineddata` | `7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2` |
+
+Полные исходные тексты и подробные выгрузки остаются в локальном каталоге `eval/results/`.

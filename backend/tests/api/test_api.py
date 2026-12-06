@@ -67,6 +67,47 @@ def test_patch_marks_metadata_edited(client):
     assert response.json()["metadata_edited"] is True
 
 
+def test_run_documents_remain_available_after_source_removal(set_a_run):
+    client, run, findings, documents = set_a_run
+    snapshot = {"run_id": run["run_id"]}
+    claim = findings[0]["claim_a"]
+    doc_id = claim["doc_id"]
+    path = f"/api/documents/{doc_id}"
+    url = path + "/text"
+    original = client.get(url).json()
+    span = claim["span"]
+    assert (
+        original["source_text"][span["start"] : span["end"]] == span["quote"]
+    )
+    client.patch(
+        path, json={"title": "Изменено после анализа"}
+    ).raise_for_status()
+    client.delete(path).raise_for_status()
+
+    sources = client.get("/api/documents", params=snapshot)
+    sources.raise_for_status()
+    assert sources.json() == documents
+    assert client.get(url, params=snapshot).json() == original
+    assert client.get(url).status_code == 404
+    assert doc_id not in {
+        d["doc_id"] for d in client.get("/api/documents").json()
+    }
+
+    other_doc = next(d["doc_id"] for d in documents if d["doc_id"] != doc_id)
+    response = client.post("/api/analyses", json={"doc_ids": [other_doc]})
+    response.raise_for_status()
+    other_run = {"run_id": response.json()["run_id"]}
+    assert [
+        d["doc_id"]
+        for d in client.get("/api/documents", params=other_run).json()
+    ] == [other_doc]
+    assert client.get(url, params=other_run).status_code == 404
+    assert (
+        client.get("/api/documents", params={"run_id": "missing"}).status_code
+        == 404
+    )
+
+
 def test_analysis_with_unknown_document_is_rejected(client):
     response = client.post("/api/analyses", json={"doc_ids": ["DOC-999"]})
     assert response.status_code == 422

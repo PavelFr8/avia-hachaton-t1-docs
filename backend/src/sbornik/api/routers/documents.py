@@ -36,9 +36,16 @@ async def upload_documents(
 
 @router.get("")
 def list_documents(
+    run_id: str | None = None,
     container: Container = Depends(get_container),
 ) -> list[Document]:
-    return container.repository.list_documents()
+    repository = container.repository
+    if run_id is None:
+        return repository.list_documents()
+    if repository.get_run(run_id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Запуск не найден")
+    documents, _ = repository.get_run_sources(run_id)
+    return documents
 
 
 @router.get("/{doc_id}")
@@ -53,9 +60,16 @@ def get_document(
 
 @router.get("/{doc_id}/text")
 def get_document_text(
-    doc_id: str, container: Container = Depends(get_container)
+    doc_id: str,
+    run_id: str | None = None,
+    container: Container = Depends(get_container),
 ) -> DocumentText:
-    parsed = container.repository.get_parsed(doc_id)
+    repository = container.repository
+    parsed = (
+        repository.get_parsed(doc_id)
+        if run_id is None
+        else repository.get_run_parsed(run_id, doc_id)
+    )
     if parsed is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Документ не найден")
     return DocumentText(

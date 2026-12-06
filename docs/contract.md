@@ -59,7 +59,7 @@
 | `RuleId` | `active_edition`, `explicit_supersede`, `special_scope`, `hierarchy`, `explicit_link`, `expert`, `newer_version` | R1…R6; `newer_version` — только при флаге `newer_wins_same_level` |
 | `DecisionAction` | `accept`, `reject`, `edit` | |
 | `RunStatus` | `queued`, `running`, `done`, `failed` | |
-| `LlmMode` | `online`, `offline`, `off` | `offline`: только кэш; `off`: LLM не вызывается |
+| `LlmMode` | `online`, `offline`, `off` | В `online` сетевому вызову нужны ключ и модель. В `offline` шлюз фиксирует пропуск вызова, в `off` анализ работает без шлюза. |
 | `LlmTask` | `extraction_assist`, `same_subject`, `definition_equivalence`, `explanation`, `help_answer` | пять разрешённых задач; `help_answer` — только чат «Помощь», без текста документов |
 | `HelpSource` | `llm`, `faq`, `none` | откуда ответ чата «Помощь»: модель / справка / не найдено |
 | `Stage` | `parse`, `extract`, `pair`, `check`, `resolve`, `explain`, `export` | этапы для телеметрии |
@@ -462,9 +462,8 @@ class LLMGateway(Protocol):
         payload: dict,
         schema: type[T],
     ) -> T | None:
-        """None — модель недоступна, ответ не прошёл схему за 2 попытки
-        или режим off/offline без кэша. Каждый вызов пишет LLMCallRecord
-        в TelemetrySink."""
+        """При пропуске вызова, ошибке запроса или проверки схемы
+        возвращает None. Шлюз регистрирует результат в TelemetrySink."""
 ```
 
 Пашок также пишет `eval/metrics.py` и кладёт результат в `eval/results/latest.json` по модели `QualityReport` (раздел 7).
@@ -506,9 +505,9 @@ class TelemetrySink(Protocol):
 |---|---|---|---|
 | `GET /api/health` | — | `{status, contract_version, llm_mode, llm_available: bool \| null}` | 200 |
 | `POST /api/documents` | multipart, поле `files` (несколько) | `list[Document]` | 201; 415 — формат не поддерживается. Тот же sha256 → вернуть существующий документ |
-| `GET /api/documents` | — | `list[Document]` | 200 |
+| `GET /api/documents` | Необязательный `run_id` возвращает снимки документов выбранного прогона. По умолчанию возвращаются текущие загрузки. | `list[Document]` | 200, 404 |
 | `GET /api/documents/{doc_id}` | — | `Document` | 200, 404 |
-| `GET /api/documents/{doc_id}/text` | — | `{doc_id, source_text, clauses: list[Clause]}` | 200, 404 |
+| `GET /api/documents/{doc_id}/text` | Необязательный `run_id` возвращает исходный текст и пункты на момент прогона, в том числе после удаления загрузки. | `{doc_id, source_text, clauses: list[Clause]}` | 200, 404 |
 | `PATCH /api/documents/{doc_id}` | `DocumentPatch` | `Document` с `metadata_edited=true` | 200, 404, 422 |
 | `DELETE /api/documents/{doc_id}` | — | — | 204, 404 |
 | `POST /api/analyses` | `AnalysisRequest` | `AnalysisRun` (status `queued`) | 202 |
@@ -535,7 +534,9 @@ class TelemetrySink(Protocol):
 
 Кнопка JSON скачивает `GET /api/analyses/{run_id}/export?format=json` в формате куратора. У результата один корневой массив `findings`. У каждой записи ровно десять строковых полей: `doc_a`, `section_a`, `doc_b`, `section_b`, `object`, `type`, `rule_applied`, `unification`, `quote_a`, `quote_b`. Документ обозначается именем загруженного файла без расширения. При совпадении имён добавляется расширение, а при полном совпадении — идентификатор. Для замечания о регистре фамилии одного источника достаточно, поэтому три поля стороны B пустые. Для совместимых требований в `unification` указано, что правка не требуется. Пустая выдача имеет вид `{"findings": []}`.
 
-Полный результат доступен по `GET /api/analyses/{run_id}/export?format=full` и по прежнему адресу без параметров. В нём сохранены все извлечённые утверждения, включая утверждения без пары, границы и единица нормализованного значения, ссылки на документы и исходные координаты. Внутренние модели в имена ТЗ переводит экспортёр:
+Журнал хранится в `DATA_DIR/review.sqlite3` вместе с находками и снимками документов каждого прогона. Повторное решение по находке добавляет запись в журнал. Карточка показывает последнее сохранённое решение. Перезапуск с тем же каталогом данных сохраняет историю.
+
+Полный результат доступен по `GET /api/analyses/{run_id}/export?format=full` и по прежнему адресу без параметров. В нём сохранены все извлечённые утверждения, включая утверждения без пары, границы и единица нормализованного значения, ссылки на документы и исходные координаты. Поле `decisions` содержит журнал данного прогона. Внутренние модели в имена ТЗ переводит экспортёр:
 
 ```json
 {
@@ -679,7 +680,10 @@ class DecisionMetrics(BaseModel):
 class AdminMetrics(BaseModel):
     generated_at: datetime
     run_id: str | None
-    quality: list[QualityReport]        # пусто, если eval ещё не запускали
+    quality: list[QualityReport]        # карточки синтетических наборов A/B
+    evidence: QualityEvidence | None   # выборочные проверки исходных PDF
+    controlled: ControlledQuality | None  # бинарная оценка пар фрагментов
+    benchmarks: list[PairBenchmark]       # итоги и все TP/FP/FN двух размеченных корпусов
     pipeline: PipelineMetrics
     llm: LlmMetrics
     decisions: DecisionMetrics
@@ -689,14 +693,16 @@ class AdminMetrics(BaseModel):
 - `StageRecord` — `DocumentService` и `AnalysisService` (Максим);
 - `LLMCallRecord` — шлюз LLM (Пашок) через `TelemetrySink`, который ему передают в конструктор;
 - `QualityReport` — `eval/metrics.py` (Пашок);
-- `AdminMetrics` собирает API (Максим) из SQLite и `eval/results/latest.json`.
+- API собирает `AdminMetrics` из SQLite (прогоны и решения), памяти процесса (этапы и обращения к LLM) и сохранённых замеров. Для `quality` используется `eval/results/latest.json`, при отсутствии файла — поставляемый `eval/checkpoint/regression-quality.json`. Поля `evidence` и `controlled` читаются из `real-quality.json` и `controlled-quality.json` в том же каталоге контрольных результатов. Копии событий пишутся в JSONL в `DATA_DIR/telemetry/`.
+
+В `benchmarks` каждый корпус содержит дату, ревизию, хеш ключа, объём данных и строки `cases` с исходом `tp`, `fp` или `fn`. Для каждой стороны доступны имя файла, место, цитата, контрольная сумма и ссылка на источник при наличии. Счётчики проверяются по строкам. Для двух задач действуют разные критерии зачёта, отдельно описанные в [методике](../eval/README.md).
 
 **Как eval считает совпадение.** Находка совпадает с записью `gold.json`, если:
 - совпала пара (файл, пункт) без учёта порядка;
 - совпал `verdict`;
 - для `verdict=version` совпал и `subtype`.
 
-Precision = совпавшие / все находки системы. Recall = совпавшие / все записи `gold.json`.
+Каждая эталонная запись засчитывается один раз. Precision = совпавшие / все выданные карточки. Recall = совпавшие / все записи `gold.json`. В разбивке по типам дополнительно требуется совпадение типа. Лишний дубль увеличивает FP. Для бинарных сценариев из `controlled` единицей подсчёта служит пара фрагментов. Precision = TP / (TP + FP), recall = TP / (TP + FN). Нулевой знаменатель означает отсутствие измеримой доли. В `evidence` каждый показатель содержит собственные `matched`, `total` и описание критерия. [Источники и границы оценки](../eval/README.md)
 
 ## 8. Конфигурация
 
@@ -725,29 +731,19 @@ high: ["ресурс", "интервал", "периодичность", "доп
 medium: ["масса", "давление"]
 by_type: {modality: high, terminology: medium, reference: medium}
 default: low
-
-# llm.yaml
-base_url: https://llm.api.cloud.yandex.net/v1
-model: ${LLM_MODEL}
-fallback_model: ${LLM_FALLBACK_MODEL}
-temperature: 0
-max_attempts: 2
-timeout_s: 30
-cache_dir: .cache/llm
 ```
 
-Переменные окружения — в `.env` (в git только `.env.example`):
+Действующие настройки шлюз читает из [AppSettings](../backend/src/sbornik/settings.py). Для внешней модели нужны URL совместимого API, ключ и имя модели. Значения для запасной модели, повторных попыток и дискового кэша в `backend/config/llm.yaml` зарезервированы для дальнейшей реализации.
 
 | Переменная | Что |
 |---|---|
-| `YANDEX_API_KEY` | ключ AI Studio |
-| `YANDEX_FOLDER_ID` | каталог Yandex Cloud |
-| `LLM_MODEL` | URI основной модели (Qwen3-235B) |
-| `LLM_FALLBACK_MODEL` | URI запасной модели (DeepSeek V3.2) |
+| `YANDEX_BASE_URL` | адрес API, по умолчанию Yandex AI Studio |
+| `YANDEX_API_KEY` | ключ сервиса, также принимается `OPENAI_API_KEY` |
+| `LLM_MODEL` | идентификатор модели, выданный сервисом |
 | `LLM_MODE` | `online` / `offline` / `off` |
-| `DATA_DIR` | где SQLite, загруженные файлы и кэш (по умолчанию `./data`) |
-
-Точные URI моделей берём из консоли AI Studio и проверяем одним запросом с `response_format` типа `json_schema` (задача пятницы).
+| `HELP_LLM_MODE` | режим справочного чата, по умолчанию совпадает с `LLM_MODE` |
+| `LLM_TIMEOUT_S` | время ожидания одного запроса в секундах |
+| `DATA_DIR` | каталог базы SQLite, загрузок, черновиков и файлов телеметрии. Локально по умолчанию `backend/data`, в Docker — `/data`. |
 
 ## 9. Сервис выгрузки `exporter`
 
@@ -774,6 +770,8 @@ cache_dir: .cache/llm
 ```
 
 Копии и diff собирает `POST /api/analyses/{run_id}/draft` бэкенда. Они есть только у документов, в которые внесены принятые правки. Если правок нет, папок `согласованные/` и `diff/` в архиве нет.
+
+Для ручной правки можно отредактировать предложенную команду «заменить … на …» или ввести исходную цитату с новым значением. Например, при исходном «Масса груза — 11 кг.» текст решения «Масса груза — 8 кг.» меняет только этот фрагмент в копии. Свободный комментарий сохраняется в журнале. В HTML и DOCX видны решение по находке и итоговый текст эксперта.
 
 **Сканы.** У документа с непустым `Document.ocr_pages` (страницы PDF, текст которых получен OCR) согласованная копия не собирается: распознанный текст может отличаться от оригинала. Для такого документа в архив идут только отчёт и diff, а в `согласованные/сканы_без_копии.txt` перечислены файлы и страницы OCR.
 

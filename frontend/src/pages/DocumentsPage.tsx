@@ -65,7 +65,7 @@ export function DocumentsPage() {
   const previewDialog = useRef<HTMLDialogElement>(null)
   const previewTrigger = useRef<HTMLButtonElement | null>(null)
   const health = useQuery({ queryKey: ['health'], queryFn: api.getHealth })
-  const documents = useQuery({ queryKey: ['documents'], queryFn: api.listDocuments })
+  const documents = useQuery({ queryKey: ['documents'], queryFn: () => api.listDocuments() })
   const list = documents.data ?? []
   const selectedIds = list.filter(doc => selection === null || selection.includes(doc.doc_id)).map(doc => doc.doc_id)
   const previewDoc = list.find(doc => doc.doc_id === previewId)

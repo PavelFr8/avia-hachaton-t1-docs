@@ -24,11 +24,9 @@ function toggled<T>(current: Set<T>, item: T): Set<T> {
 
 /** Документы проверки, часть текста которых получена OCR: для них копии с правками не будет. */
 function useScannedFiles(runId: string): string[] {
-  const run = useQuery({ queryKey: ['analysis', runId], queryFn: () => api.getAnalysis(runId) })
-  const documents = useQuery({ queryKey: ['documents'], queryFn: api.listDocuments })
-  const inRun = new Set(run.data?.doc_ids ?? [])
+  const documents = useQuery({ queryKey: ['run-documents', runId], queryFn: () => api.listDocuments(runId) })
   return (documents.data ?? [])
-    .filter(doc => inRun.has(doc.doc_id) && doc.ocr_pages?.length)
+    .filter(doc => doc.ocr_pages?.length)
     .map(doc => doc.file_name)
 }
 

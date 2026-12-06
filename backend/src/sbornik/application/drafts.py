@@ -11,7 +11,6 @@ import difflib
 from pathlib import Path
 import re
 
-from sbornik.adapters.storage.memory import InMemoryRepository
 from sbornik.domain.enums import DecisionAction
 from sbornik.domain.models import (
     Decision,
@@ -21,6 +20,7 @@ from sbornik.domain.models import (
     FindingFilters,
     Proposal,
 )
+from sbornik.domain.ports import Repository
 
 # «В п. 3.1 заменить «0,8 мм» на «0,5 мм».» — так выглядит шаблон правки;
 # эксперт правит в нём значения, а код берёт пару «что → на что».
@@ -90,6 +90,31 @@ def _proposal(finding: Finding) -> Proposal | None:
     return None
 
 
+def _edited_quote_value(finding: Finding, text: str) -> tuple[str, str] | None:
+    """Recognize the target quote with just its proposed value edited."""
+    proposal = _proposal(finding)
+    if not proposal or not proposal.replace_from:
+        return None
+    old = proposal.replace_from
+    for claim in (finding.claim_a, finding.claim_b):
+        if claim.doc_id != proposal.target_doc_id or (
+            proposal.target_clause
+            and claim.span.clause != proposal.target_clause
+        ):
+            continue
+        quote = claim.span.quote
+        if quote.count(old) != 1:
+            continue
+        before, _, after = quote.partition(old)
+        if not any(ch.isalpha() for ch in before + after):
+            continue
+        if text.startswith(before) and text.endswith(after):
+            new = text.removeprefix(before).removesuffix(after)
+            if new.strip() and quote.replace(old, new) == text:
+                return old, new
+    return None
+
+
 def _replacement(
     finding: Finding, decision: Decision
 ) -> tuple[str, str] | None:
@@ -105,6 +130,7 @@ def _replacement(
         new_text = _NEW_TEXT.search(decision.final_text)
         if new_text and proposal is not None and proposal.replace_from:
             return proposal.replace_from, new_text["new"]
+        return _edited_quote_value(finding, decision.final_text.strip())
     return None
 
 
@@ -122,12 +148,19 @@ def plan_edit(
     if decision.action == DecisionAction.REJECT:
         return None
     replacement = _replacement(finding, decision)
-    target = _target_doc_id(finding)
-    if replacement is None or target is None:
+    proposal = _proposal(finding)
+    if replacement is None or proposal is None:
         return SkippedEdit(finding.finding_id, "правку нужно внести вручную")
     replace_from, replace_to = replacement
     for claim in (finding.claim_a, finding.claim_b):
-        if claim.doc_id == target and replace_from in claim.span.quote:
+        if (
+            claim.doc_id == proposal.target_doc_id
+            and (
+                not proposal.target_clause
+                or claim.span.clause == proposal.target_clause
+            )
+            and replace_from in claim.span.quote
+        ):
             edit = DraftEdit(
                 finding.finding_id,
                 claim.span.start,
@@ -135,7 +168,7 @@ def plan_edit(
                 replace_from,
                 replace_to,
             )
-            return target, edit
+            return claim.doc_id, edit
     return SkippedEdit(
         finding.finding_id, "заменяемый текст не найден в цитате"
     )
@@ -153,7 +186,7 @@ def _diff(name: str, before: str, after: str, notes: list[str]) -> str:
 
 
 class DraftService:
-    def __init__(self, repository: InMemoryRepository, drafts_dir: Path):
+    def __init__(self, repository: Repository, drafts_dir: Path):
         self._repository = repository
         self._drafts_dir = drafts_dir
 

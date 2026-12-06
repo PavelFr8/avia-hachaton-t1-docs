@@ -1,6 +1,6 @@
 // Клиент API (docs/contract.md, раздел 5). В режиме моков — данные из contracts/.
 import { searchTopics } from '../help/search'
-import { demoDecisions, demoDocuments, demoFindingsWithDecisions, demoRuns, demoText, mockAdminMetrics, mockHelpTopics, saveDemoDecision } from './mocks'
+import { demoDecisions, demoDocuments, demoFindingsWithDecisions, demoRuns, demoText, documentsForDemoRun, mockAdminMetrics, mockHelpTopics, saveDemoDecision } from './mocks'
 import type {
   AdminMetrics,
   AnalysisRequest,
@@ -69,11 +69,19 @@ export const api = {
       ? Promise.resolve({ status: 'ok', contract_version: '1.0', llm_mode: 'off' })
       : request('/health'),
 
-  listDocuments: (): Promise<Document[]> =>
-    useMocks ? Promise.resolve(demoDocuments) : request('/documents'),
+  listDocuments: async (runId?: string): Promise<Document[]> => {
+    if (useMocks) return runId ? documentsForDemoRun(runId) : demoDocuments
+    return request(runId ? `/documents?run_id=${encodeURIComponent(runId)}` : '/documents')
+  },
 
-  getDocumentText: (docId: string): Promise<DocumentText> =>
-    useMocks ? demoText(docId) : request(`/documents/${docId}/text`),
+  getDocumentText: async (docId: string, runId?: string): Promise<DocumentText> => {
+    if (useMocks) {
+      if (runId && !documentsForDemoRun(runId).some(d => d.doc_id === docId)) throw new Error('Документ не найден')
+      return demoText(docId)
+    }
+    const query = runId ? `?run_id=${encodeURIComponent(runId)}` : ''
+    return request(`/documents/${encodeURIComponent(docId)}/text${query}`)
+  },
 
   uploadDocuments: (files: File[]): Promise<Document[]> => {
     if (useMocks) return Promise.reject(new Error('Загрузка доступна при подключении к API'))

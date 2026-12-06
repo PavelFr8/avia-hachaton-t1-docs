@@ -47,6 +47,12 @@ def test_each_chosen_format_gets_its_own_folder(client, backend):
     assert backend.calls.count(f"GET /api/analyses/{RUN_ID}/export") == 2
 
 
+def test_archive_keeps_original_name_after_input_removed(client, backend):
+    backend.removed_docs.add("DOC-000")
+    archive = _archive(client.get(f"/api/exports/{RUN_ID}"))
+    assert archive.namelist() == [f"{FOLDER}/", f"{FOLDER}/html/отчёт.html"]
+
+
 def test_json_report_is_readable_and_unchanged(client):
     archive = _archive(client.get(f"/api/exports/{RUN_ID}?report=json"))
     text = archive.read(f"{FOLDER}/json/отчёт.json").decode("utf-8")
@@ -80,6 +86,7 @@ def test_without_accepted_edits_only_the_report_is_packed(client):
 def test_scanned_document_gets_diff_but_no_edited_copy(client, backend):
     # в фейковом бэкенде DOC-000 — demo1_normativ.txt, DOC-001 — demo2
     backend.ocr_pages = {"DOC-000": [2, 3]}
+    backend.removed_docs.add("DOC-000")
     backend.add_draft("demo1_normativ", "скан", "-7\n+5\n", "DOC-000")
     backend.add_draft("demo2_reglament", "текст", "-0,7\n+0,4\n", "DOC-001")
     url = f"/api/exports/{RUN_ID}?include=drafts&include=diffs"

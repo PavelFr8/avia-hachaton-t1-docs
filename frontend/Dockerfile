@@ -5,6 +5,7 @@ COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
 COPY contracts/ /app/contracts/
+COPY eval/checkpoint/txt-timings.json /app/eval/checkpoint/txt-timings.json
 COPY corpus/synthetic/set_A/ /app/corpus/synthetic/set_A/
 COPY corpus/synthetic/demo/ /app/corpus/synthetic/demo/
 RUN npm run build

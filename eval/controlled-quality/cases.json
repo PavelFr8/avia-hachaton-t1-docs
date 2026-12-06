@@ -1,0 +1,187 @@
+{
+  "dataset": "Проверка на изменённых цитатах",
+  "created_for_testing": true,
+  "source_gold": "corpus/real/holdout-2026-12-05/gold.json",
+  "source_sha256": "8631616ab43ff1f1a2deb24505f4b1c241a8d61e00f5ea7a0b9828bb66e5d0d4",
+  "analysis_date": "2026-12-05",
+  "input_template": "created_for_testing: true\n\n1.1 {subject_and_quote}\n",
+  "scope": "18 изолированных пар TXT с фрагментами 7 авиационных PDF. В шести парах изменена одна величина, 12 исходных пар служат контролем. Тест порогов, сроков и возраста на коротких фрагментах.",
+  "subject_prefix": "Если в исходной разметке задан subject, он предшествует цитате в той же строке через «. ». Область применения обеих тестовых инструкций условно общая. Метаданные оригиналов не передаются.",
+  "decision_rule": "Единица оценки — один сценарий с двумя фрагментами. Требуется карточка conflict, ссылающаяся на фрагменты обоих файлов. Для изменённой пары оба утверждения должны указывать соответствующие величины из edit; для контроля любой conflict между фрагментами — ложная тревога. Дубли не увеличивают число найденных сценариев.",
+  "cases": [
+    {
+      "id": "P01-control",
+      "source_pair": "P01",
+      "left": "F01",
+      "right": "F02",
+      "expected_conflict": false
+    },
+    {
+      "id": "P01-changed",
+      "source_pair": "P01",
+      "left": "F01",
+      "right": "F02",
+      "expected_conflict": true,
+      "edit": {
+        "before": "двух часов",
+        "after": "трех часов",
+        "right_start": 78,
+        "left_value": 2,
+        "right_value": 3,
+        "unit": "h"
+      }
+    },
+    {
+      "id": "P02-control",
+      "source_pair": "P02",
+      "left": "F03",
+      "right": "F04",
+      "expected_conflict": false
+    },
+    {
+      "id": "P02-changed",
+      "source_pair": "P02",
+      "left": "F03",
+      "right": "F04",
+      "expected_conflict": true,
+      "edit": {
+        "before": "одного часа",
+        "after": "трех часов",
+        "right_start": 26,
+        "left_value": 1,
+        "right_value": 3,
+        "unit": "h"
+      }
+    },
+    {
+      "id": "P03-control",
+      "source_pair": "P03",
+      "left": "F05",
+      "right": "F06",
+      "expected_conflict": false
+    },
+    {
+      "id": "P03-changed",
+      "source_pair": "P03",
+      "left": "F05",
+      "right": "F06",
+      "expected_conflict": true,
+      "edit": {
+        "before": "двенадцати лет",
+        "after": "десяти лет",
+        "right_start": 22,
+        "left_value": 12,
+        "right_value": 10,
+        "unit": "year_of_age"
+      }
+    },
+    {
+      "id": "P04-control",
+      "source_pair": "P04",
+      "left": "F01",
+      "right": "F04",
+      "expected_conflict": false
+    },
+    {
+      "id": "P05-control",
+      "source_pair": "P05",
+      "left": "F07",
+      "right": "F08",
+      "expected_conflict": false
+    },
+    {
+      "id": "PAX-E1-control",
+      "source_pair": "PAX-E1",
+      "left": "PAX04",
+      "right": "PAX07",
+      "expected_conflict": false
+    },
+    {
+      "id": "PAX-E1-changed",
+      "source_pair": "PAX-E1",
+      "left": "PAX04",
+      "right": "PAX07",
+      "expected_conflict": true,
+      "edit": {
+        "before": "тридцать минут",
+        "after": "сорок минут",
+        "right_start": 13,
+        "left_value": 30,
+        "right_value": 40,
+        "unit": "min"
+      }
+    },
+    {
+      "id": "PAX-E2-control",
+      "source_pair": "PAX-E2",
+      "left": "PAX05",
+      "right": "PAX08",
+      "expected_conflict": false
+    },
+    {
+      "id": "PAX-E2-changed",
+      "source_pair": "PAX-E2",
+      "left": "PAX05",
+      "right": "PAX08",
+      "expected_conflict": true,
+      "edit": {
+        "before": "одного часа",
+        "after": "трех часов",
+        "right_start": 41,
+        "left_value": 1,
+        "right_value": 3,
+        "unit": "h"
+      }
+    },
+    {
+      "id": "PAX-N1-control",
+      "source_pair": "PAX-N1",
+      "left": "PAX06",
+      "right": "PAX09",
+      "expected_conflict": false
+    },
+    {
+      "id": "PAX-N2-control",
+      "source_pair": "PAX-N2",
+      "left": "PAX02",
+      "right": "PAX08",
+      "expected_conflict": false
+    },
+    {
+      "id": "PAX-N3-control",
+      "source_pair": "PAX-N3",
+      "left": "PAX03",
+      "right": "PAX06",
+      "expected_conflict": false
+    },
+    {
+      "id": "MAK-P1-control",
+      "source_pair": "MAK-P1",
+      "left": "MAK-1",
+      "right": "MAK-2",
+      "expected_conflict": false
+    },
+    {
+      "id": "X01-control",
+      "source_pair": "X01",
+      "left": "F03",
+      "right": "PAX05",
+      "expected_conflict": false
+    },
+    {
+      "id": "X01-changed",
+      "source_pair": "X01",
+      "left": "F03",
+      "right": "PAX05",
+      "expected_conflict": true,
+      "edit": {
+        "before": "одного часа",
+        "after": "трех часов",
+        "right_start": 10,
+        "left_value": 1,
+        "right_value": 3,
+        "unit": "h"
+      }
+    }
+  ]
+}

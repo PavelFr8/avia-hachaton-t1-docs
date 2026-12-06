@@ -13,6 +13,7 @@ lint:
 
 test:
 	cd backend && uv run pytest
+	uv run --project backend python -m pytest eval
 	cd exporter && uv run pytest
 	cd frontend && npm test
 

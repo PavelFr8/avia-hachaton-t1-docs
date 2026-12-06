@@ -83,6 +83,54 @@ def test_edited_replacement_uses_expert_text(set_a_run):
     assert "эталон эксперта" in draft
 
 
+def test_edited_target_quote_is_applied_at_its_original_location(set_a_run):
+    client, run, findings, _ = set_a_run
+    finding = next(
+        f
+        for f in findings
+        if f["proposal"]
+        and f["type"] == "numeric"
+        and f["proposal"]["replace_from"]
+    )
+    target = finding["proposal"]["target_doc_id"]
+    source = _source_text(client, target)
+    span = _target_span(finding)
+    revised = span["quote"].replace(
+        finding["proposal"]["replace_from"], "0,65 мм"
+    )
+    _decide(
+        client,
+        run["run_id"],
+        finding["finding_id"],
+        {"action": "edit", "final_text": revised},
+    )
+    (copy,) = client.post(f"/api/analyses/{run['run_id']}/draft").json()[
+        "files"
+    ]
+    assert Path(copy["path"]).read_text() == (
+        source[: span["start"]] + revised + source[span["end"] :]
+    )
+    assert _source_text(client, target) == source
+
+
+def test_freeform_review_comment_is_not_a_replacement(set_a_run):
+    client, run, findings, _ = set_a_run
+    finding = _with_proposal(findings)
+    _decide(
+        client,
+        run["run_id"],
+        finding["finding_id"],
+        {
+            "action": "edit",
+            "final_text": "Уточнить у разработчика оборудования.",
+        },
+    )
+    assert (
+        client.post(f"/api/analyses/{run['run_id']}/draft").json()["files"]
+        == []
+    )
+
+
 def test_rejected_proposal_creates_no_copies(set_a_run):
     client, run, findings, _ = set_a_run
     finding = _with_proposal(findings)

@@ -75,6 +75,15 @@ it('клик по строке открывает карточку находк�
   expect(screen.getAllByRole('row')).toHaveLength(1 + 15)
 })
 
+it('из группы открывает карточку выбранной пары и возвращает к требованиям', async () => {
+  mockFinishedRun()
+  vi.spyOn(api, 'listRequirementGroups').mockResolvedValue([])
+  showPage('/findings?run=RUN-0001&view=groups&finding=' + mockFindings[0].finding_id)
+  expect(await screen.findByRole('region', { name: 'Карточка находки' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /К списку/ }))
+  expect(await screen.findByRole('region', { name: 'По требованиям' })).toBeTruthy()
+})
+
 it('стрелки ↑↓ в таблице переходят между находками', async () => {
   mockFinishedRun()
   showPage('/findings?run=RUN-0001&finding=FND-0003')
@@ -196,11 +205,12 @@ it('окно выгрузки: форматы отчёта галочками, �
 it('для сканов окно выгрузки предупреждает: копии не будет, только отчёт и diff', async () => {
   const scanned = mockDocuments.map((doc, index) => index === 1 ? { ...doc, file_name: 'akt_skan.pdf', ocr_pages: [2, 3] } : doc)
   mockFinishedRun()
-  vi.spyOn(api, 'listDocuments').mockResolvedValue(scanned)
+  const listDocuments = vi.spyOn(api, 'listDocuments').mockImplementation(async runId => runId === mockRun.run_id ? scanned : [])
   showPage()
   fireEvent.click(await screen.findByRole('button', { name: 'Выгрузить' }))
   const dialog = screen.getByRole('dialog', { name: 'Выгрузка отчёта' })
   const note = await within(dialog).findByText(/akt_skan\.pdf/)
+  expect(listDocuments.mock.calls.every(([runId]) => runId === mockRun.run_id)).toBe(true)
   expect(note.textContent).toContain('распознан OCR')
   expect(note.textContent).toContain('только отчёт и diff')
 })
@@ -238,4 +248,3 @@ it('пока есть открытые находки, баннера о зав�
   expect(await screen.findByText('Находка 3 из 15')).toBeTruthy()
   expect(screen.queryByRole('status', { name: 'Разбор завершён' })).toBeNull()
 })
-

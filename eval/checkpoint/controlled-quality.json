@@ -1,0 +1,760 @@
+{
+  "dataset": "Проверка на изменённых цитатах",
+  "scope": "18 изолированных пар TXT с фрагментами 7 авиационных PDF. В шести парах изменена одна величина, 12 исходных пар служат контролем. Тест порогов, сроков и возраста на коротких фрагментах.",
+  "evaluated_at": "2026-12-06T00:32:03.391355+00:00",
+  "revision": "374c117797bb0dc350744fd7cec927a3d5b0cbf8",
+  "key_sha256": "0dca2476b2cf48f2046024afb1122c72d7b9b92cd73275f803e5b47b0f1b32ce",
+  "source_gold_sha256": "8631616ab43ff1f1a2deb24505f4b1c241a8d61e00f5ea7a0b9828bb66e5d0d4",
+  "llm_mode": "off",
+  "positives": 6,
+  "negatives": 12,
+  "tp": 0,
+  "fp": 0,
+  "fn": 6,
+  "tn": 12,
+  "cases": [
+    {
+      "id": "P01-control",
+      "expected_conflict": false,
+      "detected": false,
+      "outcome": "tn",
+      "claims": 2,
+      "claims_by_source": [
+        {
+          "file": "left.txt",
+          "quantities": [
+            {
+              "entity": "питьевая вода",
+              "attribute": "порог ожидания",
+              "raw": "более двух часов",
+              "low": 0.08333333333333333,
+              "high": null,
+              "unit": "day"
+            }
+          ]
+        },
+        {
+          "file": "right.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "более двух часов",
+              "low": 0.08333333333333333,
+              "high": null,
+              "unit": "day"
+            }
+          ]
+        }
+      ],
+      "verdicts": {},
+      "conflict_cards": []
+    },
+    {
+      "id": "P01-changed",
+      "expected_conflict": true,
+      "detected": false,
+      "outcome": "fn",
+      "claims": 2,
+      "claims_by_source": [
+        {
+          "file": "left.txt",
+          "quantities": [
+            {
+              "entity": "питьевая вода",
+              "attribute": "порог ожидания",
+              "raw": "более двух часов",
+              "low": 0.08333333333333333,
+              "high": null,
+              "unit": "day"
+            }
+          ]
+        },
+        {
+          "file": "right.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "более трех часов",
+              "low": 0.125,
+              "high": null,
+              "unit": "day"
+            }
+          ]
+        }
+      ],
+      "verdicts": {},
+      "conflict_cards": []
+    },
+    {
+      "id": "P02-control",
+      "expected_conflict": false,
+      "detected": false,
+      "outcome": "tn",
+      "claims": 4,
+      "claims_by_source": [
+        {
+          "file": "left.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "одного часа",
+              "low": 0.041666666666666664,
+              "high": 0.041666666666666664,
+              "unit": "day"
+            },
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "двух часов",
+              "low": 0.08333333333333333,
+              "high": 0.08333333333333333,
+              "unit": "day"
+            }
+          ]
+        },
+        {
+          "file": "right.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "одного часа",
+              "low": 0.041666666666666664,
+              "high": 0.041666666666666664,
+              "unit": "day"
+            },
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "двух часов",
+              "low": 0.08333333333333333,
+              "high": 0.08333333333333333,
+              "unit": "day"
+            }
+          ]
+        }
+      ],
+      "verdicts": {},
+      "conflict_cards": []
+    },
+    {
+      "id": "P02-changed",
+      "expected_conflict": true,
+      "detected": false,
+      "outcome": "fn",
+      "claims": 4,
+      "claims_by_source": [
+        {
+          "file": "left.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "одного часа",
+              "low": 0.041666666666666664,
+              "high": 0.041666666666666664,
+              "unit": "day"
+            },
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "двух часов",
+              "low": 0.08333333333333333,
+              "high": 0.08333333333333333,
+              "unit": "day"
+            }
+          ]
+        },
+        {
+          "file": "right.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "трех часов",
+              "low": 0.125,
+              "high": 0.125,
+              "unit": "day"
+            },
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "двух часов",
+              "low": 0.08333333333333333,
+              "high": 0.08333333333333333,
+              "unit": "day"
+            }
+          ]
+        }
+      ],
+      "verdicts": {},
+      "conflict_cards": []
+    },
+    {
+      "id": "P03-control",
+      "expected_conflict": false,
+      "detected": false,
+      "outcome": "tn",
+      "claims": 2,
+      "claims_by_source": [
+        {
+          "file": "left.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "до двенадцати лет",
+              "low": null,
+              "high": 144.0,
+              "unit": "month"
+            }
+          ]
+        },
+        {
+          "file": "right.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "до двенадцати лет",
+              "low": null,
+              "high": 144.0,
+              "unit": "month"
+            }
+          ]
+        }
+      ],
+      "verdicts": {},
+      "conflict_cards": []
+    },
+    {
+      "id": "P03-changed",
+      "expected_conflict": true,
+      "detected": false,
+      "outcome": "fn",
+      "claims": 2,
+      "claims_by_source": [
+        {
+          "file": "left.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "до двенадцати лет",
+              "low": null,
+              "high": 144.0,
+              "unit": "month"
+            }
+          ]
+        },
+        {
+          "file": "right.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "до десяти лет",
+              "low": null,
+              "high": 120.0,
+              "unit": "month"
+            }
+          ]
+        }
+      ],
+      "verdicts": {},
+      "conflict_cards": []
+    },
+    {
+      "id": "P04-control",
+      "expected_conflict": false,
+      "detected": false,
+      "outcome": "tn",
+      "claims": 3,
+      "claims_by_source": [
+        {
+          "file": "left.txt",
+          "quantities": [
+            {
+              "entity": "питьевая вода",
+              "attribute": "порог ожидания",
+              "raw": "более двух часов",
+              "low": 0.08333333333333333,
+              "high": null,
+              "unit": "day"
+            }
+          ]
+        },
+        {
+          "file": "right.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "одного часа",
+              "low": 0.041666666666666664,
+              "high": 0.041666666666666664,
+              "unit": "day"
+            },
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "двух часов",
+              "low": 0.08333333333333333,
+              "high": 0.08333333333333333,
+              "unit": "day"
+            }
+          ]
+        }
+      ],
+      "verdicts": {},
+      "conflict_cards": []
+    },
+    {
+      "id": "P05-control",
+      "expected_conflict": false,
+      "detected": false,
+      "outcome": "tn",
+      "claims": 2,
+      "claims_by_source": [
+        {
+          "file": "left.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "каждые 6 часов",
+              "low": 0.25,
+              "high": 0.25,
+              "unit": "day"
+            }
+          ]
+        },
+        {
+          "file": "right.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "8 часов",
+              "low": 0.3333333333333333,
+              "high": 0.3333333333333333,
+              "unit": "day"
+            }
+          ]
+        }
+      ],
+      "verdicts": {},
+      "conflict_cards": []
+    },
+    {
+      "id": "PAX-E1-control",
+      "expected_conflict": false,
+      "detected": false,
+      "outcome": "tn",
+      "claims": 2,
+      "claims_by_source": [
+        {
+          "file": "left.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "тридцать минут",
+              "low": 0.020833333333333332,
+              "high": 0.020833333333333332,
+              "unit": "day"
+            }
+          ]
+        },
+        {
+          "file": "right.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "тридцать минут",
+              "low": 0.020833333333333332,
+              "high": 0.020833333333333332,
+              "unit": "day"
+            }
+          ]
+        }
+      ],
+      "verdicts": {},
+      "conflict_cards": []
+    },
+    {
+      "id": "PAX-E1-changed",
+      "expected_conflict": true,
+      "detected": false,
+      "outcome": "fn",
+      "claims": 2,
+      "claims_by_source": [
+        {
+          "file": "left.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "тридцать минут",
+              "low": 0.020833333333333332,
+              "high": 0.020833333333333332,
+              "unit": "day"
+            }
+          ]
+        },
+        {
+          "file": "right.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "сорок минут",
+              "low": 0.027777777777777776,
+              "high": 0.027777777777777776,
+              "unit": "day"
+            }
+          ]
+        }
+      ],
+      "verdicts": {},
+      "conflict_cards": []
+    },
+    {
+      "id": "PAX-E2-control",
+      "expected_conflict": false,
+      "detected": false,
+      "outcome": "tn",
+      "claims": 3,
+      "claims_by_source": [
+        {
+          "file": "left.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "одного часа",
+              "low": 0.041666666666666664,
+              "high": 0.041666666666666664,
+              "unit": "day"
+            },
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "двух часов",
+              "low": 0.08333333333333333,
+              "high": 0.08333333333333333,
+              "unit": "day"
+            }
+          ]
+        },
+        {
+          "file": "right.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "одного часа",
+              "low": 0.041666666666666664,
+              "high": 0.041666666666666664,
+              "unit": "day"
+            }
+          ]
+        }
+      ],
+      "verdicts": {},
+      "conflict_cards": []
+    },
+    {
+      "id": "PAX-E2-changed",
+      "expected_conflict": true,
+      "detected": false,
+      "outcome": "fn",
+      "claims": 3,
+      "claims_by_source": [
+        {
+          "file": "left.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "одного часа",
+              "low": 0.041666666666666664,
+              "high": 0.041666666666666664,
+              "unit": "day"
+            },
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "двух часов",
+              "low": 0.08333333333333333,
+              "high": 0.08333333333333333,
+              "unit": "day"
+            }
+          ]
+        },
+        {
+          "file": "right.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "трех часов",
+              "low": 0.125,
+              "high": 0.125,
+              "unit": "day"
+            }
+          ]
+        }
+      ],
+      "verdicts": {},
+      "conflict_cards": []
+    },
+    {
+      "id": "PAX-N1-control",
+      "expected_conflict": false,
+      "detected": false,
+      "outcome": "tn",
+      "claims": 4,
+      "claims_by_source": [
+        {
+          "file": "left.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "шести часов",
+              "low": 0.25,
+              "high": 0.25,
+              "unit": "day"
+            }
+          ]
+        },
+        {
+          "file": "right.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "более восьми часов",
+              "low": 0.3333333333333333,
+              "high": null,
+              "unit": "day"
+            },
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "6 часов",
+              "low": 0.25,
+              "high": 0.25,
+              "unit": "day"
+            },
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "1 минуты",
+              "low": 0.0006944444444444445,
+              "high": 0.0006944444444444445,
+              "unit": "day"
+            }
+          ]
+        }
+      ],
+      "verdicts": {},
+      "conflict_cards": []
+    },
+    {
+      "id": "PAX-N2-control",
+      "expected_conflict": false,
+      "detected": false,
+      "outcome": "tn",
+      "claims": 1,
+      "claims_by_source": [
+        {
+          "file": "left.txt",
+          "quantities": []
+        },
+        {
+          "file": "right.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "одного часа",
+              "low": 0.041666666666666664,
+              "high": 0.041666666666666664,
+              "unit": "day"
+            }
+          ]
+        }
+      ],
+      "verdicts": {},
+      "conflict_cards": []
+    },
+    {
+      "id": "PAX-N3-control",
+      "expected_conflict": false,
+      "detected": false,
+      "outcome": "tn",
+      "claims": 2,
+      "claims_by_source": [
+        {
+          "file": "left.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "каждые шесть часов",
+              "low": 0.25,
+              "high": 0.25,
+              "unit": "day"
+            }
+          ]
+        },
+        {
+          "file": "right.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "шести часов",
+              "low": 0.25,
+              "high": 0.25,
+              "unit": "day"
+            }
+          ]
+        }
+      ],
+      "verdicts": {},
+      "conflict_cards": []
+    },
+    {
+      "id": "MAK-P1-control",
+      "expected_conflict": false,
+      "detected": false,
+      "outcome": "tn",
+      "claims": 0,
+      "claims_by_source": [
+        {
+          "file": "left.txt",
+          "quantities": []
+        },
+        {
+          "file": "right.txt",
+          "quantities": []
+        }
+      ],
+      "verdicts": {},
+      "conflict_cards": []
+    },
+    {
+      "id": "X01-control",
+      "expected_conflict": false,
+      "detected": false,
+      "outcome": "tn",
+      "claims": 4,
+      "claims_by_source": [
+        {
+          "file": "left.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "одного часа",
+              "low": 0.041666666666666664,
+              "high": 0.041666666666666664,
+              "unit": "day"
+            },
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "двух часов",
+              "low": 0.08333333333333333,
+              "high": 0.08333333333333333,
+              "unit": "day"
+            }
+          ]
+        },
+        {
+          "file": "right.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "одного часа",
+              "low": 0.041666666666666664,
+              "high": 0.041666666666666664,
+              "unit": "day"
+            },
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "двух часов",
+              "low": 0.08333333333333333,
+              "high": 0.08333333333333333,
+              "unit": "day"
+            }
+          ]
+        }
+      ],
+      "verdicts": {},
+      "conflict_cards": []
+    },
+    {
+      "id": "X01-changed",
+      "expected_conflict": true,
+      "detected": false,
+      "outcome": "fn",
+      "claims": 4,
+      "claims_by_source": [
+        {
+          "file": "left.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "одного часа",
+              "low": 0.041666666666666664,
+              "high": 0.041666666666666664,
+              "unit": "day"
+            },
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "двух часов",
+              "low": 0.08333333333333333,
+              "high": 0.08333333333333333,
+              "unit": "day"
+            }
+          ]
+        },
+        {
+          "file": "right.txt",
+          "quantities": [
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "трех часов",
+              "low": 0.125,
+              "high": 0.125,
+              "unit": "day"
+            },
+            {
+              "entity": null,
+              "attribute": null,
+              "raw": "двух часов",
+              "low": 0.08333333333333333,
+              "high": 0.08333333333333333,
+              "unit": "day"
+            }
+          ]
+        }
+      ],
+      "verdicts": {},
+      "conflict_cards": []
+    }
+  ]
+}

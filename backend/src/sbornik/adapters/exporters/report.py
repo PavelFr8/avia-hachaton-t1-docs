@@ -148,7 +148,9 @@ class GroupView:
     rows: list[tuple[str, str, str, str]]
 
 
-def _group_view(group: RequirementGroup) -> GroupView:
+def _group_view(
+    group: RequirementGroup, decisions: dict[str, Decision]
+) -> GroupView:
     actions = {
         "agrees": "Соответствует",
         "source": "Источник",
@@ -157,8 +159,14 @@ def _group_view(group: RequirementGroup) -> GroupView:
     rows = []
     for member in group.members:
         if member.status == "change":
-            action = "Принято" if group.accepted else "Предложение"
-            action += f" · {member.replace_from} → {member.replace_to}"
+            decision = decisions.get(member.finding_id)
+            label = (
+                DECISION_LABELS[decision.action] if decision else "Предложение"
+            )
+            change = f"{member.replace_from} → {member.replace_to}"
+            if decision and decision.action == DecisionAction.EDIT:
+                change = decision.final_text
+            action = f"{label} · {change}"
         else:
             action = actions[member.status]
         rows.append(
@@ -185,6 +193,7 @@ class ReportView:
     llm_invariance: str
     disclaimer: str
     documents: list[tuple[str, str, str, str]]
+    sources: list[tuple[str, str]]
     counts: list[tuple[str, int]]
     findings: list[FindingView]
     groups: list[GroupView]
@@ -204,6 +213,13 @@ def _document_label(document: Document | None) -> str:
         (f"ред. {document.edition}" if document.edition is not None else None),
     ]
     return " · ".join(part for part in parts if part)
+
+
+def _source_details(document: Document) -> str:
+    parts = [document.source_url] if document.source_url else []
+    if document.retrieved_at:
+        parts.append(f"получен {document.retrieved_at:%d.%m.%Y}")
+    return " · ".join(parts)
 
 
 def _location(span: Span) -> str:
@@ -305,6 +321,7 @@ def build_report(
 ) -> ReportView:
     """Собрать содержание отчёта; порядок находок — как в API."""
     by_id = {document.doc_id: document for document in documents}
+    decisions = {f.finding_id: f.decision for f in findings if f.decision}
     counts = [
         (VERDICT_LABELS[verdict], count)
         for verdict in Verdict
@@ -335,10 +352,15 @@ def build_report(
             )
             for document in documents
         ],
+        sources=[
+            (document.file_name, _source_details(document))
+            for document in documents
+            if document.source_url or document.retrieved_at
+        ],
         counts=counts,
         findings=[_finding(finding, by_id) for finding in findings],
         groups=[
-            _group_view(group)
+            _group_view(group, decisions)
             for group in review_requirement_groups(
                 documents, claims or [], findings, run.analysis_date
             )

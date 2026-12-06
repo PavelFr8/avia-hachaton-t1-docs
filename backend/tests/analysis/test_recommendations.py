@@ -245,6 +245,31 @@ def test_accepted_stricter_recommendation_goes_to_draft_copy(client):
     assert "24 месяца" not in draft
 
 
+def test_edited_quote_from_expert_recommendation_goes_to_its_target(client):
+    finding = _finding(client, *INTERVALS, "внутренний регламент")
+    proposal = finding["recommendation"]["proposal"]
+    target = next(
+        claim
+        for claim in (finding["claim_a"], finding["claim_b"])
+        if claim["doc_id"] == proposal["target_doc_id"]
+    )
+    old_quote = target["span"]["quote"]
+    edited_quote = old_quote.replace("24 месяца", "18 месяцев")
+    assert edited_quote != old_quote
+    run_url = f"/api/analyses/{finding['run_id']}"
+    response = client.post(
+        f"{run_url}/findings/{finding['finding_id']}/decisions",
+        json={"action": "edit", "final_text": edited_quote},
+    )
+    assert response.status_code == 201, response.text
+    response = client.post(f"{run_url}/draft")
+    assert response.status_code == 201, response.text
+    (draft,) = response.json()["files"]
+    assert draft["doc_id"] == target["doc_id"]
+    text = Path(draft["path"]).read_text(encoding="utf-8")
+    assert edited_quote in text and old_quote not in text
+
+
 def test_earliest_of_both_is_left_for_manual_edit(client):
     finding = _finding(
         client,

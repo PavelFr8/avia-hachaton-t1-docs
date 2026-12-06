@@ -57,9 +57,11 @@ class BackendClient:
             doc_ids=data["doc_ids"],
         )
 
-    def documents(self, doc_ids: list[str]) -> list[DocumentInfo]:
-        """Документы запуска в порядке doc_ids; неизвестный — по doc_id."""
-        items = self._send("GET", "/api/documents").json()
+    def documents(self, run: RunInfo) -> list[DocumentInfo]:
+        """Документы и страницы OCR из снимка прогона в порядке загрузки."""
+        items = self._send(
+            "GET", "/api/documents", {"run_id": run.run_id}
+        ).json()
         known = {item["doc_id"]: item for item in items}
         return [
             DocumentInfo(
@@ -67,7 +69,7 @@ class BackendClient:
                 file_name=known.get(doc_id, {}).get("file_name", doc_id),
                 ocr_pages=known.get(doc_id, {}).get("ocr_pages", []),
             )
-            for doc_id in doc_ids
+            for doc_id in run.doc_ids
         ]
 
     def report(self, run_id: str, report_format: str) -> bytes:

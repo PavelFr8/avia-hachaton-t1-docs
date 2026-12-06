@@ -30,6 +30,7 @@ def container(tmp_path: Path):
         llm_mode=LlmMode.OFF,
         help_llm_mode=LlmMode.OFF,
         eval_results=tmp_path / "latest.json",
+        eval_checkpoint_dir=tmp_path / "checkpoint",
     )
     return build_container(settings, clock=FixedClock())
 
