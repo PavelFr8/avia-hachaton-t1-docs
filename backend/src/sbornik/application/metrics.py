@@ -74,10 +74,12 @@ def build_admin_metrics(
         if report is not None:
             benchmarks.append(report)
     now = clock.now()
+    quality, benchmark = evaluate_snapshot(repository, run, findings, now)
     return AdminMetrics(
         generated_at=now,
         run_id=run.run_id if run else None,
-        run_quality=evaluate_snapshot(repository, run, findings, now),
+        run_quality=quality,
+        run_benchmark=benchmark,
         quality=_quality(
             eval_results
             if eval_results.is_file()

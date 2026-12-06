@@ -11,7 +11,8 @@ from sbornik.adapters.exporters.report import (
     TYPE_LABELS,
     VERDICT_LABELS,
 )
-from sbornik.application.evaluation import evaluate_snapshot
+from sbornik.application.directive_pairs import is_direct_repeal
+from sbornik.application.evaluation import evaluate_snapshot, type_quality
 from sbornik.domain.enums import DecisionAction, RunStatus, Severity, Verdict
 from sbornik.domain.extraction.context import _morphology
 from sbornik.domain.models import (
@@ -21,6 +22,7 @@ from sbornik.domain.models import (
     Finding,
     FindingFilters,
     HelpQuestion,
+    PairBenchmark,
 )
 from sbornik.domain.ports import Repository
 
@@ -270,6 +272,57 @@ def _summary(run: AnalysisRun, findings: list[Finding]) -> str:
     return "\n".join(stats)
 
 
+def _percent(value: float | None) -> str:
+    if value is None:
+        return "не определено"
+    return f"{value * 100:.2f}".rstrip("0").rstrip(".") + "%"
+
+
+def _repeal_counts(
+    benchmark: PairBenchmark | None, findings: list[Finding]
+) -> str:
+    if benchmark is None:
+        total = sum(
+            is_direct_repeal(f.verdict, f.subtype, f.resolution.rule)
+            for f in findings
+        )
+        return (
+            f"Карточек с прямой отменой — {total}. Для этого прогона нет "
+            "подходящей разметки прямых отмен. Число подтверждённых, лишних "
+            "и пропущенных неизвестно."
+        )
+    return (
+        f"Карточек с прямой отменой — {benchmark.tp + benchmark.fp}. "
+        f"По разметке подтверждено {benchmark.tp}, "
+        f"лишних карточек — {benchmark.fp}. "
+        f"Пропущено {benchmark.fn} из {benchmark.tp + benchmark.fn}."
+    )
+
+
+def _repeal_quality(benchmark: PairBenchmark, text: str) -> str:
+    tp, fp, fn = benchmark.tp, benchmark.fp, benchmark.fn
+    quality = type_quality(None, tp, fp, fn)
+    precision = f"Точность — {_percent(quality.precision)}."
+    recall = f"Полнота — {_percent(quality.recall)}."
+    if tp + fp:
+        precision += (
+            f" Среди выданных карточек подтвердилось {tp} из {tp + fp}."
+        )
+    else:
+        precision = (
+            "Значение точности не определено. Карточек прямой отмены нет."
+        )
+    if tp + fn:
+        recall += f" Среди размеченных отмен найдено {tp} из {tp + fn}."
+    else:
+        recall = "Значение полноты не определено. В разметке нет отмен."
+    lines = [benchmark.title + ".", precision, recall]
+    if re.search(r"\bf1\b", text, re.I):
+        lines.append(f"F1 — {_percent(quality.f1)}.")
+    lines.append(f"TP = {tp}, FP = {fp}, FN = {fn}.")
+    return " ".join(lines)
+
+
 def run_answer(
     repository: Repository, run: AnalysisRun, finding_id: str | None, text: str
 ) -> str | None:
@@ -283,37 +336,6 @@ def run_answer(
         }[run.status]
         return f"Проверка {status}. Итоговые результаты недоступны."
     if re.search(
-        r"точност.{0,30}полнот|"
-        r"(?:точност|полнот).{0,30}(?:проверк|анализ|находок)|"
-        r"(?:точность|полнота)$|\b(?:precision|recall|f1)\b",
-        text,
-        re.I,
-    ):
-        findings = repository.list_findings(run.run_id, FindingFilters())
-        report = evaluate_snapshot(
-            repository, run, findings, run.finished_at or run.created_at
-        )
-        if report is None:
-            return (
-                "Для этого комплекта отсутствует подходящая эталонная "
-                "разметка. Точность и полнота неизвестны."
-            )
-        quality = report.overall
-
-        def percent(value: float | None) -> str:
-            return (
-                f"{value * 100:.2f}".rstrip("0").rstrip(".") + "%"
-                if value is not None
-                else "не определено"
-            )
-
-        return (
-            f"Сверка с эталоном {report.dataset}. "
-            f"Точность: {percent(quality.precision)}. "
-            f"Полнота: {percent(quality.recall)}. F1: {percent(quality.f1)}. "
-            f"TP = {quality.tp}, FP = {quality.fp}, FN = {quality.fn}."
-        )
-    if re.search(
         r"(?:времени|длительн|долго|сколько (?:длил|занял|секунд|минут))"
         r".{0,45}(?:проверк|анализ|прогон|обработк)|"
         r"(?:проверк|анализ|прогон).{0,30}(?:времени|секунд|минут|длил)",
@@ -326,14 +348,76 @@ def run_answer(
         duration = f"{seconds:.3f}".rstrip("0").rstrip(".")
         return f"От запуска до завершения проверки прошло {duration} с."
     documents, claims = repository.get_run_sources(run.run_id)
+    selected = _sources(text, documents)
+    count_request = re.search(
+        r"сколько|количество|число|какие (?:правки|решения)", text, re.I
+    )
+    repeal = re.search(r"\bотмен(?:а|ы|у|е|ой|ам|ами|ах)?\b", text, re.I)
+    repeal_count = (
+        repeal
+        and count_request
+        and re.search(
+            r"(?:сколько|количество|число) (?:всего |было |прямых |явных |"
+            r"карточек |случаев )*отмен|пропущ|пропуст|лишн|нашл|найден|"
+            r"выда[нл]|подтвержд|обнаруж|выяв",
+            text,
+            re.I,
+        )
+    )
+    quality_request = re.search(
+        r"точност.{0,30}полнот|"
+        r"(?:точност|полнот).{0,30}"
+        r"(?:проверк|анализ|находок|поиск|отмен|обнаружен)|"
+        r"(?:точность|полнота)$|\b(?:precision|recall|f1)\b",
+        text,
+        re.I,
+    )
+    source_question = re.search(
+        r"\b(?:в (?:тексте|пункте|директиве|документе)|"
+        r"по (?:тексту|пункту)|согласно директиве)\b",
+        text,
+        re.I,
+    )
+    if (
+        not selected
+        and not source_question
+        and (quality_request or repeal_count)
+    ):
+        findings = repository.list_findings(run.run_id, FindingFilters())
+        report, benchmark = evaluate_snapshot(
+            repository,
+            run,
+            findings,
+            run.finished_at or run.created_at,
+            documents=documents,
+        )
+        if repeal_count and not quality_request:
+            return _repeal_counts(benchmark, findings)
+        if benchmark is not None:
+            return _repeal_quality(benchmark, text)
+        if repeal:
+            return (
+                "Для этого прогона нет подходящей разметки прямых отмен. "
+                "Точность и полнота их поиска неизвестны."
+            )
+        if report is None:
+            return (
+                "Для этого комплекта отсутствует подходящая эталонная "
+                "разметка. Точность и полнота неизвестны."
+            )
+        quality = report.overall
+        return (
+            f"Сверка с учебным эталоном {report.dataset}. "
+            f"Точность: {_percent(quality.precision)}. "
+            f"Полнота: {_percent(quality.recall)}. "
+            f"F1: {_percent(quality.f1)}. "
+            f"TP = {quality.tp}, FP = {quality.fp}, FN = {quality.fn}."
+        )
     if PENDING.search(text):
         findings = repository.list_findings(run.run_id, FindingFilters())
         return _list_findings(
             "Без решения эксперта", [f for f in findings if not f.decision]
         )
-    count_request = re.search(
-        r"сколько|количество|число|какие (?:правки|решения)", text, re.I
-    )
     if count_request:
         actions = [
             action
@@ -362,7 +446,6 @@ def run_answer(
         if finding is None:
             return f"Находка {finding_id} в этой проверке не найдена."
         return _explain(finding, documents)
-    selected = _sources(text, documents)
     if not selected:
         if CONFLICTS.search(text) or re.search(
             r"находк[иа]|находок", text, re.I

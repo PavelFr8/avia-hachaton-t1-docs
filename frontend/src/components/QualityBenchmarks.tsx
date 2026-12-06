@@ -49,7 +49,7 @@ function Passage({ source }: { source: Source }) {
   </figure>
 }
 
-function BenchmarkCard({ report }: { report: Benchmark }) {
+export function BenchmarkPairs({ report, showCounts = true }: { report: Benchmark; showCounts?: boolean }) {
   const [selected, setSelected] = useState(0)
   const drilldown = useRef<HTMLDetailsElement>(null)
   function showOutcome(outcome: Benchmark['cases'][number]['outcome']) {
@@ -60,23 +60,12 @@ function BenchmarkCard({ report }: { report: Benchmark }) {
     }
   }
   const pair = report.cases[selected] ?? report.cases[0]
-  const titleId = 'benchmark-' + report.id
-  const official = report.source_kind === 'original_pdf'
-  return <section className={'benchmark-card' + (official ? ' benchmark-pdf' : '')} aria-labelledby={titleId}>
-    <header>
-      <p className="benchmark-source">{official ? 'Оригинальные PDF Росавиации' : 'Учебный комплект организатора'}</p>
-      <h3 id={titleId}>{report.title}</h3>
-      <p className="benchmark-sample">Файлов {report.documents} · {official ? 'Обе директивы входят в выборку' : 'Пары пунктов по разметке команды'}</p>
-    </header>
-    <dl className="benchmark-scores">
-      <Score metric="precision" hits={report.tp} total={report.tp + report.fp}/>
-      <Score metric="recall" hits={report.tp} total={report.tp + report.fn}/>
-    </dl>
-    <div className="benchmark-counts">
+  return <>
+    {showCounts && <div className="benchmark-counts">
       {outcomes.map(({ code, label }) => report[code] > 0
         ? <button type="button" key={code} onClick={() => showOutcome(code)}>{label} <b>{report[code]}</b></button>
         : <span key={code}>{label} <b>0</b></span>)}
-    </div>
+    </div>}
     {pair && <details ref={drilldown} className="benchmark-drilldown">
       <summary>Разобрать пары ({report.cases.length})</summary>
       <label>Пара документов
@@ -94,6 +83,23 @@ function BenchmarkCard({ report }: { report: Benchmark }) {
         <dt>Ответ программы</dt><dd>{pair.observed}</dd>
       </dl>
     </details>}
+  </>
+}
+
+function BenchmarkCard({ report }: { report: Benchmark }) {
+  const titleId = 'benchmark-' + report.id
+  const official = report.source_kind === 'original_pdf'
+  return <section className={'benchmark-card' + (official ? ' benchmark-pdf' : '')} aria-labelledby={titleId}>
+    <header>
+      <p className="benchmark-source">{official ? 'Оригинальные PDF Росавиации' : 'Учебный комплект организатора'}</p>
+      <h3 id={titleId}>{report.title}</h3>
+      <p className="benchmark-sample">Файлов {report.documents} · {official ? 'Обе директивы входят в выборку' : 'Пары пунктов по разметке команды'}</p>
+    </header>
+    <dl className="benchmark-scores">
+      <Score metric="precision" hits={report.tp} total={report.tp + report.fp}/>
+      <Score metric="recall" hits={report.tp} total={report.tp + report.fn}/>
+    </dl>
+    <BenchmarkPairs report={report}/>
     <details className="benchmark-method">
       <summary>Что проверяли</summary>
       <p>{report.scope}</p>

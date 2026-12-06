@@ -345,6 +345,7 @@ export interface components {
             /** Run Id */
             run_id: string | null;
             run_quality?: components["schemas"]["QualityReport"] | null;
+            run_benchmark?: components["schemas"]["PairBenchmark"] | null;
             /** Quality */
             quality: components["schemas"]["QualityReport"][];
             evidence?: components["schemas"]["QualityEvidence"] | null;

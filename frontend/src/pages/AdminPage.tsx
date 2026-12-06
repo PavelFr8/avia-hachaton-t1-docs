@@ -6,6 +6,7 @@ import { analysisFailureText, RULE_LABELS, RUN_STATUS_LABELS, SEVERITY_LABELS, T
 import type { components } from '../api/schema'
 import type { AdminMetrics } from '../api/types'
 import { QualityBenchmarks } from '../components/QualityBenchmarks'
+import { RunMetricsOverview } from '../components/RunMetricsOverview'
 import { TimingChart } from '../components/TimingChart'
 import { PageFrame } from '../components/PageFrame'
 import { useSelectedRun } from './useSelectedRun'
@@ -402,8 +403,9 @@ function DecisionsSection({ decisions, runId }: { decisions: AdminMetrics['decis
   )
 }
 
-const views = [
-  { href: '#pipeline', label: 'Текущая проверка', sections: ['#pipeline', '#llm', '#decisions'] },
+const overview = { href: '#overview', label: 'Текущая проверка', sections: ['#overview'] }
+const technical = { href: '#pipeline', label: 'Технические показатели', sections: ['#pipeline', '#llm', '#decisions', '#run-quality'] }
+const archiveViews = [
   { href: '#benchmarks', label: 'Эталонные корпуса', sections: ['#benchmarks'] },
   { href: '#document-evidence', label: 'Диагностика на эталонах', sections: ['#document-evidence', '#regression', '#controlled-pairs'] },
   { href: '#speed', label: 'Тест скорости TXT', sections: ['#speed'] },
@@ -412,8 +414,8 @@ const views = [
 export function AdminPage() {
   const { hash, search } = useLocation()
   const navigate = useNavigate()
-  const view = views.find(item => item.sections.includes(hash)) ?? views[0]
-  const live = view.href === '#pipeline'
+  const view = [overview, technical, ...archiveViews].find(item => item.sections.includes(hash)) ?? overview
+  const live = view === overview || view === technical
   const { runs, runId, selectedRun } = useSelectedRun(live)
   const status = selectedRun?.status
   const unfinished = status === 'queued' || status === 'running'
@@ -447,9 +449,10 @@ export function AdminPage() {
     </> : undefined}>
       {useMocks && <p className="quality-demo-note">Открыт демонстрационный режим. Показаны примеры данных для интерфейса.</p>}
       <nav className="quality-nav" aria-label="Разделы метрик">
-        {views.map(item => <Link key={item.href} to={{ search, hash: item.href }} aria-current={view === item ? 'page' : undefined}>
+        {[overview, technical].map(item => <Link key={item.href} to={{ search, hash: item.href }} aria-current={view === item ? 'page' : undefined}>
           {item.label}
         </Link>)}
+        <Link to={{ search, hash: '#benchmarks' }} aria-current={live ? undefined : 'page'}>Контрольные испытания</Link>
       </nav>
       {(runs.isLoading || metrics.isLoading) && <p role="status">Загружаем метрики…</p>}
       {(runs.error || metrics.error) && <div className="corpus-ui-feedback" role="alert">
@@ -459,17 +462,21 @@ export function AdminPage() {
       {live && runs.isSuccess && !runId && <p>Проверок документов пока нет. <Link to="/documents">Начать проверку</Link></p>}
       {live && unfinished && <p role="status">Проверка {RUN_STATUS_LABELS[status]}. Метрики появятся после завершения.</p>}
       {live && status === 'failed' && <p role="alert">{analysisFailureText(selectedRun?.error)}</p>}
-      {metrics.isSuccess && live && runId && !unfinished && status !== 'failed' && <>
+      {metrics.isSuccess && view === overview && runId && !unfinished && status !== 'failed' &&
+        <RunMetricsOverview key={runId} metrics={metrics.data} runId={runId}/>}
+      {metrics.isSuccess && view === technical && runId && !unfinished && status !== 'failed' && <>
         <PipelineSection pipeline={metrics.data.pipeline} elapsedMs={elapsedMs} documents={selectedRun?.doc_ids.length}/>
-        <Section id="run-quality" title="Качество проверки">
-          {metrics.data.run_quality ? <QualityReportCard report={metrics.data.run_quality}/>
-            : <p>Точность и полнота для этой проверки не рассчитаны. Эталон должен совпадать с документами и условиями запуска.</p>}
-        </Section>
+        {metrics.data.run_quality && <Section id="run-quality" title="Качество на учебном комплекте">
+          <QualityReportCard report={metrics.data.run_quality}/>
+        </Section>}
         <LlmSection llm={metrics.data.llm}/>
         <DecisionsSection decisions={metrics.data.decisions} runId={runId}/>
       </>}
       {metrics.isSuccess && !live && <>
         <p className="quality-scope">Здесь опубликованы результаты отдельных контрольных испытаний. У каждого замера указаны набор данных и версия программы.</p>
+        <nav className="quality-nav" aria-label="Контрольные испытания">{archiveViews.map(item =>
+          <Link key={item.href} to={{ search, hash: item.href }} aria-current={view === item ? 'page' : undefined}>{item.label}</Link>
+        )}</nav>
         {view.href === '#benchmarks' && <QualityBenchmarks reports={metrics.data.benchmarks}/>}
         {view.href === '#document-evidence' && <>
           <DocumentEvidence evidence={metrics.data.evidence}/>

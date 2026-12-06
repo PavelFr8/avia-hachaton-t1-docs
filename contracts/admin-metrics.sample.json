@@ -2,6 +2,7 @@
   "generated_at": "2026-12-06T10:20:00+03:00",
   "run_id": "RUN-0001",
   "run_quality": null,
+  "run_benchmark": null,
   "quality": [
     {
       "dataset": "set_A",

@@ -1123,6 +1123,16 @@
               }
             ]
           },
+          "run_benchmark": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PairBenchmark"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "quality": {
             "items": {
               "$ref": "#/components/schemas/QualityReport"

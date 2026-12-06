@@ -11,6 +11,7 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY backend/ ./
 COPY contracts/ /app/contracts/
 COPY eval/checkpoint/*-quality.json /app/eval/checkpoint/
+COPY eval/directive-quality/gold.json /app/eval/directive-quality/gold.json
 COPY corpus/synthetic/demo/ /app/corpus/synthetic/demo/
 COPY corpus/synthetic/set_A/ /app/corpus/synthetic/set_A/
 COPY corpus/synthetic/set_B/ /app/corpus/synthetic/set_B/

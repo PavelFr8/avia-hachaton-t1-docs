@@ -589,6 +589,7 @@ class AdminMetrics(BaseModel):
     generated_at: dt.datetime
     run_id: str | None
     run_quality: QualityReport | None = None
+    run_benchmark: PairBenchmark | None = None
     quality: list[QualityReport]
     evidence: QualityEvidence | None = None
     controlled: ControlledQuality | None = None

@@ -260,7 +260,10 @@ def test_answers_run_quality_and_elapsed_time(set_a_run):
     )
     for metric in ("tp", "fp", "fn"):
         assert f"{metric.upper()} = {expected[metric]}" in result
+    assert "учебным эталоном" in result
     assert "100%" in result
+    direct = ask(client, "Какова полнота поиска прямых отмен?", run_id=run_id)
+    assert "неизвестны" in direct and "%" not in direct
     assert "0 с" in ask(client, "Сколько времени занял анализ?", run_id=run_id)
 
 

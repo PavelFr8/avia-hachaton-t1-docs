@@ -1,0 +1,7 @@
+.metric-sources ul { list-style: none; padding: 0; margin: 0; }
+.metric-sources li { padding: 8px 0; border-top: 1px solid var(--line); }
+.metric-sources .source-file-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.metric-sources .source-file-row span, .metric-sources .source-fingerprint { overflow-wrap: anywhere; }
+.metric-sources .source-file-row small { margin-inline-start: 8px; color: var(--muted); }
+.metric-sources .source-fingerprint { margin: 12px 0 6px; color: var(--muted); font-size: .8125rem; }
+.metric-sources .source-snapshot-text { max-height: 22rem; overflow: auto; margin: 0; padding: 12px; border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }

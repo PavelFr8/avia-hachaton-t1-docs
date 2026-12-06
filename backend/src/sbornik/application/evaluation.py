@@ -17,13 +17,19 @@ from pathlib import Path
 from typing import Any, Literal
 
 from sbornik.adapters.parsers import parse_document
+from sbornik.application.directive_quality import (
+    directive_key,
+    evaluate_directives,
+)
 from sbornik.domain.enums import ContradictionType, LlmMode, RunStatus, Verdict
 from sbornik.domain.models import (
     AnalysisRequest,
     AnalysisRun,
+    Document,
     DocumentPatch,
     Finding,
     FindingFilters,
+    PairBenchmark,
     QualityReport,
     TypeQuality,
 )
@@ -45,7 +51,7 @@ def _share(part: int, whole: int) -> float | None:
     return round(part / whole, 4)
 
 
-def _type_quality(
+def type_quality(
     kind: ContradictionType | None, tp: int, fp: int, fn: int
 ) -> TypeQuality:
     precision = _share(tp, tp + fp)
@@ -143,7 +149,7 @@ def evaluate_run(
         if actual or reference:
             hits = (actual & reference).total()
             per_type.append(
-                _type_quality(
+                type_quality(
                     kind, hits, actual.total() - hits, reference.total() - hits
                 )
             )
@@ -154,7 +160,7 @@ def evaluate_run(
     all_predicted = sum(predicted.values(), Counter())
     matched = all_expected & all_predicted
     hits = matched.total()
-    overall = _type_quality(
+    overall = type_quality(
         None, hits, all_predicted.total() - hits, all_expected.total() - hits
     )
     return QualityReport(
@@ -197,18 +203,70 @@ def evaluate_snapshot(
     run: AnalysisRun | None,
     findings: list[Finding],
     evaluated_at: dt.datetime,
-) -> QualityReport | None:
-    """Score only complete, unmodified inputs covered by a shipped gold key."""
+    *,
+    documents: list[Document] | None = None,
+) -> tuple[QualityReport | None, PairBenchmark | None]:
+    """Score only the selected run against a gold key covering all inputs."""
     if run is None or run.status != RunStatus.DONE or not run.doc_ids:
-        return None
+        return None, None
     possible = [
         dataset
         for dataset in REFERENCE_DATASETS
         if len(_reference_files(dataset)) == len(run.doc_ids)
     ]
-    if not possible:
-        return None
-    documents, _ = repository.get_run_sources(run.run_id)
+    pdf_key = directive_key()
+    if not possible and (
+        pdf_key is None or len(run.doc_ids) > len(pdf_key[0]["documents"])
+    ):
+        return None, None
+    if documents is None:
+        documents, _ = repository.get_run_sources(run.run_id)
+    doc_ids = {d.doc_id for d in documents}
+    if (
+        len(doc_ids) != len(documents)
+        or len(doc_ids) != len(run.doc_ids)
+        or doc_ids != set(run.doc_ids)
+        or any(
+            not _same_edition_window(doc, run.analysis_date)
+            for doc in documents
+        )
+        or any(
+            claim.doc_id not in doc_ids
+            for finding in findings
+            for claim in (finding.claim_a, finding.claim_b)
+        )
+    ):
+        return None, None
+    if pdf_key is not None and all(doc.format == "pdf" for doc in documents):
+        return None, evaluate_directives(
+            *pdf_key, documents, findings, run.analysis_date, evaluated_at
+        )
+    return (
+        _synthetic_snapshot(
+            repository, run, documents, findings, possible, evaluated_at
+        ),
+        None,
+    )
+
+
+def _same_edition_window(doc: Document, day: dt.date) -> bool:
+    # Gold was assessed at REFERENCE_DATE. A different day is comparable
+    # while it crosses no known version, effective or expiry date.
+    for start in (doc.version_date, doc.effective_date):
+        if start and (start <= day) != (start <= REFERENCE_DATE):
+            return False
+    end = doc.effective_until
+    return end is None or (day > end) == (REFERENCE_DATE > end)
+
+
+def _synthetic_snapshot(
+    repository: Repository,
+    run: AnalysisRun,
+    documents: list[Document],
+    findings: list[Finding],
+    possible: list[Dataset],
+    evaluated_at: dt.datetime,
+) -> QualityReport | None:
     digests = {doc.sha256 for doc in documents}
     for dataset in possible:
         filenames = _reference_files(dataset)
@@ -216,8 +274,6 @@ def evaluate_snapshot(
             break
     else:
         return None
-    # The gold answers assume the editions in force on the evaluation date.
-    # A different calendar day is fine while it crosses no edition boundary.
     for doc in documents:
         if doc.metadata_edited:
             # Old clients marked every PATCH as an edit. Compare the input
@@ -229,15 +285,6 @@ def evaluate_snapshot(
                 for field, value in expected.items()
             ):
                 return None
-        for start in (doc.version_date, doc.effective_date):
-            if start and (start <= run.analysis_date) != (
-                start <= REFERENCE_DATE
-            ):
-                return None
-        end = doc.effective_until
-        if end and (run.analysis_date > end) != (REFERENCE_DATE > end):
-            return None
-
     gold_path = REPO_DIR / "corpus" / "synthetic" / dataset / "gold.json"
     if not gold_path.is_file():
         return None
