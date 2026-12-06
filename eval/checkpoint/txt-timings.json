@@ -1,0 +1,383 @@
+{
+  "revision": "d6d21f3",
+  "machine": "Apple M1 Pro, 8 CPU cores, 16 GiB RAM",
+  "llm_mode": "off",
+  "api": "FastAPI TestClient in process",
+  "method": "Seven repeats per input size, shuffled within each round (seed 20261206). One warm-up on all 16 TXT. Each timed run used a new data directory, SQLite database and application cache. Wall time from POST /api/documents through POST /api/analyses, GET run status and GET findings, including response decoding. App setup, network transport, browser rendering and export excluded.",
+  "python": "3.12.11",
+  "analysis_date": "2026-12-06",
+  "inputs": [
+    {
+      "path": "corpus/synthetic/set_A/doc1_normy_to.txt",
+      "sha256": "c2aea5f599645f7656440651cee0c7c9f712b701cefee9ec8e5e26c0241f0a2e"
+    },
+    {
+      "path": "corpus/synthetic/set_A/doc2_sto_red2.txt",
+      "sha256": "9e3a7e44aa844d859acb2b9223aa3542029c4dd830ab7c91df2a76aa91d7042b"
+    },
+    {
+      "path": "corpus/synthetic/set_A/doc3_sto_red1.txt",
+      "sha256": "7dfa704776c8b9bc196e231f44af34db15eab656243b280e4e6ec598d97be227"
+    },
+    {
+      "path": "corpus/synthetic/set_A/doc4_reglament_rrj95.txt",
+      "sha256": "c498ce9b350da0b535daf2a8d14559573e30a698ada4f89a62c4356cf6ab3ee9"
+    },
+    {
+      "path": "corpus/synthetic/set_A/doc5_reglament_uchastka.txt",
+      "sha256": "e65664522f43ad56c671944ca358a9b41a3320eaf46c42c01974d4591bb23405"
+    },
+    {
+      "path": "corpus/synthetic/set_B/b1_normy_shassi.txt",
+      "sha256": "99bd3d3f06b87db027473887f89520a37a18ed709f13b51c226131816b370d11"
+    },
+    {
+      "path": "corpus/synthetic/set_B/b2_sto_reduktor_red3.txt",
+      "sha256": "9b35b338aebeb607d511edc92681a6d0de3e3f24c555d131bca1cc0e2e43116a"
+    },
+    {
+      "path": "corpus/synthetic/set_B/b3_sto_reduktor_red2.txt",
+      "sha256": "c3811cdf0c36a94f90ee9bce47845447fdbf79d9c144139c3d0ea734b686c750"
+    },
+    {
+      "path": "corpus/synthetic/set_B/b4_reglament_bazy.txt",
+      "sha256": "3a9ec679f394c7e5aee9a6e7a35c208f07cf0a6ffcff77928d42d29f35121718"
+    },
+    {
+      "path": "corpus/synthetic/set_B/b5_reglament_ceha.txt",
+      "sha256": "8993f6cc2b29f6f2242eaf2d7d7f9527c9c9a7ca98a45e6679d906dbaa270d46"
+    },
+    {
+      "path": "corpus/synthetic/parser_golden/input/doc_01_ФАП.txt",
+      "sha256": "64af675b3688b5546d176bead2d83caf9fa490ae842dcac9428cf737a8dc2c7f"
+    },
+    {
+      "path": "corpus/synthetic/parser_golden/input/doc_02_СТО.txt",
+      "sha256": "69b9797ee7afa00cd0e626de5d808c39999938433284a664d887a04c0d3d1e82"
+    },
+    {
+      "path": "corpus/synthetic/parser_golden/input/doc_03_Карта.txt",
+      "sha256": "ebf5e216c2a1e5d57e5858266e9c4b0fcae0e3b7d40143ef227fed509593428d"
+    },
+    {
+      "path": "corpus/synthetic/parser_golden/input/doc_04_Паспорт.txt",
+      "sha256": "40c0068c1672d9b706c562d229f82930b08c80a08266eab7ff9241a5cdde645b"
+    },
+    {
+      "path": "corpus/synthetic/parser_golden/input/doc_05_Акт.txt",
+      "sha256": "6d541e6f5aa9f329b95328f68d05041159476a70494b1c752aac9f0742bc81a2"
+    },
+    {
+      "path": "corpus/synthetic/parser_golden/input/doc_06_Лист.txt",
+      "sha256": "ea9377baa70091cb01766111a17d003c34c82761076b57e7c5d752c339e48c7a"
+    }
+  ],
+  "summary": [
+    {
+      "files": 2,
+      "claims": 14,
+      "findings": 0,
+      "bytes": 4356,
+      "upload_ms": 11.026542,
+      "analysis_ms": 23.377708,
+      "total_ms": 33.724375,
+      "total_range_ms": [
+        30.963333,
+        38.618208
+      ]
+    },
+    {
+      "files": 5,
+      "claims": 34,
+      "findings": 15,
+      "bytes": 9361,
+      "upload_ms": 19.08025,
+      "analysis_ms": 36.525875,
+      "total_ms": 55.079083,
+      "total_range_ms": [
+        47.751125,
+        69.339541
+      ]
+    },
+    {
+      "files": 10,
+      "claims": 50,
+      "findings": 22,
+      "bytes": 14620,
+      "upload_ms": 29.97375,
+      "analysis_ms": 48.894917,
+      "total_ms": 81.423625,
+      "total_range_ms": [
+        69.964834,
+        191.704916
+      ]
+    },
+    {
+      "files": 16,
+      "claims": 56,
+      "findings": 24,
+      "bytes": 16013,
+      "upload_ms": 44.174667,
+      "analysis_ms": 53.196,
+      "total_ms": 96.548042,
+      "total_range_ms": [
+        83.631417,
+        121.392
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "repetition": 1,
+      "files": 16,
+      "claims": 56,
+      "findings": 24,
+      "upload_ms": 54.4985,
+      "analysis_ms": 66.8935,
+      "total_ms": 121.392
+    },
+    {
+      "repetition": 1,
+      "files": 10,
+      "claims": 50,
+      "findings": 22,
+      "upload_ms": 29.97375,
+      "analysis_ms": 161.731166,
+      "total_ms": 191.704916
+    },
+    {
+      "repetition": 1,
+      "files": 5,
+      "claims": 34,
+      "findings": 15,
+      "upload_ms": 22.57075,
+      "analysis_ms": 39.212792,
+      "total_ms": 61.783542
+    },
+    {
+      "repetition": 1,
+      "files": 2,
+      "claims": 14,
+      "findings": 0,
+      "upload_ms": 10.0545,
+      "analysis_ms": 23.669875,
+      "total_ms": 33.724375
+    },
+    {
+      "repetition": 2,
+      "files": 16,
+      "claims": 56,
+      "findings": 24,
+      "upload_ms": 43.277167,
+      "analysis_ms": 53.196,
+      "total_ms": 96.473167
+    },
+    {
+      "repetition": 2,
+      "files": 2,
+      "claims": 14,
+      "findings": 0,
+      "upload_ms": 11.95175,
+      "analysis_ms": 23.7735,
+      "total_ms": 35.72525
+    },
+    {
+      "repetition": 2,
+      "files": 5,
+      "claims": 34,
+      "findings": 15,
+      "upload_ms": 20.504625,
+      "analysis_ms": 48.834916,
+      "total_ms": 69.339541
+    },
+    {
+      "repetition": 2,
+      "files": 10,
+      "claims": 50,
+      "findings": 22,
+      "upload_ms": 32.784875,
+      "analysis_ms": 53.834208,
+      "total_ms": 86.619083
+    },
+    {
+      "repetition": 3,
+      "files": 16,
+      "claims": 56,
+      "findings": 24,
+      "upload_ms": 47.127417,
+      "analysis_ms": 54.578792,
+      "total_ms": 101.706209
+    },
+    {
+      "repetition": 3,
+      "files": 10,
+      "claims": 50,
+      "findings": 22,
+      "upload_ms": 33.60175,
+      "analysis_ms": 48.894917,
+      "total_ms": 82.496667
+    },
+    {
+      "repetition": 3,
+      "files": 5,
+      "claims": 34,
+      "findings": 15,
+      "upload_ms": 19.101583,
+      "analysis_ms": 37.932167,
+      "total_ms": 57.03375
+    },
+    {
+      "repetition": 3,
+      "files": 2,
+      "claims": 14,
+      "findings": 0,
+      "upload_ms": 12.64275,
+      "analysis_ms": 25.975458,
+      "total_ms": 38.618208
+    },
+    {
+      "repetition": 4,
+      "files": 16,
+      "claims": 56,
+      "findings": 24,
+      "upload_ms": 46.930917,
+      "analysis_ms": 56.06525,
+      "total_ms": 102.996167
+    },
+    {
+      "repetition": 4,
+      "files": 10,
+      "claims": 50,
+      "findings": 22,
+      "upload_ms": 31.917584,
+      "analysis_ms": 49.506041,
+      "total_ms": 81.423625
+    },
+    {
+      "repetition": 4,
+      "files": 5,
+      "claims": 34,
+      "findings": 15,
+      "upload_ms": 17.996875,
+      "analysis_ms": 36.525875,
+      "total_ms": 54.52275
+    },
+    {
+      "repetition": 4,
+      "files": 2,
+      "claims": 14,
+      "findings": 0,
+      "upload_ms": 11.026542,
+      "analysis_ms": 23.377708,
+      "total_ms": 34.40425
+    },
+    {
+      "repetition": 5,
+      "files": 5,
+      "claims": 34,
+      "findings": 15,
+      "upload_ms": 19.08025,
+      "analysis_ms": 35.998833,
+      "total_ms": 55.079083
+    },
+    {
+      "repetition": 5,
+      "files": 2,
+      "claims": 14,
+      "findings": 0,
+      "upload_ms": 9.85075,
+      "analysis_ms": 21.112583,
+      "total_ms": 30.963333
+    },
+    {
+      "repetition": 5,
+      "files": 16,
+      "claims": 56,
+      "findings": 24,
+      "upload_ms": 37.73925,
+      "analysis_ms": 52.711792,
+      "total_ms": 90.451042
+    },
+    {
+      "repetition": 5,
+      "files": 10,
+      "claims": 50,
+      "findings": 22,
+      "upload_ms": 26.634666,
+      "analysis_ms": 46.230084,
+      "total_ms": 72.86475
+    },
+    {
+      "repetition": 6,
+      "files": 2,
+      "claims": 14,
+      "findings": 0,
+      "upload_ms": 10.192042,
+      "analysis_ms": 22.894416,
+      "total_ms": 33.086458
+    },
+    {
+      "repetition": 6,
+      "files": 5,
+      "claims": 34,
+      "findings": 15,
+      "upload_ms": 17.665417,
+      "analysis_ms": 35.60425,
+      "total_ms": 53.269667
+    },
+    {
+      "repetition": 6,
+      "files": 10,
+      "claims": 50,
+      "findings": 22,
+      "upload_ms": 28.079625,
+      "analysis_ms": 43.672375,
+      "total_ms": 71.752
+    },
+    {
+      "repetition": 6,
+      "files": 16,
+      "claims": 56,
+      "findings": 24,
+      "upload_ms": 34.870542,
+      "analysis_ms": 48.760875,
+      "total_ms": 83.631417
+    },
+    {
+      "repetition": 7,
+      "files": 5,
+      "claims": 34,
+      "findings": 15,
+      "upload_ms": 15.338833,
+      "analysis_ms": 32.412292,
+      "total_ms": 47.751125
+    },
+    {
+      "repetition": 7,
+      "files": 10,
+      "claims": 50,
+      "findings": 22,
+      "upload_ms": 25.608917,
+      "analysis_ms": 44.355917,
+      "total_ms": 69.964834
+    },
+    {
+      "repetition": 7,
+      "files": 2,
+      "claims": 14,
+      "findings": 0,
+      "upload_ms": 11.442084,
+      "analysis_ms": 21.672,
+      "total_ms": 33.114084
+    },
+    {
+      "repetition": 7,
+      "files": 16,
+      "claims": 56,
+      "findings": 24,
+      "upload_ms": 44.174667,
+      "analysis_ms": 52.373375,
+      "total_ms": 96.548042
+    }
+  ]
+}
