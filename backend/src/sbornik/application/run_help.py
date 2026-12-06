@@ -53,6 +53,12 @@ SUMMARY = re.compile(
     re.I,
 )
 CONFLICTS = re.compile(r"конфликт|противореч|расхождени", re.I)
+BREAKDOWN = re.compile(
+    r"статистик|сводк|сводн\w*\s+(?:отч[её]т|таблиц)|разбивк|"
+    r"распределени|по\s+(?:вердиктам|категориям|типам)|итоги?\b|"
+    r"разобрать пары|в разборе пар",
+    re.I,
+)
 PENDING = re.compile(
     r"нереш[её]н|неразобран|осталось (?:разобрать|решить)|без решения|"
     r"требуют решения|ещ[её] (?:не |требуют)|жд[её]т решения",
@@ -259,14 +265,47 @@ def _list_findings(label: str, findings: list[Finding]) -> str:
     return "\n".join(lines)
 
 
-def _summary(run: AnalysisRun, findings: list[Finding]) -> str:
+def _summary(
+    repository: Repository, run: AnalysisRun, documents: list[Document]
+) -> str:
+    findings = repository.list_findings(run.run_id, FindingFilters())
     conflicts = [f for f in findings if f.verdict == Verdict.CONFLICT]
+    counts = Counter(f.verdict for f in findings)
     stats = [
         f"Документов: {len(run.doc_ids)}.",
         f"Находок: {len(findings)}.",
         f"Противоречий: {len(conflicts)}.",
-        f"Без решения эксперта: {sum(f.decision is None for f in findings)}.",
     ]
+    stats.extend(
+        f"{VERDICT_LABELS[verdict]} — {counts[verdict]}."
+        for verdict in Verdict
+        if verdict != Verdict.CONFLICT and counts[verdict]
+    )
+    _, benchmark = evaluate_snapshot(
+        repository,
+        run,
+        findings,
+        run.finished_at or run.created_at,
+        documents=documents,
+    )
+    if benchmark is not None:
+        stats.append(
+            benchmark.title
+            + ". "
+            + _benchmark_counts(
+                benchmark,
+                findings,
+                repeals=benchmark.source_kind == "original_pdf",
+            )
+        )
+        stats.append(
+            f"Строк в разделе «Разобрать пары» — {len(benchmark.cases)} "
+            f"(выдано {benchmark.tp + benchmark.fp}, "
+            f"пропущено {benchmark.fn})."
+        )
+    stats.append(
+        f"Без решения эксперта: {sum(f.decision is None for f in findings)}."
+    )
     if run.counts:
         stats.append(f"Извлечено утверждений: {run.counts.claims}.")
         if run.counts.candidate_pairs is not None:
@@ -469,28 +508,39 @@ def run_answer(
                 )
                 for action in actions
             )
+    breakdown = BREAKDOWN.search(text)
     if finding_id and (
         explicit_finding
         or not text
-        or (not count_request and FINDING_QUESTION.search(text))
+        or (
+            not count_request
+            and not breakdown
+            and FINDING_QUESTION.search(text)
+        )
     ):
         finding = repository.get_finding(run.run_id, finding_id)
         if finding is None:
             return f"Находка {finding_id} в этой проверке не найдена."
         return _explain(finding, documents)
-    if not selected:
+    if not selected and not source_question:
+        critical = re.search(r"высок|критич|опасн|серь[её]зн", text, re.I)
+        if breakdown and not critical:
+            return _summary(repository, run, documents)
         if CONFLICTS.search(text) or re.search(
             r"находк[иа]|находок", text, re.I
         ):
             filters = FindingFilters(
                 verdict=Verdict.CONFLICT if CONFLICTS.search(text) else None,
-                severity=(
-                    Severity.HIGH
-                    if re.search(r"высок|критич|опасн|серь[её]зн", text, re.I)
-                    else None
-                ),
+                severity=Severity.HIGH if critical else None,
             )
             findings = repository.list_findings(run.run_id, filters)
+            if (
+                filters.verdict
+                and count_request
+                and not critical
+                and not findings
+            ):
+                return _summary(repository, run, documents)
             return _list_findings(
                 "Противоречий" if filters.verdict else "Находок", findings
             )
@@ -499,8 +549,7 @@ def run_answer(
                 f"{d.doc_id} — {d.file_name}" for d in documents
             )
         if not text or SUMMARY.search(text):
-            findings = repository.list_findings(run.run_id, FindingFilters())
-            return _summary(run, findings)
+            return _summary(repository, run, documents)
     return _source_answer(
         repository, run.run_id, text, documents, selected, claims
     )

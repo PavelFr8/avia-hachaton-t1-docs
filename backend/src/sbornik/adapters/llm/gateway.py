@@ -8,6 +8,11 @@ import time
 
 import httpx
 
+from sbornik.domain.analysis.help_intent import (
+    HelpIntent,
+    possible_intents,
+    valid_signals,
+)
 from sbornik.domain.analysis.phrasing import ProposalStyle
 from sbornik.domain.enums import ContradictionType, LlmMode, LlmTask
 from sbornik.domain.models import LLMCallRecord
@@ -49,20 +54,36 @@ class YandexGateway:
             return None
 
         if (
-            task != LlmTask.EXPLANATION
-            or schema is not ProposalStyle
-            or set(payload) != {"type"}
-            or payload["type"] not in tuple(ContradictionType)
+            task == LlmTask.EXPLANATION
+            and schema is ProposalStyle
+            and set(payload) == {"type"}
+            and payload["type"] in tuple(ContradictionType)
         ):
+            instruction = (
+                "Выбери стиль текста унификации из двух вариантов. "
+                "direct: заменить исходный фрагмент на согласованный. "
+                "instead: вместо исходного фрагмента использовать "
+                "согласованный. "
+                "Верни только идентификатор стиля в заданной JSON-схеме."
+            )
+        elif (
+            task == LlmTask.HELP_ANSWER
+            and schema is HelpIntent
+            and valid_signals(payload)
+        ):
+            instruction = (
+                "Interpret public semantic cues for a document review app. "
+                "Select the user's intent: overview (summary of the run), "
+                "quality (hits and misses against reference labels), "
+                "pending (items awaiting a decision), duration (elapsed "
+                "time). "
+                "If the cues are insufficient or conflict, choose unknown. "
+                "Return only the JSON object required by the schema."
+            )
+        else:
             self._record(task, prompt_version, "rejected_by_verifier", started)
             return None
 
-        instruction = (
-            "Выбери стиль текста унификации из двух вариантов. "
-            "direct: заменить исходный фрагмент на согласованный. "
-            "instead: вместо исходного фрагмента использовать согласованный. "
-            "Верни только идентификатор стиля в заданной JSON-схеме."
-        )
         body = {
             "model": self.model,
             "temperature": 0,
@@ -109,6 +130,13 @@ class YandexGateway:
             self._record(task, prompt_version, "schema_error", started, usage)
             return None
 
+        if isinstance(parsed, HelpIntent) and parsed.intent not in (
+            possible_intents(payload["signals"])
+        ):
+            self._record(
+                task, prompt_version, "rejected_by_verifier", started, usage
+            )
+            return None
         self._record(task, prompt_version, "ok", started, usage)
         return parsed
 

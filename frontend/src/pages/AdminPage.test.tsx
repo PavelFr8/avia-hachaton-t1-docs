@@ -44,6 +44,7 @@ it('показывает три основных показателя и ист�
   expect(summary.getByRole('link', { name: 'Открыть список находок' }).getAttribute('href')).toBe('/findings?run=RUN-0001')
   expect(summary.getByText('Исходные документы')).toBeTruthy()
   expect(summary.getByText('Прямые отмены директив Росавиации')).toBeTruthy()
+  expect(summary.getByText('Подтверждено 1 · Ложных тревог 0 · Пропущено 1')).toBeTruthy()
   fireEvent.click(summary.getByText('Разобрать пары (2)'))
   fireEvent.change(summary.getByRole('combobox', { name: 'Пара документов' }), { target: { value: '1' } })
   expect(summary.getByText('Ожидалась отмена')).toBeTruthy()

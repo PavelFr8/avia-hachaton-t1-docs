@@ -124,8 +124,10 @@ it('кнопка «Попробовать на примере» загружае
   const pair = ['demo1_normativ.txt', 'demo2_reglament.txt'].map((name, i) => ({ ...mockDocuments[0], doc_id: `DOC-20${i}`, file_name: name }))
   let documents: typeof mockDocuments = []
   let analysis: unknown
+  let resolveHealth!: (response: Response) => void
+  const pendingHealth = new Promise<Response>(resolve => { resolveHealth = resolve })
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
-    if (url === '/api/health') return Response.json({ llm_mode: 'off' })
+    if (url === '/api/health') return pendingHealth
     if (url === '/api/documents' && init?.method === 'POST') {
       documents = pair
       return Response.json(pair, { status: 201 })
@@ -140,8 +142,9 @@ it('кнопка «Попробовать на примере» загружае
   }))
   showPage()
   fireEvent.click(await screen.findByRole('button', { name: 'Попробовать на примере' }))
+  resolveHealth(Response.json({ llm_mode: 'online' }))
   expect(await screen.findByRole('heading', { name: '/findings?run=RUN-0040' })).toBeTruthy()
-  expect(analysis).toEqual({ llm_mode: 'off', doc_ids: ['DOC-200', 'DOC-201'] })
+  expect(analysis).toEqual({ llm_mode: 'online', doc_ids: ['DOC-200', 'DOC-201'] })
 })
 
 it('«Выбрать все» в шапке таблицы снимает и ставит все документы в анализ', async () => {

@@ -149,3 +149,66 @@ def test_unrecognized_bytes_and_help_stay_local(
         "export_report"
     ]
     assert not offline_provider[0]
+
+
+def test_online_help_routes_only_public_cues_to_current_run(
+    tmp_path, offline_provider
+):
+    payloads, output = offline_provider
+    output.clear()
+    output["intent"] = "quality"
+    client = app_client(tmp_path, "online")
+    upload(client, DEMO_FILES)
+    result, _ = run(client, {"llm_mode": "off"})
+    rid = result["run_id"]
+
+    def ask(text):
+        return client.post(
+            "/api/help/ask",
+            json={
+                "run_id": rid,
+                "question": text,
+                "history": [{"role": "user", "text": "PRIVATE_HISTORY_997"}],
+            },
+        ).json()
+
+    direct = ask("Какова точность и полнота этой проверки?")
+    assert direct["source"] == "run" and not payloads
+    query = "Какая доля попаданий и промахов? PRIVATE_447"
+    assert ask(query) == direct
+    assert payloads == [{"signals": ["hit", "miss", "share"]}]
+    metrics = client.get("/api/admin/metrics", params={"run_id": rid}).json()
+    assert any(
+        item["task"] == "help_answer" and item["calls"] == 1
+        for item in metrics["llm"]["by_task"]
+    )
+    for invalid in (
+        {"intent": "unknown"},
+        {"intent": "pending"},
+        {"intent": "invented"},
+        {"intent": "quality", "answer": "Сочинённые цифры"},
+    ):
+        output.clear()
+        output.update(invalid)
+        assert ask(query)["source"] == "none"
+
+
+def test_help_provider_timeout_preserves_local_fallback(tmp_path, monkeypatch):
+    attempted = []
+
+    def timeout(*args, **kwargs):
+        attempted.append(True)
+        raise httpx.ReadTimeout("test timeout")
+
+    monkeypatch.setattr(httpx, "post", timeout)
+    client = app_client(tmp_path, "online")
+    upload(client, DEMO_FILES)
+    result, _ = run(client, {"llm_mode": "off"})
+    reply = client.post(
+        "/api/help/ask",
+        json={
+            "run_id": result["run_id"],
+            "question": "Какая доля попаданий и промахов?",
+        },
+    ).json()
+    assert attempted == [True] and reply["source"] == "none"

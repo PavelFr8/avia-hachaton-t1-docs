@@ -15,6 +15,7 @@ from sbornik.application.help import (
     load_help_topics,
     TOPICS_PATH,
 )
+from sbornik.domain.enums import LlmMode
 from sbornik.domain.extraction import load_lexicons
 from sbornik.domain.ports import Repository
 from sbornik.settings import AppSettings
@@ -62,5 +63,15 @@ def build_container(
             clock=clock,
         ),
         drafts=DraftService(repository, settings.data_dir / "drafts"),
-        help=HelpService(load_help_topics(TOPICS_PATH), repository),
+        help=HelpService(
+            load_help_topics(TOPICS_PATH),
+            repository,
+            gateway_factory=lambda run_id: (
+                build_gateway(
+                    settings.llm_mode, telemetry, settings, run_id=run_id
+                )
+                if settings.llm_mode == LlmMode.ONLINE
+                else None
+            ),
+        ),
     )

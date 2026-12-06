@@ -88,6 +88,21 @@ def test_pdf_pairs_are_scored_against_this_run(client, container, snapshot):
         ).json()["answer"]
 
     for question in (
+        "дай статистику по противоречиям",
+        "Покажи разбивку находок по вердиктам",
+        "Дай сводку по конфликтам",
+        "Почему в разборе пар 3 строки, а противоречий 0?",
+        "Сколько противоречий?",
+    ):
+        stats = ask(question)
+        assert "Находок: 2." in stats and "Противоречий: 0." in stats
+        assert "Редакция — 2" in stats
+        assert "Карточек с прямой отменой — 2" in stats
+        assert "подтверждено 1" in stats and "лишних карточек — 1" in stats
+        assert "Пропущено 1 из 2" in stats
+        assert "«Разобрать пары» — 3" in stats
+
+    for question in (
         "Какая точность и полнота?",
         "Какова полнота поиска прямых отмен?",
     ):
@@ -118,6 +133,9 @@ def test_pdf_pairs_are_scored_against_this_run(client, container, snapshot):
     unknown = ask("Сколько прямых отмен пропущено?")
     assert "Карточек с прямой отменой — 1" in unknown
     assert "неизвестно" in unknown and "Пропущено 0" not in unknown
+    stats = ask("Дай статистику по противоречиям")
+    assert "Находок: 1." in stats and "Редакция — 1" in stats
+    assert "«Разобрать пары»" not in stats and "Пропущено" not in stats
 
 
 def test_run_benchmark_requires_originals_and_matching_conditions(

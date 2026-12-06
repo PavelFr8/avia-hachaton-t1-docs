@@ -74,7 +74,9 @@ export function BenchmarkPairs({ report, showCounts = true, runId }: { report: B
         : <span key={code}>{label} <b>0</b></span>)}
     </div>}
     {pair && <details ref={drilldown} className="benchmark-drilldown">
-      <summary>Разобрать пары ({report.cases.length})</summary>
+      <summary><span>Разобрать пары ({report.cases.length})</span>
+        {!showCounts && <small className="benchmark-outcomes">Подтверждено {report.tp} · Ложных тревог {report.fp} · Пропущено {report.fn}</small>}
+      </summary>
       <label>Пара документов
         <select value={selected} onChange={event => setSelected(Number(event.target.value))}>
           {outcomes.filter(({ code }) => report[code] > 0).map(({ code, label }) =>

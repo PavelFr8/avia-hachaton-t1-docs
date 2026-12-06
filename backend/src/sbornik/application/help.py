@@ -1,6 +1,7 @@
 """Локальный поиск по справке и данным открытой проверки."""
 
 from collections import Counter
+from collections.abc import Callable
 from math import log
 from pathlib import Path
 import re
@@ -15,9 +16,15 @@ from sbornik.application.run_help import (
     run_answer,
     RUN_ID,
 )
-from sbornik.domain.enums import HelpSource
+from sbornik.domain.analysis.help_intent import (
+    HelpIntent,
+    possible_intents,
+    question_signals,
+    QUESTIONS,
+)
+from sbornik.domain.enums import HelpSource, LlmTask
 from sbornik.domain.models import HelpAnswer, HelpQuestion, HelpTopic
-from sbornik.domain.ports import Repository
+from sbornik.domain.ports import LLMGateway, Repository
 
 NO_ANSWER_TEXT = (
     "Не нашёл ответа. Переформулируйте вопрос или откройте раздел «Помощь»."
@@ -69,10 +76,14 @@ def load_help_topics(path: Path) -> list[HelpTopic]:
 
 class HelpService:
     def __init__(
-        self, topics: list[HelpTopic], repository: Repository
+        self,
+        topics: list[HelpTopic],
+        repository: Repository,
+        gateway_factory: Callable[[str], LLMGateway | None],
     ) -> None:
         self._topics = topics
         self._repository = repository
+        self._gateway_factory = gateway_factory
         self._index = [
             (topic, _normalize(topic.question), _normalize(topic.answer))
             for topic in topics
@@ -89,6 +100,32 @@ class HelpService:
 
     def topics(self) -> list[HelpTopic]:
         return list(self._topics)
+
+    def _interpret(self, text: str, run_id: str) -> str | None:
+        # A document-specific question must stay scoped to its source.
+        if re.search(
+            r"\bDOC-\d+|\.(?:pdf|md|txt|docx|xlsx)\b|"
+            r"\b(?:в (?:документе|тексте|пункте)|согласно документу)\b",
+            text,
+            re.I,
+        ):
+            return None
+        signals = question_signals(text)
+        candidates = possible_intents(signals)
+        if not candidates:
+            return None
+        gateway = self._gateway_factory(run_id)
+        if gateway is None:
+            return None
+        choice = gateway.complete_json(
+            LlmTask.HELP_ANSWER,
+            "help_intent_v1",
+            {"signals": signals},
+            HelpIntent,
+        )
+        if choice and choice.intent in candidates:
+            return QUESTIONS[choice.intent]
+        return None
 
     def _topic(self, text: str) -> HelpTopic | None:
         query = _normalize(text)
@@ -136,6 +173,12 @@ class HelpService:
                 and not (FINDING_ID.search(text) or RUN_ID.search(text))
             ):
                 answer = run_answer(self._repository, run, finding_id, text)
+                if not answer and not topic and not finding_id:
+                    standard = self._interpret(text, run_id)
+                    if standard:
+                        answer = run_answer(
+                            self._repository, run, None, standard
+                        )
                 if answer:
                     return HelpAnswer(
                         answer=f"{run_id}\n{answer}",
