@@ -1,0 +1,134 @@
+{
+  "date": "2026-12-06",
+  "baseline_commit": "fd00e6b",
+  "environment": {
+    "macos": "Tesseract 5.5.5 (Homebrew), rus из tesseract-ocr/tessdata, eng tessdata_fast"
+  },
+  "macos": {
+    "baseline": {
+      "verdicts": {
+        "version": 2,
+        "insufficient_data": 2
+      },
+      "conflicts": 0,
+      "coverage": {
+        "ALL": {
+          "claims": 454,
+          "modal_requirements": 159,
+          "modal_with_action": 26,
+          "modal_with_entity": 5,
+          "action_share": 0.164
+        },
+        "EN": {
+          "claims": 16,
+          "modal_requirements": 10,
+          "modal_with_action": 0,
+          "modal_with_entity": 0,
+          "action_share": 0.0
+        },
+        "RU": {
+          "claims": 438,
+          "modal_requirements": 149,
+          "modal_with_action": 26,
+          "modal_with_entity": 5,
+          "action_share": 0.174
+        }
+      },
+      "golden": {
+        "passed": 6,
+        "checks": 9,
+        "failed": [
+          "V01",
+          "E01",
+          "E02"
+        ]
+      },
+      "actions": {
+        "labels": 22,
+        "filled": 2,
+        "correct": 0
+      },
+      "seconds": {
+        "upload": 149.5,
+        "analysis": 1.1
+      },
+      "warnings": 146,
+      "verified_spans": 464
+    },
+    "after": {
+      "verdicts": {
+        "version": 2,
+        "insufficient_data": 2
+      },
+      "conflicts": 0,
+      "coverage": {
+        "ALL": {
+          "claims": 454,
+          "modal_requirements": 159,
+          "modal_with_action": 57,
+          "modal_with_entity": 7,
+          "action_share": 0.358
+        },
+        "EN": {
+          "claims": 16,
+          "modal_requirements": 10,
+          "modal_with_action": 0,
+          "modal_with_entity": 0,
+          "action_share": 0.0
+        },
+        "RU": {
+          "claims": 438,
+          "modal_requirements": 149,
+          "modal_with_action": 57,
+          "modal_with_entity": 7,
+          "action_share": 0.383
+        }
+      },
+      "golden": {
+        "passed": 6,
+        "checks": 9,
+        "failed": [
+          "V01",
+          "E01",
+          "E02"
+        ]
+      },
+      "actions": {
+        "labels": 22,
+        "filled": 13,
+        "correct": 10
+      },
+      "seconds": {
+        "upload": 146.1,
+        "analysis": 1.1
+      },
+      "warnings": 146,
+      "verified_spans": 464
+    }
+  },
+  "synthetic_same_before_after": true,
+  "synthetic": {
+    "set_A": {
+      "type": null,
+      "tp": 15,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "set_B": {
+      "type": null,
+      "tp": 7,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    }
+  },
+  "backend_tests": {
+    "baseline": 677,
+    "after": 696
+  }
+}
