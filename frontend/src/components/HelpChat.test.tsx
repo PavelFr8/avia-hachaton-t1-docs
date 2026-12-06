@@ -78,14 +78,16 @@ it('вопрос показывает реплику пользователя и
   expect(field().value).toBe('')
 })
 
-it('показывает переписку и отправляет на сервер только текущий вопрос', async () => {
+it('передаёт предыдущий обмен для уточняющего вопроса', async () => {
   const ask = vi.spyOn(api, 'askHelp').mockResolvedValue({ answer: 'Ответ из справки', source: 'faq', topic_ids: [] })
   showChat()
   send('Первый')
   expect(await screen.findByText('Ответ из справки')).toBeTruthy()
   send('Второй')
   await waitFor(() => expect(ask).toHaveBeenCalledTimes(2))
-  expect(ask.mock.calls[1][0]).toEqual({ question: 'Второй' })
+  expect(ask.mock.calls[1][0]).toEqual({ question: 'Второй', history: [
+    { role: 'user', text: 'Первый' }, { role: 'assistant', text: 'Ответ из справки' },
+  ] })
   expect(screen.getByText('Первый')).toBeTruthy()
 })
 

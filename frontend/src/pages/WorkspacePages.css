@@ -277,6 +277,7 @@
 .benchmark-drilldown select { width: 100%; min-width: 0; padding: 6px; font: inherit; color: var(--ink); background: white; border: 1px solid var(--line-strong); }
 .benchmark-passage { margin: 0 0 8px; padding: 9px 12px; border-inline-start: 3px solid var(--line-strong); background: var(--canvas); overflow-wrap: anywhere; }
 .benchmark-passage figcaption { display: flex; gap: 2px 8px; flex-wrap: wrap; font-size: .8125rem; }
+.benchmark-outcomes { display: inline-block; margin-inline-start: .65em; color: var(--muted); font-size: .8125rem; }
 .benchmark-passage figcaption span, .benchmark-verdict dt { color: var(--muted); }
 .benchmark-passage blockquote, .benchmark-verdict { font-size: .875rem; line-height: 1.45; }
 .benchmark-passage blockquote { margin: 5px 0 0; white-space: pre-line; }

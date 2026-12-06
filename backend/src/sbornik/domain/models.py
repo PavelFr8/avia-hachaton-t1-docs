@@ -93,6 +93,14 @@ class DocumentPatch(BaseModel):
     source_url: str | None = None
     retrieved_at: dt.date | None = None
 
+    def apply_to(self, document: Document) -> Document:
+        fields = self.model_dump(exclude_unset=True)
+        if all(
+            getattr(document, key) == value for key, value in fields.items()
+        ):
+            return document
+        return document.model_copy(update={**fields, "metadata_edited": True})
+
 
 class Block(BaseModel):
     block_id: str
@@ -409,7 +417,7 @@ class TypeQuality(BaseModel):
 
 
 class QualityReport(BaseModel):
-    dataset: Literal["set_A", "set_B"]
+    dataset: Literal["set_A", "set_B", "demo"]
     evaluated_at: dt.datetime
     commit: str | None
     per_type: list[TypeQuality]
@@ -580,6 +588,8 @@ class PairBenchmark(BaseModel):
 class AdminMetrics(BaseModel):
     generated_at: dt.datetime
     run_id: str | None
+    run_quality: QualityReport | None = None
+    run_benchmark: PairBenchmark | None = None
     quality: list[QualityReport]
     evidence: QualityEvidence | None = None
     controlled: ControlledQuality | None = None
@@ -603,6 +613,8 @@ class HelpTurn(BaseModel):
 class HelpQuestion(BaseModel):
     question: str = Field(min_length=1, max_length=500)
     history: list[HelpTurn] = Field(default_factory=list, max_length=6)
+    run_id: str | None = None
+    finding_id: str | None = None
 
     @field_validator("question")
     @classmethod

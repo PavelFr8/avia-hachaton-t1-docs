@@ -1,11 +1,15 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
-import { mockAdminMetrics } from '../api/mocks'
+import { mockAdminMetrics, mockRun } from '../api/mocks'
 import { AdminPage } from './AdminPage'
 import timings from '../../../eval/checkpoint/txt-timings.json'
+
+beforeEach(() => {
+  vi.spyOn(api, 'listAnalyses').mockResolvedValue([mockRun])
+})
 
 afterEach(() => {
   cleanup()
@@ -16,6 +20,76 @@ function showPage(hash = '') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/admin' + hash]}><AdminPage /></MemoryRouter></QueryClientProvider>)
 }
+
+it('показывает три основных показателя и источники выбранного запуска на реальных PDF', async () => {
+  const side = { file: 'Новая.pdf', quote: 'Прежняя директива отменяется.', location: 'стр. 2' }
+  const report = { id: 'real-run', title: 'Прямые отмены директив Росавиации', source_kind: 'original_pdf' as const,
+    documents: 4, evaluated_at: mockAdminMetrics.generated_at, revision: '', gold_sha256: 'a'.repeat(64),
+    scope: 'Учитываются прямые отмены между выбранными директивами.', tp: 1, fp: 0, fn: 1,
+    cases: [
+      { outcome: 'tp' as const, label: 'Новая → прежняя', left: side, right: side, expected: 'Прямая отмена', observed: 'Найдена пара' },
+      { outcome: 'fn' as const, label: 'Пропущенная связь', left: side, right: side, expected: 'Ожидалась отмена', observed: 'Карточки нет' },
+    ] }
+  vi.spyOn(api, 'getAdminMetrics').mockResolvedValue({ ...mockAdminMetrics, run_benchmark: report,
+    pipeline: { ...mockAdminMetrics.pipeline, findings_by_verdict: { version: 1, conflict: 2 } } })
+  showPage('?run=RUN-0001')
+  const summary = within(await screen.findByRole('region', { name: 'Показатели проверки' }))
+  expect(within(summary.getByLabelText('Основные показатели')).getAllByRole('term').map(term => term.textContent))
+    .toEqual(['Находки', 'Точность', 'Полнота'])
+  expect(summary.getByText('100 %', { selector: 'strong' })).toBeTruthy()
+  expect(summary.getByText('50 %', { selector: 'strong' })).toBeTruthy()
+  expect(summary.getByText('1 из 1 выданной пары с отменой')).toBeTruthy()
+  expect(summary.getByText('1 из 2 отмен по разметке')).toBeTruthy()
+  expect(summary.getByText('3', { selector: 'strong' })).toBeTruthy()
+  expect(summary.getByRole('link', { name: 'Открыть список находок' }).getAttribute('href')).toBe('/findings?run=RUN-0001')
+  expect(summary.getByText('Исходные документы')).toBeTruthy()
+  expect(summary.getByText('Прямые отмены директив Росавиации')).toBeTruthy()
+  expect(summary.getByText('Подтверждено 1 · Ложных тревог 0 · Пропущено 1')).toBeTruthy()
+  fireEvent.click(summary.getByText('Разобрать пары (2)'))
+  fireEvent.change(summary.getByRole('combobox', { name: 'Пара документов' }), { target: { value: '1' } })
+  expect(summary.getByText('Ожидалась отмена')).toBeTruthy()
+  expect(screen.queryByRole('region', { name: 'LLM' })).toBeNull()
+})
+
+it('показывает числовые расхождения комплекта эксперта и открывает текст именно этой проверки', async () => {
+  const left = { file: 'Порядок.md', location: 'п. 2', quote: '12 мм', url: '/api/documents/DOC-043/text?run_id=RUN-0001' }
+  const right = { file: 'Инструкция.md', location: 'п. 3', quote: '15 мм' }
+  const benchmark = { id: 'run-organizer-pairs', title: 'Числовые расхождения в комплекте организатора',
+    source_kind: 'organizer_pack' as const, documents: 8, evaluated_at: mockAdminMetrics.generated_at,
+    revision: '', gold_sha256: 'b'.repeat(64), scope: 'Пары числовых требований в разных файлах.',
+    tp: 1, fp: 0, fn: 1, cases: [
+      { outcome: 'tp' as const, label: 'Толщина', left, right, expected: 'Пороги различаются', observed: 'Карточка FND-0001 сообщает о конфликте.' },
+      { outcome: 'fn' as const, label: 'Масса', left, right, expected: 'Пороги различаются', observed: 'Пара пропущена' },
+    ] }
+  vi.spyOn(api, 'getAdminMetrics').mockResolvedValue({ ...mockAdminMetrics, run_benchmark: benchmark })
+  const read = vi.spyOn(api, 'getDocumentText').mockResolvedValue({ doc_id: 'DOC-043', clauses: [], source_text: 'Пункт 2. Толщина 12 мм.' })
+  showPage('?run=RUN-0001')
+  const panel = within(await screen.findByRole('region', { name: 'Показатели проверки' }))
+  expect(panel.getByText('1 из 1 выданной карточки конфликта')).toBeTruthy()
+  expect(panel.getByText('1 из 2 расхождений по разметке')).toBeTruthy()
+  expect(panel.getByText(/Разметку составила команда/)).toBeTruthy()
+  expect(panel.queryByText(/директив|исходных PDF|отмен по разметке/)).toBeNull()
+  fireEvent.click(panel.getByText('Разобрать пары (2)'))
+  expect(panel.getByText('12 мм')).toBeTruthy()
+  expect(panel.getByText('15 мм')).toBeTruthy()
+  expect(read).not.toHaveBeenCalled()
+  fireEvent.click(panel.getByText('Открыть текст из проверки'))
+  expect(await panel.findByText('Пункт 2. Толщина 12 мм.')).toBeTruthy()
+  expect(read).toHaveBeenCalledWith('DOC-043', 'RUN-0001')
+})
+
+it('показывает ответ из кэша отдельно от вызовов провайдера', async () => {
+  const { llm } = mockAdminMetrics
+  vi.spyOn(api, 'getAdminMetrics').mockResolvedValue({
+    ...mockAdminMetrics,
+    llm: { ...llm, calls: 0, cache_hits: 1,
+      by_task: [{ task: 'explanation', calls: 0, cache_hits: 1, failures: 0 }] },
+  })
+  showPage('#llm')
+  const panel = within(await screen.findByRole('region', { name: 'LLM' }))
+  expect(panel.getByRole('columnheader', { name: 'Из кэша' })).toBeTruthy()
+  expect(panel.getByRole('row', { name: 'Перефраз правки 0 0 1' })).toBeTruthy()
+})
 
 it('показывает раздельно точность и полноту на регрессионном наборе', async () => {
   const report = mockAdminMetrics.quality[0]
@@ -73,13 +147,14 @@ it('показывает конвейер, LLM и решения последн�
   expect(await screen.findByRole('region', { name: 'Конвейер' })).toBeTruthy()
   expect(screen.getByRole('region', { name: 'LLM' })).toBeTruthy()
   expect(screen.getByRole('region', { name: 'Решения эксперта' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Открыть журнал решений' }).getAttribute('href')).toBe('/journal?run=RUN-0001')
 })
 
 it('показывает медиану и границы по всем семи замерам каждого размера загрузки', async () => {
   vi.spyOn(api, 'getAdminMetrics').mockResolvedValue(mockAdminMetrics)
   showPage('#speed')
   const speed = within(await screen.findByRole('region', { name: 'Время обработки TXT' }))
-  expect(screen.getByRole('link', { name: 'Скорость' }).getAttribute('href')).toBe('/admin#speed')
+  expect(screen.getByRole('link', { name: 'Тест скорости TXT' }).getAttribute('href')).toBe('/admin?run=RUN-0001#speed')
   expect(speed.getByText('28 замеров')).toBeTruthy()
   const ms = (value: number) => value.toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
   for (const files of [2, 5, 10, 16]) {
@@ -101,10 +176,11 @@ it('показывает актуальный запуск и отсутстви
   vi.spyOn(api, 'getAdminMetrics').mockResolvedValue({
     ...mockAdminMetrics, run_id: 'RUN-0077', quality: [],
   })
+  vi.mocked(api.listAnalyses).mockResolvedValue([{ ...mockRun, run_id: 'RUN-0077' }])
   showPage('#regression')
   const run = await screen.findByRole('link', { name: 'Открыть результаты RUN-0077' })
   expect(run.getAttribute('href')).toBe('/findings?run=RUN-0077')
-  expect(screen.getByText(/Для оценки синтетических наборов/)).toBeTruthy()
+  expect(await screen.findByText(/Для оценки синтетических наборов/)).toBeTruthy()
 })
 
 it('считает точность и полноту по четырём исходам контрольных пар', async () => {
@@ -136,7 +212,7 @@ it('не делит на ноль, если на контрольных пара
   expect(controlled.getByText('Нет наблюдений')).toBeTruthy()
 })
 
-it('открывает сначала проверенные пары и позволяет сверить документы отдельного пропуска', async () => {
+it('показывает в эталонных корпусах проверенные пары и позволяет сверить документы отдельного пропуска', async () => {
   const cases = (['tp', 'tp', 'fn', 'fp'] as const).map((outcome, index) => ({
     outcome, label: 'Пара ' + (index + 1),
     left: { file: 'Первая редакция.pdf', location: 'стр. 2', quote: 'Пункт A', url: 'https://example.org/a.pdf#page=2' },
@@ -150,7 +226,7 @@ it('открывает сначала проверенные пары и поз�
       scope: 'Учитываем прямую ссылку на документ.', tp: 2, fp: 1, fn: 1, cases,
     }],
   })
-  showPage()
+  showPage('#benchmarks')
   const card = within(await screen.findByRole('region', { name: 'Отмены директив' }))
   expect(card.getAllByText('66,7 %')).toHaveLength(2)
   expect(card.getByText('2 из 3 выданных пар')).toBeTruthy()
@@ -168,19 +244,19 @@ it('открывает сначала проверенные пары и поз�
   expect(card.getByText('стр. 2')).toBeTruthy()
   expect(card.getByRole('link', { name: 'Открыть PDF · Первая редакция.pdf' }).getAttribute('href')).toBe('https://example.org/a.pdf#page=2')
   expect(card.getByText('Вторая редакция.pdf')).toBeTruthy()
-  fireEvent.click(screen.getByRole('link', { name: 'Работа сервиса' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Технические показатели' }))
   expect(screen.getByRole('region', { name: 'Решения эксперта' })).toBeTruthy()
 })
 
 it('показывает отсутствие вызовов и решений без таблиц с фиктивными нулями', async () => {
-  const llm = { ...mockAdminMetrics.llm, calls: 0 }
+  const llm = { ...mockAdminMetrics.llm, calls: 0, cache_hits: 0, rejected_by_verifier: 0, by_task: [] }
   const decisions = { accepted: 0, rejected: 0, edited: 0, by_rule: [] }
   vi.spyOn(api, 'getAdminMetrics').mockResolvedValue({ ...mockAdminMetrics, llm, decisions })
   showPage('#pipeline')
   const llmPanel = within(await screen.findByRole('region', { name: 'LLM' }))
-  expect(llmPanel.getByText('В этом процессе обращений к модели пока не было.')).toBeTruthy()
+  expect(llmPanel.getByText('Для этой проверки вызовов модели не зарегистрировано.')).toBeTruthy()
   expect(llmPanel.queryByRole('table')).toBeNull()
-  expect(screen.getByText('В журнале пока нет решений.')).toBeTruthy()
+  expect(screen.getByText('В журнале этой проверки пока нет решений.')).toBeTruthy()
 })
 
 it('при пустой выдаче различает неопределённую точность и измеренную нулевую полноту', async () => {
@@ -193,7 +269,7 @@ it('при пустой выдаче различает неопределённ
       cases: [{ outcome: 'fn', label: 'Два срока', left: side, right: side, expected: 'Есть расхождение', observed: 'Пропуск' }],
     }],
   })
-  showPage()
+  showPage('#benchmarks')
   const card = within(await screen.findByRole('region', { name: 'Пары пунктов' }))
   expect(card.getByText('Система не выдала пар')).toBeTruthy()
   expect(card.getByText('0 из 1 эталонной пары')).toBeTruthy()
@@ -202,4 +278,81 @@ it('при пустой выдаче различает неопределённ
   expect(card.getByText('Учебный комплект организатора')).toBeTruthy()
   fireEvent.click(card.getByRole('button', { name: 'Пропущено 1' }))
   expect(card.getAllByRole('link', { name: 'Открыть исходник · Порядок.md' })[0].getAttribute('href')).toBe(side.url)
+})
+
+it('открывает факты выбранной проверки и загружает другую проверку при переключении', async () => {
+  const older = { ...mockRun, run_id: 'RUN-0041' }
+  const newer = { ...mockRun, run_id: 'RUN-0042' }
+  vi.mocked(api.listAnalyses).mockResolvedValue([newer, older])
+  const getMetrics = vi.spyOn(api, 'getAdminMetrics').mockImplementation(async (runId?: string) => ({
+    ...mockAdminMetrics, run_id: runId ?? newer.run_id,
+    pipeline: { ...mockAdminMetrics.pipeline, findings_by_verdict: { conflict: runId === older.run_id ? 12 : 23 } },
+  }))
+  showPage('?run=RUN-0041')
+  const findings = await screen.findByText('Находки', { selector: 'dt' })
+  expect(findings.nextElementSibling?.querySelector('strong')?.textContent).toBe('12')
+  expect(getMetrics).toHaveBeenCalledWith(older.run_id)
+  expect(screen.getByText(/Точность и полнота неизвестны/)).toBeTruthy()
+  expect(screen.queryByRole('heading', { name: 'Точность и полнота поиска' })).toBeNull()
+  const selector = screen.getByRole('combobox', { name: 'Проверка' })
+  fireEvent.change(selector, { target: { value: newer.run_id } })
+  expect(await screen.findByRole('link', { name: 'Открыть результаты RUN-0042' })).toBeTruthy()
+  expect((await screen.findByText('Находки', { selector: 'dt' })).nextElementSibling?.querySelector('strong')?.textContent).toBe('23')
+  expect(getMetrics).toHaveBeenCalledWith(newer.run_id)
+  expect(screen.getByRole('link', { name: 'Контрольные испытания' }).getAttribute('href')).toBe('/admin?run=RUN-0042#benchmarks')
+})
+
+it('не выводит сводку или проценты по чужим примерам, пока проверок нет', async () => {
+  vi.mocked(api.listAnalyses).mockResolvedValue([])
+  vi.spyOn(api, 'getAdminMetrics').mockResolvedValue({ ...mockAdminMetrics, run_id: null,
+    pipeline: { ...mockAdminMetrics.pipeline, runs_total: 0, last_run: null, stage_timings: [] } })
+  showPage()
+  expect(await screen.findByText('Проверок документов пока нет.')).toBeTruthy()
+  expect(screen.queryByRole('region', { name: 'LLM' })).toBeNull()
+  expect(screen.queryByRole('heading', { name: 'Точность и полнота поиска' })).toBeNull()
+  expect(screen.getByRole('link', { name: 'Контрольные испытания' })).toBeTruthy()
+})
+
+it('при ошибке запроса явной проверки позволяет выбрать другую и не подставляет чужие метрики', async () => {
+  vi.spyOn(api, 'getAdminMetrics').mockImplementation(async (runId?: string) => {
+    if (runId === 'unknown') throw new Error('Проверка не найдена')
+    return mockAdminMetrics
+  })
+  showPage('?run=unknown')
+  expect((await screen.findByRole('alert')).textContent).toContain('Проверка не найдена')
+  expect(screen.queryByRole('region', { name: 'Показатели проверки' })).toBeNull()
+  fireEvent.change(screen.getByRole('combobox', { name: 'Проверка' }), { target: { value: mockRun.run_id } })
+  expect(await screen.findByRole('region', { name: 'Показатели проверки' })).toBeTruthy()
+})
+
+it('дожидается завершения анализа и загружает его метрики без перезагрузки страницы', async () => {
+  vi.mocked(api.listAnalyses).mockResolvedValueOnce([{ ...mockRun, status: 'queued' }]).mockResolvedValue([mockRun])
+  vi.spyOn(api, 'getAdminMetrics').mockResolvedValue(mockAdminMetrics)
+  showPage()
+  expect(await screen.findByText(/Проверка в очереди/)).toBeTruthy()
+  expect(screen.queryByRole('region', { name: 'Показатели проверки' })).toBeNull()
+  expect(await screen.findByRole('region', { name: 'Показатели проверки' }, { timeout: 3500 })).toBeTruthy()
+  expect(api.getAdminMetrics).toHaveBeenCalledWith(mockRun.run_id)
+})
+
+it('показывает текущую оценку по её собственным TP, FP и FN', async () => {
+  const report = { ...mockAdminMetrics.quality[0],
+    overall: { type: null, tp: 3, fp: 2, fn: 1, precision: 0.6, recall: 0.75, f1: 0.6667 } }
+  vi.spyOn(api, 'getAdminMetrics').mockResolvedValue({ ...mockAdminMetrics, run_quality: report })
+  showPage('?run=RUN-0001')
+  const scores = within(await screen.findByRole('region', { name: 'Показатели проверки' }))
+  expect(scores.getByText('60 %', { selector: 'strong' })).toBeTruthy()
+  expect(scores.getByText('3 из 5 выданных карточек')).toBeTruthy()
+  expect(scores.getByText('75 %', { selector: 'strong' })).toBeTruthy()
+  expect(scores.getByText('3 из 4 эталонных карточек')).toBeTruthy()
+})
+
+it('восстанавливает доступные счётчики для готовой проверки без сохранённого RunCounts', async () => {
+  vi.spyOn(api, 'getAdminMetrics').mockResolvedValue({ ...mockAdminMetrics,
+    pipeline: { ...mockAdminMetrics.pipeline, last_run: null, findings_by_verdict: { conflict: 2, compatible: 1 } } })
+  showPage('?run=RUN-0001#pipeline')
+  const pipeline = within(await screen.findByRole('region', { name: 'Конвейер' }))
+  expect(pipeline.getByText('Документы', { selector: 'dt' }).nextElementSibling?.textContent).toBe(String(mockRun.doc_ids.length))
+  expect(pipeline.getByText('Находки', { selector: 'dt' }).nextElementSibling?.textContent).toBe('3')
+  expect(pipeline.queryByText('Блоки текста')).toBeNull()
 })

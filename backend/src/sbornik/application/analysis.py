@@ -27,7 +27,7 @@ from sbornik.domain.ports import LLMGateway, Repository, TelemetrySink
 
 logger = logging.getLogger(__name__)
 
-GatewayFactory = Callable[[LlmMode], LLMGateway | None]
+GatewayFactory = Callable[[LlmMode, str], LLMGateway | None]
 
 
 class UnknownDocumentError(LookupError):
@@ -119,7 +119,7 @@ class AnalysisService:
             [parsed.document for parsed in parsed_documents],
         )
         run = run.model_copy(update={"llm_mode": mode})
-        gateway = self.gateway_factory(mode)
+        gateway = self.gateway_factory(mode, run.run_id)
         claims = self._timed(
             run,
             Stage.EXTRACT,
@@ -156,7 +156,7 @@ class AnalysisService:
             items_in=len(findings),
         )
         llm_invariance = None
-        if gateway is not None:
+        if any(finding.llm_used for finding in findings):
             baseline = analyze(
                 documents,
                 claims,

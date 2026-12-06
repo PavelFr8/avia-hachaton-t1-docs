@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { api, useMocks } from '../api/client'
 import { analysisFailureText, RUN_STATUS_LABELS } from '../api/labels'
 import { DocumentMetadataForm } from '../components/DocumentMetadataForm'
+import { useServerLlmMode } from './useServerLlmMode'
 import { PageFrame } from '../components/PageFrame'
 import { runDemo } from '../demo/demoSet'
 import './WorkspacePages.css'
@@ -66,7 +67,7 @@ export function DocumentsPage() {
   const [dragging, setDragging] = useState(false)
   const previewDialog = useRef<HTMLDialogElement>(null)
   const previewTrigger = useRef<HTMLButtonElement | null>(null)
-  const health = useQuery({ queryKey: ['health'], queryFn: api.getHealth })
+  const server = useServerLlmMode()
   const documents = useQuery({ queryKey: ['documents'], queryFn: () => api.listDocuments() })
   const list = documents.data ?? []
   const selectedIds = list.filter(doc => selection === null || selection.includes(doc.doc_id)).map(doc => doc.doc_id)
@@ -103,8 +104,8 @@ export function DocumentsPage() {
     },
   })
   const analyze = useMutation({
-    mutationFn: () => api.startAnalysis({
-      llm_mode: health.data?.llm_mode ?? 'off',
+    mutationFn: async () => api.startAnalysis({
+      llm_mode: await server.loadMode(),
       ...(useMocks ? {} : { doc_ids: selectedIds }),
     }),
     onSuccess: (run) => {
@@ -113,7 +114,7 @@ export function DocumentsPage() {
     },
   })
   const demo = useMutation({
-    mutationFn: () => runDemo(health.data?.llm_mode ?? 'off'),
+    mutationFn: async () => runDemo(await server.loadMode()),
     onSuccess: (run) => {
       setRunId(run.run_id)
       queryClient.invalidateQueries({ queryKey: ['analyses'] })
@@ -163,7 +164,7 @@ export function DocumentsPage() {
   const actions = <>
     {runButton}
     {!useMocks && <button type="button" className="erp-btn" disabled={locked} onClick={() => demo.mutate()}>Попробовать на примере</button>}
-    {!useMocks && health.data && <span className="erp-meta">LLM · {health.data.llm_mode}</span>}
+    {!useMocks && server.mode && <span className="erp-meta">LLM на сервере · {server.mode}</span>}
   </>
 
   return (

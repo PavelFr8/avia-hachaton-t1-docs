@@ -11,6 +11,7 @@ import { FindingsTable } from '../components/FindingsTable'
 import { findingSubject } from '../components/reviewPresentation'
 import { DEFAULT_SORT, orderFindings, type Sort } from '../findings/sort'
 import { scopeFindings, summarize } from '../findings/summary'
+import { useSelectedRun } from './useSelectedRun'
 import '../styles/review-studio.css'
 
 const FILTER_KEYS = ['status', 'verdict', 'type', 'severity', 'doc', 'q'] as const
@@ -29,8 +30,7 @@ function Select({ name, label, value, options, onChange }: {
 
 export function FindingsPage() {
   const [params, setParams] = useSearchParams()
-  const runs = useQuery({ queryKey: ['analyses'], queryFn: api.listAnalyses })
-  const runId = params.get('run') ?? [...(runs.data ?? [])].sort((a, b) => b.run_id.localeCompare(a.run_id))[0]?.run_id
+  const { runs, runId } = useSelectedRun()
   const run = useQuery({
     queryKey: ['analysis', runId], queryFn: () => api.getAnalysis(runId!), enabled: Boolean(runId),
     refetchInterval: query => query.state.data && ['done', 'failed'].includes(query.state.data.status) ? false : 1000,
@@ -95,6 +95,7 @@ export function FindingsPage() {
     </div>
     <div className="erp-toolbar" role="toolbar" aria-label="Действия с проверкой">
       <Link className="erp-btn erp-primary" to="/documents">＋ Новая проверка</Link>
+      <Link className="erp-btn" to={'/admin?run=' + encodeURIComponent(runId)}>Метрики проверки</Link>
       {canExport && <button type="button" className="erp-btn" onClick={() => setExportOpen(true)}>Выгрузить</button>}
       <button type="button" className="erp-btn" onClick={() => { void run.refetch(); void findings.refetch() }}>Обновить</button>
       {status === 'done' && (run.data?.doc_ids.length ?? 0) >= 2 && <Link className="erp-btn"

@@ -3,6 +3,7 @@ import pytest
 
 from sbornik.adapters.llm.gateway import build_gateway
 from sbornik.adapters.telemetry.memory import InMemoryTelemetry
+from sbornik.domain.analysis.help_intent import HelpIntent
 from sbornik.domain.analysis.phrasing import ProposalStyle
 from sbornik.domain.enums import LlmMode, LlmTask
 from sbornik.settings import AppSettings
@@ -86,3 +87,29 @@ def test_gateway_rejects_free_text_and_help(
     monkeypatch.setattr(httpx, "post", unexpected_http)
     gateway = build_gateway(LlmMode.ONLINE, InMemoryTelemetry())
     assert gateway.complete_json(task, "test", payload, ProposalStyle) is None
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"question": "Произвольный текст"},
+        {"signals": ["hit", "miss"], "history": ["Личная история"]},
+        {"signals": ["hit", "miss", "DOC-123"]},
+        {"signals": ["miss", "hit", "miss"]},
+        {"signals": [["untrusted"], "miss"]},
+    ],
+)
+def test_help_gateway_sends_only_fixed_semantic_cues(
+    local_gateway_config, monkeypatch, payload
+):
+    def unexpected_http(*args, **kwargs):
+        pytest.fail("Free text or an invalid list reached the provider")
+
+    monkeypatch.setattr(httpx, "post", unexpected_http)
+    gateway = build_gateway(LlmMode.ONLINE, InMemoryTelemetry())
+    assert (
+        gateway.complete_json(
+            LlmTask.HELP_ANSWER, "help_intent_v1", payload, HelpIntent
+        )
+        is None
+    )

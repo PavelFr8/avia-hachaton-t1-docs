@@ -1113,6 +1113,26 @@
             ],
             "title": "Run Id"
           },
+          "run_quality": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QualityReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "run_benchmark": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PairBenchmark"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "quality": {
             "items": {
               "$ref": "#/components/schemas/QualityReport"
@@ -2882,6 +2902,28 @@
             "type": "array",
             "maxItems": 6,
             "title": "History"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "finding_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finding Id"
           }
         },
         "type": "object",
@@ -2895,6 +2937,7 @@
         "enum": [
           "llm",
           "faq",
+          "run",
           "none"
         ],
         "title": "HelpSource"
@@ -3432,7 +3475,8 @@
             "type": "string",
             "enum": [
               "set_A",
-              "set_B"
+              "set_B",
+              "demo"
             ],
             "title": "Dataset"
           },

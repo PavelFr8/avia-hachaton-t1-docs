@@ -49,7 +49,11 @@ function SectionIcon({ path }: { path: string }) {
 }
 
 function SectionLinks({ onNavigate }: { onNavigate?: () => void }) {
-  return <>{sections.map(section => <NavLink key={section.to} to={section.to} end={section.to === '/'} onClick={onNavigate}>
+  const { search } = useLocation()
+  const run = new URLSearchParams(search).get('run')
+  return <>{sections.map(section => <NavLink key={section.to}
+    to={run && ['/admin', '/findings', '/help'].includes(section.to) ? section.to + '?run=' + encodeURIComponent(run) : section.to}
+    end={section.to === '/'} onClick={onNavigate}>
     <SectionIcon path={section.icon} /><span>{section.label}</span>
   </NavLink>)}</>
 }
@@ -87,7 +91,10 @@ function Header() {
 }
 
 export function App() {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  const params = new URLSearchParams(search)
+  const runId = params.get('run') || undefined
+  const findingId = pathname === '/findings' && runId ? params.get('finding') || undefined : undefined
   const [assistantOpen, setAssistantOpen] = useState(false)
   return <div className="erp-app">
     <Header key={pathname} />
@@ -106,6 +113,6 @@ export function App() {
         <Route path="*" element={<section className="erp-form"><div className="erp-titlebar"><h1>Страница не найдена</h1></div><div className="erp-body"><Link to="/">На главную</Link></div></section>} />
       </Routes>
     </main>
-    <HelpChat open={assistantOpen} onOpenChange={setAssistantOpen} />
+    <HelpChat key={runId ?? ''} runId={runId} findingId={findingId} open={assistantOpen} onOpenChange={setAssistantOpen} />
   </div>
 }

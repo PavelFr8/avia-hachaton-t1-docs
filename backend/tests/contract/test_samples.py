@@ -43,7 +43,13 @@ def test_findings_sample_is_valid():
 
 
 def test_admin_metrics_sample_is_valid():
-    AdminMetrics.model_validate(_load("admin-metrics.sample.json"))
+    sample = _load("admin-metrics.sample.json")
+    metrics = AdminMetrics.model_validate(sample)
+    assert metrics.run_quality is None
+    assert metrics.run_benchmark is None
+    report = {**sample["quality"][0], "dataset": "demo"}
+    metrics = AdminMetrics.model_validate({**sample, "run_quality": report})
+    assert metrics.run_quality.dataset == "demo"
 
 
 def test_help_samples_are_valid():

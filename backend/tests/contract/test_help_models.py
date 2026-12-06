@@ -22,6 +22,18 @@ def test_question_accepts_boundary_lengths():
     assert HelpQuestion(question="я" * 500).question == "я" * 500
 
 
+def test_run_context_is_optional_and_answer_has_a_distinct_source():
+    assert HelpQuestion(question="Где отчёт?").run_id is None
+    body = HelpQuestion(
+        question="На каком основании?",
+        run_id="RUN-0002",
+        finding_id="FND-0010",
+    )
+    assert body.model_dump()["finding_id"] == "FND-0010"
+    answer = HelpAnswer(answer="RUN-0002", source="run", topic_ids=[])
+    assert answer.source == HelpSource.RUN
+
+
 def test_history_is_limited_to_six_turns():
     turns = [HelpTurn(role="user", text="вопрос")] * 7
     with pytest.raises(ValidationError):

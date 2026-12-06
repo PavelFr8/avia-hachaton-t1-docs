@@ -88,3 +88,37 @@ export function demoDecisions(runId?: string): Decision[] {
     .flatMap((finding) => (finding.decision ? [finding.decision] : []))
     .sort((a, b) => a.at.localeCompare(b.at))
 }
+
+export function demoMetrics(runId = demoRuns[0].run_id): AdminMetrics {
+  const run = demoRuns.find(item => item.run_id === runId)
+  if (!run) throw new Error('Проверка не найдена')
+  const findings = demoFindingsWithDecisions(runId)
+  const counts = (field: 'verdict' | 'type' | 'severity') => {
+    const groups: Record<string, number> = {}
+    for (const finding of findings) {
+      const value = finding[field]
+      if (value) groups[value] = (groups[value] ?? 0) + 1
+    }
+    return groups
+  }
+  const decisions = findings.flatMap(finding => finding.decision ? [finding.decision.action] : [])
+  return {
+    generated_at: new Date().toISOString(), run_id: runId, quality: [],
+    pipeline: {
+      runs_total: demoRuns.length, last_run: run.counts ?? null,
+      findings_by_verdict: counts('verdict'), findings_by_type: counts('type'),
+      findings_by_severity: counts('severity'), stage_timings: [],
+      extraction_coverage: null, rule_share: null, llm_assist_share: null,
+    },
+    decisions: {
+      accepted: decisions.filter(action => action === 'accept').length,
+      rejected: decisions.filter(action => action === 'reject').length,
+      edited: decisions.filter(action => action === 'edit').length, by_rule: [],
+    },
+    llm: {
+      calls: 0, failures: 0, retries: 0, cache_hits: 0, rejected_by_verifier: 0,
+      tokens_in: null, tokens_out: null, cost_rub: null, schema_valid_rate: null,
+      latency_ms_p50: null, latency_ms_p95: null, models: [], by_task: [],
+    },
+  }
+}

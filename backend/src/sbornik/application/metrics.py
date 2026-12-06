@@ -10,6 +10,7 @@ from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from sbornik.adapters.telemetry.memory import InMemoryTelemetry
 from sbornik.application.clock import Clock
+from sbornik.application.evaluation import evaluate_snapshot
 from sbornik.domain.enums import DecisionAction, LlmTask, RuleId, Stage
 from sbornik.domain.models import (
     AdminMetrics,
@@ -55,7 +56,16 @@ def build_admin_metrics(
     checkpoint_dir: Path,
 ) -> AdminMetrics:
     runs = repository.list_runs()
-    run = repository.get_run(run_id) if run_id else next(iter(runs), None)
+    run = (
+        repository.get_run(run_id)
+        if run_id is not None
+        else next(iter(runs), None)
+    )
+    run_id = run.run_id if run else None
+    stages, calls = telemetry.for_run(run_id)
+    findings = (
+        repository.list_findings(run_id, FindingFilters()) if run else []
+    )
     benchmarks = []
     for name in ("directive-pairs", "organizer-pairs"):
         report = _checkpoint(
@@ -63,9 +73,13 @@ def build_admin_metrics(
         )
         if report is not None:
             benchmarks.append(report)
+    now = clock.now()
+    quality, benchmark = evaluate_snapshot(repository, run, findings, now)
     return AdminMetrics(
-        generated_at=clock.now(),
+        generated_at=now,
         run_id=run.run_id if run else None,
+        run_quality=quality,
+        run_benchmark=benchmark,
         quality=_quality(
             eval_results
             if eval_results.is_file()
@@ -78,9 +92,9 @@ def build_admin_metrics(
             checkpoint_dir / "controlled-quality.json", ControlledQuality
         ),
         benchmarks=benchmarks,
-        pipeline=_pipeline(repository, telemetry, runs, run),
-        llm=_llm(telemetry),
-        decisions=_decisions(repository, run.run_id if run else None),
+        pipeline=_pipeline(stages, len(runs), run, findings),
+        llm=_llm(calls),
+        decisions=_decisions(repository, run_id, findings),
     )
 
 
@@ -110,27 +124,17 @@ def _checkpoint[T: BaseModel](path: Path, model: type[T]) -> T | None:
         return None
 
 
-def _pipeline(repository, telemetry, runs, run) -> PipelineMetrics:
-    findings = (
-        repository.list_findings(run.run_id, FindingFilters()) if run else []
-    )
+def _pipeline(stages, runs_total, run, findings) -> PipelineMetrics:
     counts = run.counts if run else None
     claims_total = counts.claims if counts else None
     llm_assist = counts.claims_llm_assist if counts else 0
     timings = []
     for stage in Stage:
-        durations = [
-            r.duration_ms for r in telemetry.stages if r.stage == stage
-        ]
-        last = [
-            r.duration_ms
-            for r in telemetry.stages
-            if r.stage == stage and run and r.run_id == run.run_id
-        ]
+        durations = [r.duration_ms for r in stages if r.stage == stage]
         timings.append(
             StageTiming(
                 stage=stage,
-                last_ms=last[-1] if last else None,
+                last_ms=durations[-1] if durations else None,
                 p50_ms=percentile(durations, 0.5),
                 p95_ms=percentile(durations, 0.95),
             )
@@ -139,7 +143,7 @@ def _pipeline(repository, telemetry, runs, run) -> PipelineMetrics:
     if counts and counts.requirement_sentences:
         coverage = ratio(counts.claims, counts.requirement_sentences)
     return PipelineMetrics(
-        runs_total=len(runs),
+        runs_total=runs_total,
         last_run=counts,
         extraction_coverage=coverage,
         rule_share=ratio((claims_total or 0) - llm_assist, claims_total),
@@ -153,12 +157,15 @@ def _pipeline(repository, telemetry, runs, run) -> PipelineMetrics:
     )
 
 
-def _llm(telemetry: InMemoryTelemetry) -> LlmMetrics:
-    calls = telemetry.llm_calls
-    answered = [c for c in calls if not c.cache_hit]
-    schema_checked = [
-        c for c in answered if c.status in {"ok", "schema_error"}
+def _llm(records) -> LlmMetrics:
+    cached = [r for r in records if r.cache_hit]
+    calls = [
+        r
+        for r in records
+        if not r.cache_hit
+        and r.status not in {"skipped_offline", "rejected_by_verifier"}
     ]
+    schema_checked = [c for c in calls if c.status in {"ok", "schema_error"}]
     tokens_in = [c.tokens_in for c in calls if c.tokens_in is not None]
     tokens_out = [c.tokens_out for c in calls if c.tokens_out is not None]
     latencies = [c.latency_ms for c in calls if c.latency_ms is not None]
@@ -166,9 +173,15 @@ def _llm(telemetry: InMemoryTelemetry) -> LlmMetrics:
         calls=len(calls),
         failures=sum(1 for c in calls if c.status in LLM_FAILURES),
         retries=sum(1 for c in calls if c.attempt > 1),
-        cache_hits=sum(1 for c in calls if c.cache_hit),
-        tokens_in=sum(tokens_in) if tokens_in else None,
-        tokens_out=sum(tokens_out) if tokens_out else None,
+        cache_hits=len(cached),
+        tokens_in=(
+            sum(tokens_in) if calls and len(tokens_in) == len(calls) else None
+        ),
+        tokens_out=(
+            sum(tokens_out)
+            if calls and len(tokens_out) == len(calls)
+            else None
+        ),
         latency_ms_p50=percentile(latencies, 0.5),
         latency_ms_p95=percentile(latencies, 0.95),
         schema_valid_rate=ratio(
@@ -176,7 +189,7 @@ def _llm(telemetry: InMemoryTelemetry) -> LlmMetrics:
             len(schema_checked),
         ),
         rejected_by_verifier=sum(
-            1 for c in calls if c.status == "rejected_by_verifier"
+            1 for c in records if c.status == "rejected_by_verifier"
         ),
         cost_rub=None,
         models=sorted({c.model for c in calls}),
@@ -189,24 +202,22 @@ def _llm(telemetry: InMemoryTelemetry) -> LlmMetrics:
                     for c in calls
                     if c.task == task and c.status in LLM_FAILURES
                 ),
-                cache_hits=sum(
-                    1 for c in calls if c.task == task and c.cache_hit
-                ),
+                cache_hits=sum(1 for c in cached if c.task == task),
             )
             for task in LlmTask
         ],
     )
 
 
-def _decisions(repository: Repository, run_id: str | None) -> DecisionMetrics:
-    decisions = repository.list_decisions(None)
+def _decisions(repository, run_id, findings) -> DecisionMetrics:
+    decisions = repository.list_decisions(run_id) if run_id else []
+    rules = {f.finding_id: f.resolution.rule for f in findings}
     actions = Counter(d.action for d in decisions)
     by_rule: dict[RuleId, Counter] = {rule: Counter() for rule in RuleId}
     for decision in decisions:
-        finding = repository.get_finding(decision.run_id, decision.finding_id)
-        if finding is None or finding.resolution.rule is None:
-            continue
-        by_rule[finding.resolution.rule][decision.action] += 1
+        rule = rules.get(decision.finding_id)
+        if rule is not None:
+            by_rule[rule][decision.action] += 1
     return DecisionMetrics(
         accepted=actions[DecisionAction.ACCEPT],
         rejected=actions[DecisionAction.REJECT],

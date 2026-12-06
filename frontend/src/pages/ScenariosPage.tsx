@@ -4,6 +4,7 @@ import { api, useMocks } from '../api/client'
 import { analysisFailureText } from '../api/labels'
 import { PageFrame } from '../components/PageFrame'
 import { demoFiles } from '../demo/demoSet'
+import { useServerLlmMode } from './useServerLlmMode'
 import './ScenariosPage.css'
 
 const texts = import.meta.glob<string>([
@@ -47,6 +48,7 @@ const scenarios = [
 export function ScenariosPage() {
   const [params, setParams] = useSearchParams()
   const client = useQueryClient()
+  const server = useServerLlmMode()
   const selected = scenarios.find(item => item.id === params.get('scenario'))
   const scenario = selected ?? scenarios[0]
   const files = scenario?.files ?? []
@@ -64,7 +66,7 @@ export function ScenariosPage() {
       const uploaded = await api.uploadDocuments(await Promise.all(files.map(file => file.load())))
       const docIds = [...new Set(uploaded.map(doc => doc.doc_id))]
       if (docIds.length !== files.length) throw new Error('Загружены не все документы сценария.')
-      return api.startAnalysis({ llm_mode: 'off', doc_ids: docIds })
+      return api.startAnalysis({ llm_mode: await server.loadMode(), doc_ids: docIds })
     },
     onSettled: () => { void client.invalidateQueries({ queryKey: ['documents'] }) },
     onSuccess: result => {
@@ -98,7 +100,9 @@ export function ScenariosPage() {
           <h2 id="scenario-title">{scenario.title}</h2>
           <p>{scenario.description}</p>
         </header>
-        <p className="scenarios-meta">{scenario.source} · Анализ без LLM</p>
+        <p className="scenarios-meta">{scenario.source}
+          {run.data ? ` · LLM в этом прогоне · ${run.data.llm_mode}` : server.mode && ` · LLM на сервере · ${server.mode}`}
+        </p>
         <div className="scenarios-actions">
           {status === 'done' && !run.isError && <Link className="erp-btn erp-primary" to={'/findings?' + resultQuery}>Открыть результаты</Link>}
           {!useMocks && <button className={'erp-btn' + (status === 'done' ? '' : ' erp-primary')}

@@ -82,9 +82,9 @@ class InMemoryRepository:
             parsed = self._parsed.get(doc_id)
             if parsed is None:
                 return None
-            changes = patch.model_dump(exclude_unset=True)
-            changes["metadata_edited"] = True
-            document = parsed.document.model_copy(update=changes)
+            document = patch.apply_to(parsed.document)
+            if document is parsed.document:
+                return document
             self._parsed[doc_id] = parsed.model_copy(
                 update={"document": document}
             )

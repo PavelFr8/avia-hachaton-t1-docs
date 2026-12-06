@@ -47,3 +47,16 @@ it('на главной нет подвала, кнопка помощника �
   expect(screen.queryByText(/Команда CLODEX/)).toBeNull()
   expect(screen.getByRole('button', { name: 'Открыть помощника' })).toBeTruthy()
 })
+
+it('передаёт в чат открытую находку и сохраняет проверку при переходе к метрикам', async () => {
+  vi.spyOn(api, 'listHelpTopics').mockResolvedValue([])
+  const ask = vi.spyOn(api, 'askHelp').mockResolvedValue({ answer: 'По данным проверки', source: 'run', topic_ids: [] })
+  open('/findings?run=RUN-0040&finding=FND-0003')
+  const metrics = within(screen.getByRole('navigation', { name: 'Основная навигация' })).getByRole('link', { name: 'Метрики' })
+  expect(metrics.getAttribute('href')).toBe('/admin?run=RUN-0040')
+  fireEvent.click(screen.getByRole('button', { name: 'Открыть помощника' }))
+  fireEvent.change(screen.getByLabelText('Ваш вопрос'), { target: { value: 'Почему эти два пункта разошлись?' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Отправить' }))
+  await screen.findByText('По данным проверки')
+  expect(ask).toHaveBeenCalledWith({ question: 'Почему эти два пункта разошлись?', run_id: 'RUN-0040', finding_id: 'FND-0003' })
+})

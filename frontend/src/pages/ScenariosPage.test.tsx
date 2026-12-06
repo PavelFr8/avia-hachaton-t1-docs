@@ -23,8 +23,9 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-function open(path: string) {
+function open(path: string, mode: AnalysisRun['llm_mode'] = 'off') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  vi.spyOn(api, 'getHealth').mockResolvedValue({ status: 'ok', contract_version: '1.0', llm_mode: mode })
   vi.spyOn(api, 'listAnalyses').mockResolvedValue([])
   vi.spyOn(api, 'listDocuments').mockResolvedValue([])
   render(<QueryClientProvider client={client}>
@@ -38,7 +39,7 @@ it('с главной открывает каталог, показывает ф
   )
   const start = vi.spyOn(api, 'startAnalysis').mockResolvedValue({ ...done, status: 'queued' })
   vi.spyOn(api, 'getAnalysis').mockResolvedValue(done)
-  open('/')
+  open('/', 'online')
   fireEvent.click(within(screen.getByRole('main')).getByRole('link', { name: 'Тестовые прогоны' }))
   expect(screen.getByRole('heading', { name: 'Тестовые прогоны' })).toBeTruthy()
   expect(screen.getByText('demo1_normativ.txt')).toBeTruthy()
@@ -50,7 +51,8 @@ it('с главной открывает каталог, показывает ф
   expect(upload.mock.calls[0][0].map(file => file.name)).toEqual([
     'demo1_normativ.txt', 'demo2_reglament.txt',
   ])
-  expect(start).toHaveBeenCalledExactlyOnceWith({ llm_mode: 'off', doc_ids: done.doc_ids })
+  expect(start).toHaveBeenCalledExactlyOnceWith({ llm_mode: 'online', doc_ids: done.doc_ids })
+  expect(screen.getByText(/LLM в этом прогоне · off/)).toBeTruthy()
 })
 
 it('выбор другого сценария меняет входные файлы и не показывает предыдущий прогон', async () => {
