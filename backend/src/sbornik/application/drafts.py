@@ -63,6 +63,9 @@ def apply_edits(
             continue
         start = edit.start + offset
         end = start + len(edit.replace_from)
+        change = (start, end, edit.replace_to)
+        if change in applied:
+            continue
         if any(
             start < done_end and done_start < end
             for done_start, done_end, _ in applied
@@ -71,7 +74,7 @@ def apply_edits(
                 SkippedEdit(edit.finding_id, "пересекается с другой правкой")
             )
             continue
-        applied.append((start, end, edit.replace_to))
+        applied.append(change)
     draft = source_text
     for start, end, replacement in sorted(applied, reverse=True):
         draft = draft[:start] + replacement + draft[end:]
@@ -176,9 +179,19 @@ class DraftService:
                     notes.setdefault(doc_id, []).append(
                         f"{planned.finding_id}: {planned.reason}"
                     )
+        documents, _ = self._repository.get_run_sources(run_id)
+        stems = {doc.doc_id: Path(doc.file_name).stem for doc in documents}
+        if len({s.casefold() for s in stems.values()}) < len(stems):
+            stems = {doc_id: f"{doc_id}-{s}" for doc_id, s in stems.items()}
         return DraftResult(
             files=[
-                self._write(run_id, doc_id, doc_edits, notes.get(doc_id, []))
+                self._write(
+                    run_id,
+                    doc_id,
+                    doc_edits,
+                    notes.get(doc_id, []),
+                    stems[doc_id],
+                )
                 for doc_id, doc_edits in sorted(edits.items())
             ]
         )
@@ -189,8 +202,9 @@ class DraftService:
         doc_id: str,
         doc_edits: list[DraftEdit],
         notes: list[str],
+        stem: str,
     ) -> DraftFile:
-        parsed = self._repository.get_parsed(doc_id)
+        parsed = self._repository.get_run_parsed(run_id, doc_id)
         if parsed is None:
             raise LookupError(f"Нет текста документа {doc_id}")
         draft, skipped = apply_edits(parsed.source_text, doc_edits)
@@ -199,7 +213,6 @@ class DraftService:
         ]
         folder = self._drafts_dir / run_id
         folder.mkdir(parents=True, exist_ok=True)
-        stem = Path(parsed.document.file_name).stem
         path = folder / f"{stem}.согласовано.txt"
         diff_path = folder / f"{stem}.diff"
         path.write_text(draft, encoding="utf-8")

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from dataclasses import replace
 from datetime import date
 import re
 from typing import TYPE_CHECKING
@@ -18,14 +19,17 @@ from sbornik.domain.enums import (
     Verdict,
 )
 from sbornik.domain.extraction.edition_dates import (
+    EDITION_NUMBER,
     effective_order_ids,
-    PINNED_EDITION,
+    pinned_editions,
 )
 from sbornik.domain.models import (
     Claim,
     Document,
+    ParsedDocument,
     Proposal,
     Resolution,
+    Span,
     TraceStep,
 )
 
@@ -33,7 +37,6 @@ if TYPE_CHECKING:
     from sbornik.domain.analysis import _Evaluation
 
 _CLAUSE = re.compile(r"^(?:пункт[уыеа]?|п\.)\s+(\d+(?:\.\d+)*)\b", re.I)
-_EDITION = re.compile(r"\bредакци[яию]\s+(\d+)\b", re.I)
 _NONOPERATIVE = re.compile(
     r"\b(?:ранее|прежде|например|исторически|справочно|для\s+сравнения)\b"
     r"|\bне\s+(?:выда|примен|использ|оформ|руководств|ссыл|следу)\w*",
@@ -42,6 +45,10 @@ _NONOPERATIVE = re.compile(
 _SECTION = re.compile(
     r"(?:раздел|пункт|приложение)\s+([\dА-ЯЁ]+(?:\.[\dА-ЯЁ]+)*)", re.I
 )
+
+
+def nonoperative_reference(text):
+    return bool(_NONOPERATIVE.search(text))
 
 
 def _active_orders(family_orders, day):
@@ -96,7 +103,7 @@ def _evaluation(claim, ref, old, current, order, exceptions):
 
     ed = order.references[0].edition
     date = order.value.date_value.strftime("%d.%m.%Y")
-    edition = _EDITION.search(ref.raw)
+    edition = EDITION_NUMBER.search(ref.raw)
     new_ref = ref.raw[: edition.start(1)] + ed + ref.raw[edition.end(1) :]
     reason = (
         f"Приказ вводит {ref.designation} редакции {ed} с {date}. "
@@ -152,7 +159,25 @@ def _evaluation(claim, ref, old, current, order, exceptions):
     )
 
 
-def _direct_replacement(claim, ref, declared, active, documents):
+def _target_clause(source, point):
+    if source is None:
+        return None
+    clauses = [c for c in source.clauses if c.clause_id == point]
+    if len(clauses) != 1:
+        return None
+    clause = clauses[0]
+    return Span(
+        doc_id=source.document.doc_id,
+        clause=point,
+        clause_label=clause.label,
+        start=clause.start,
+        end=clause.end,
+        line=clause.line,
+        quote=source.source_text[clause.start : clause.end],
+    )
+
+
+def _direct_replacement(claim, ref, declared, active, documents, sources):
     from sbornik.domain.analysis import _replacement_evaluation
 
     # Direct document references require explicit edition numbers on both
@@ -178,11 +203,47 @@ def _direct_replacement(claim, ref, declared, active, documents):
         prior_declaration=old[0].span,
         effective_date=current.value.date_value,
     )
+    point = _CLAUSE.match(ref.raw)
+    if point:
+        old_span = _target_clause(sources.get(old[0].doc_id), point[1])
+        new_span = _target_clause(sources.get(current.doc_id), point[1])
+        if (
+            old_span
+            and new_span
+            and old_span.quote.split() == new_span.quote.split()
+        ):
+            evaluation = replace(
+                evaluation,
+                supporting_spans=[
+                    *evaluation.supporting_spans,
+                    old_span,
+                    new_span,
+                ],
+            )
+        else:
+            reason = (
+                "Редакция заменена. Требуется сверить содержание "
+                "указанного пункта в обеих редакциях."
+            )
+            evaluation = replace(
+                evaluation,
+                proposal=None,
+                explanation=evaluation.explanation + " " + reason,
+                resolution=Resolution(
+                    rule=RuleId.EXPERT,
+                    requires_expert=True,
+                    reason=reason,
+                    missing_data=["содержание пункта в действующей редакции"],
+                ),
+            )
     return claim, current, evaluation
 
 
 def dated_reference_evaluations(
-    documents: dict[str, Document], claims: list[Claim], day: date
+    documents: dict[str, Document],
+    claims: list[Claim],
+    day: date,
+    sources: dict[str, ParsedDocument],
 ) -> tuple[
     list[tuple[Claim, Claim, _Evaluation]], set[tuple[str, str, str | None]]
 ]:
@@ -250,8 +311,7 @@ def dated_reference_evaluations(
         for ref in claim.references:
             family = ref.designation.casefold()
             if family in declarations and any(
-                m["raw"] == ref.raw
-                for m in PINNED_EDITION.finditer(claim.span.quote)
+                m["raw"] == ref.raw for m in pinned_editions(claim.span.quote)
             ):
                 covered.add((claim.claim_id, ref.designation, ref.edition))
                 occurrence = (
@@ -263,7 +323,7 @@ def dated_reference_evaluations(
                 if (
                     occurrence not in reviewed
                     and family not in orders
-                    and not _NONOPERATIVE.search(claim.span.quote)
+                    and not nonoperative_reference(claim.span.quote)
                 ):
                     reviewed.add(occurrence)
                     result = _direct_replacement(
@@ -272,6 +332,7 @@ def dated_reference_evaluations(
                         declarations[family],
                         declared_active[family],
                         documents,
+                        sources,
                     )
                     if result:
                         evaluations.append(result)
@@ -279,12 +340,12 @@ def dated_reference_evaluations(
             if claim.kind != ClaimKind.REFERENCE:
                 continue
             clause = _CLAUSE.match(ref.raw)
-            if not clause or not _EDITION.search(ref.raw):
+            if not clause or not EDITION_NUMBER.search(ref.raw):
                 continue
             family = ref.designation.casefold()
             if family in orders:
                 covered.add((claim.claim_id, ref.designation, ref.edition))
-            if _NONOPERATIVE.search(claim.span.quote):
+            if nonoperative_reference(claim.span.quote):
                 continue
             selected = active.get(family, [])
             if not selected:
@@ -315,7 +376,9 @@ def dated_reference_evaluations(
                 if family in order_families[order_id]
                 for c in rules
                 if c.value.date_value >= day
-                and (ed_match := _EDITION.search(c.scope.exception or ""))
+                and (
+                    ed_match := EDITION_NUMBER.search(c.scope.exception or "")
+                )
                 and ed_match[1] == ref.edition
             ]
             if any(_retains(c.scope.exception, clause[1]) for c in preserves):

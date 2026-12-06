@@ -16,6 +16,7 @@ import type {
   HelpAnswer,
   HelpQuestion,
   HelpTopic,
+  RequirementGroup,
 } from './types'
 
 export const useMocks = import.meta.env.VITE_USE_MOCKS === 'true'
@@ -26,6 +27,10 @@ export type ArchivePart = 'drafts' | 'diffs'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api${path}`, init)
+  return readJson<T>(response)
+}
+
+async function readJson<T>(response: Response): Promise<T> {
   if (!response.ok) {
     const body = await response.json().catch(() => ({}))
     throw new Error(body.detail ?? `${response.status} ${response.statusText}`)
@@ -103,6 +108,16 @@ export const api = {
     )
     return request(`/analyses/${runId}/findings?${query}`)
   },
+
+  listRequirementGroups: async (runId: string): Promise<RequirementGroup[] | null> => {
+    if (useMocks) return null
+    const response = await fetch(`/api/analyses/${encodeURIComponent(runId)}/groups`)
+    if ([404, 405, 501].includes(response.status) || (response.ok && response.headers.get('content-type')?.includes('text/html'))) return null
+    return readJson<RequirementGroup[]>(response)
+  },
+
+  acceptRequirementGroup: (runId: string, groupId: string): Promise<RequirementGroup> =>
+    request(`/analyses/${encodeURIComponent(runId)}/groups/${encodeURIComponent(groupId)}/accept`, { method: 'POST' }),
 
   decide: async (runId: string, findingId: string, body: DecisionIn): Promise<Decision> =>
     useMocks ? saveDemoDecision(runId, findingId, body) : request(`/analyses/${runId}/findings/${findingId}/decisions`, jsonBody(body)),

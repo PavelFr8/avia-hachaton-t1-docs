@@ -3,7 +3,14 @@
 from collections import defaultdict
 from dataclasses import replace
 
-from sbornik.domain.enums import DocStatus, RuleId, Verdict
+from sbornik.domain.enums import (
+    ContradictionType,
+    DocStatus,
+    RuleId,
+    TraceOutcome,
+    ValueKind,
+    Verdict,
+)
 from sbornik.domain.models import Resolution, TraceStep
 
 
@@ -119,6 +126,190 @@ def _equivalent(a, b):
         b.value.base_high,
         b.value.low_inclusive,
         b.value.high_inclusive,
+    )
+
+
+_MEASURED_TYPES = {
+    ContradictionType.NUMERIC,
+    ContradictionType.DATES,
+    ContradictionType.UNITS,
+}
+
+
+def _senior_objections(rows, docs, day, claim_key):
+    # Index actual numeric conflicts. At most two different top-level values
+    # per claim suffice to distinguish a single confirmed answer from a tie.
+    objections = defaultdict(list)
+    for a, b, result in rows:
+        if (
+            result.verdict != Verdict.CONFLICT
+            or result.finding_type not in _MEASURED_TYPES
+            or result.resolution.rule not in (RuleId.HIERARCHY, RuleId.EXPERT)
+            or not a.value
+            or not b.value
+            or a.value.kind not in (ValueKind.EXACT, ValueKind.RANGE)
+            or b.value.kind not in (ValueKind.EXACT, ValueKind.RANGE)
+            or a.value.approximate
+            or b.value.approximate
+            or not claim_key(a)
+            or claim_key(a) != claim_key(b)
+            or not _covers(a.scope, b.scope)
+            or not _covers(b.scope, a.scope)
+        ):
+            continue
+        for claim, other in ((a, b), (b, a)):
+            doc, other_doc = docs[claim.doc_id], docs[other.doc_id]
+            level = other_doc.priority_level
+            if (
+                doc.priority_level is None
+                or level is None
+                or level > doc.priority_level
+                or other_doc.status
+                in (DocStatus.CANCELLED, DocStatus.SUPERSEDED)
+                or (other_doc.effective_date or other_doc.version_date or day)
+                > day
+            ):
+                continue
+            best = objections[claim.claim_id]
+            if best:
+                best_level = docs[best[0].doc_id].priority_level
+                if level > best_level:
+                    continue
+                if level < best_level:
+                    best.clear()
+            if len(best) < 2 and not any(_equivalent(other, c) for c in best):
+                best.append(other)
+    return objections
+
+
+def review_disputed_priorities(rows, docs, day, claim_key, proposal_for):
+    """Check a proposed numeric edit against other rules for the same scope."""
+    objections = _senior_objections(rows, docs, day, claim_key)
+    reviewed = []
+    for a, b, result in rows:
+        if (
+            result.verdict == Verdict.CONFLICT
+            and result.resolution.rule in (RuleId.HIERARCHY, RuleId.EXPERT)
+            and result.finding_type in _MEASURED_TYPES
+            and (
+                result.resolution.rule == RuleId.HIERARCHY
+                or (not result.supporting_spans and not result.proposal)
+            )
+            and _covers(a.scope, b.scope)
+            and _covers(b.scope, a.scope)
+        ):
+            result = _review_pair(a, b, result, docs, objections, proposal_for)
+        reviewed.append((a, b, result))
+    return reviewed
+
+
+def _review_pair(a, b, result, docs, objections, proposal_for):
+    levels = (docs[a.doc_id].priority_level, docs[b.doc_id].priority_level)
+    if None in levels:
+        return result
+    top_level = min(levels)
+    winner = result.resolution.winner_claim_id
+    candidates = {}
+    for claim in (a, b):
+        for other in objections.get(claim.claim_id, ()):
+            if other.doc_id in (a.doc_id, b.doc_id):
+                continue
+            rank = docs[other.doc_id].priority_level
+            if rank < top_level or (
+                rank == top_level and winner == claim.claim_id
+            ):
+                candidates[other.claim_id] = other
+    if not candidates:
+        return result
+    highest = min(docs[c.doc_id].priority_level for c in candidates.values())
+    sources = [
+        c
+        for c in candidates.values()
+        if docs[c.doc_id].priority_level == highest
+    ]
+    confirmed = next(
+        (
+            claim
+            for claim in (a, b)
+            if highest < top_level
+            and all(_equivalent(claim, c) for c in sources)
+        ),
+        None,
+    )
+    if confirmed and winner == confirmed.claim_id:
+        return result
+
+    # Cite at least one source for every distinct top-level answer.
+    evidence = []
+    for source in sources:
+        if not any(_equivalent(source, shown) for shown in evidence):
+            evidence.append(source)
+    citations = "; ".join(
+        f"«{docs[c.doc_id].file_name}», {c.span.clause_label} "
+        f"(уровень {highest}): «{c.span.quote}»"
+        for c in evidence
+    )
+    if confirmed:
+        reason = (
+            f"Вариант «{docs[confirmed.doc_id].file_name}» подтверждает "
+            f"вышестоящий источник: {citations}."
+        )
+        resolution = Resolution(
+            rule=RuleId.HIERARCHY,
+            winner_doc_id=confirmed.doc_id,
+            winner_claim_id=confirmed.claim_id,
+            reason=reason,
+        )
+        # The direct comparison with the senior source and this finding can
+        # target the very same span. Give the editor one spelling for the edit.
+        source = evidence[0]
+        target = b if confirmed is a else a
+        proposal = proposal_for(
+            source,
+            target,
+            resolution.model_copy(
+                update={
+                    "winner_doc_id": source.doc_id,
+                    "winner_claim_id": source.claim_id,
+                }
+            ),
+        )
+    else:
+        reason = (
+            f"Выбрать одну из двух формулировок по иерархии нельзя. "
+            f"Сверьте обе нормы с требованием: {citations}."
+        )
+        resolution = Resolution(
+            rule=RuleId.EXPERT, requires_expert=True, reason=reason
+        )
+        proposal = None
+    return replace(
+        result,
+        resolution=resolution,
+        proposal=proposal,
+        explanation=reason,
+        decisive_condition=reason,
+        supporting_spans=[
+            *result.supporting_spans,
+            *(c.span for c in evidence),
+        ],
+        rule_trace=[
+            (
+                step.model_copy(
+                    update={
+                        "detail": reason,
+                        "outcome": (
+                            TraceOutcome.INFO
+                            if resolution.requires_expert
+                            else TraceOutcome.PASS
+                        ),
+                    }
+                )
+                if step.code == "resolve"
+                else step
+            )
+            for step in result.rule_trace
+        ],
     )
 
 

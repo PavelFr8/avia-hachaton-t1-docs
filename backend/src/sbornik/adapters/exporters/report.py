@@ -7,6 +7,10 @@
 from dataclasses import dataclass
 import datetime as dt
 
+from sbornik.application.requirement_groups import (
+    RequirementGroup,
+    review_requirement_groups,
+)
 from sbornik.domain.enums import (
     ContradictionType,
     DecisionAction,
@@ -138,6 +142,41 @@ class FindingView:
 
 
 @dataclass(frozen=True)
+class GroupView:
+    subject: str
+    reason: str
+    rows: list[tuple[str, str, str, str]]
+
+
+def _group_view(group: RequirementGroup) -> GroupView:
+    actions = {
+        "agrees": "Соответствует",
+        "source": "Источник",
+        "review": "Нужна проверка",
+    }
+    rows = []
+    for member in group.members:
+        if member.status == "change":
+            action = "Принято" if group.accepted else "Предложение"
+            action += f" · {member.replace_from} → {member.replace_to}"
+        else:
+            action = actions[member.status]
+        rows.append(
+            (
+                f"{member.file_name}, {member.span.clause_label}",
+                (
+                    str(member.priority_level)
+                    if member.priority_level is not None
+                    else "—"
+                ),
+                member.value,
+                action,
+            )
+        )
+    return GroupView(group.subject, group.reason, rows)
+
+
+@dataclass(frozen=True)
 class ReportView:
     run_id: str
     analysis_date: str
@@ -148,6 +187,7 @@ class ReportView:
     documents: list[tuple[str, str, str, str]]
     counts: list[tuple[str, int]]
     findings: list[FindingView]
+    groups: list[GroupView]
 
 
 def _document_label(document: Document | None) -> str:
@@ -261,6 +301,7 @@ def build_report(
     documents: list[Document],
     findings: list[Finding],
     generated_at: dt.datetime,
+    claims: list[Claim] | None = None,
 ) -> ReportView:
     """Собрать содержание отчёта; порядок находок — как в API."""
     by_id = {document.doc_id: document for document in documents}
@@ -296,4 +337,10 @@ def build_report(
         ],
         counts=counts,
         findings=[_finding(finding, by_id) for finding in findings],
+        groups=[
+            _group_view(group)
+            for group in review_requirement_groups(
+                documents, claims or [], findings, run.analysis_date
+            )
+        ],
     )

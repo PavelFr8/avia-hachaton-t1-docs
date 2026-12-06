@@ -105,6 +105,12 @@ attributes:
     pattern: '\b(?:зазор|clearance)\b'
   - name: диаметр
     pattern: '\b(?:диаметр|diameter)\b'
+  - name: высота
+    pattern: '\b(?:высот(?:а|ы|е|у|ой)|height)\b'
+  - name: ширина
+    pattern: '\b(?:ширин(?:а|ы|е|у|ой)|width)\b'
+  - name: глубина
+    pattern: '\b(?:глубин(?:а|ы|е|у|ой)|depth)\b'
   - name: длина
     pattern: '\b(?:длина|length)\b'
 

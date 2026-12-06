@@ -7,6 +7,28 @@ from sbornik.domain.enums import Force, Polarity, ValueKind
 from sbornik.domain.models import Claim, Proposal, Resolution
 
 
+def _bound_shape(value):
+    return (
+        value.kind,
+        value.base_low is not None,
+        value.base_high is not None,
+        value.low_inclusive,
+        value.high_inclusive,
+    )
+
+
+_NAMED_BOUND = re.compile(
+    r"^\s*(?:минимальн|максимальн)(?:ая|ое|ый|ые)\s+", re.IGNORECASE
+)
+
+
+def _bound_frame(claim):
+    quote, value = claim.span.quote, claim.value.raw
+    if not value or quote.count(value) != 1:
+        return None
+    return _NAMED_BOUND.sub("", quote.replace(value, "{значение}")).casefold()
+
+
 def _exact_value_in_target_unit(winner, target):
     if (
         not winner
@@ -67,7 +89,34 @@ def proposal_for(
     replacement = replacement or _exact_value_in_target_unit(
         winner.value, loser.value
     )
-    if replacement:
+    nominal = {"rule:qty_max_allowed", "rule:qty_min_allowed"}
+    if (
+        winner.value
+        and loser.value
+        and _bound_shape(winner.value) != _bound_shape(loser.value)
+        and (
+            loser.extraction_method in nominal
+            or winner.extraction_method in nominal
+            and not replacement
+        )
+    ):
+        # A bare number does not carry the comparator in a nominal limit.
+        # Replace the whole sentence only when both frames prove that all of
+        # the destination's qualifiers survive.
+        winner_raw, loser_raw = winner.span.quote, loser.span.quote
+        frame = _bound_frame(winner)
+        if not frame or frame != _bound_frame(loser):
+            return Proposal(
+                text=(
+                    f"В {loser.span.clause_label} согласовать формулировку "
+                    f"«{loser_raw}» с требованием «{winner_raw}». "
+                    "Редактору нужно сохранить условия применения."
+                ),
+                target_doc_id=loser.doc_id,
+                target_clause=loser.span.clause,
+                replace_from=loser_raw,
+            )
+    elif replacement:
         winner_raw = replacement
     elif (
         winner.extraction_method == "rule:qty_max_allowed"
