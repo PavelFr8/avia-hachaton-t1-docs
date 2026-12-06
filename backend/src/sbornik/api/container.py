@@ -45,7 +45,11 @@ def build_container(
         repository=repository,
         telemetry=telemetry,
         documents=DocumentService(
-            repository, telemetry, settings.data_dir / "uploads", clock
+            repository,
+            telemetry,
+            settings.data_dir / "uploads",
+            clock,
+            workers=settings.parse_workers,
         ),
         analysis=AnalysisService(
             repository=repository,

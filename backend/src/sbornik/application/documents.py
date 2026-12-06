@@ -1,7 +1,9 @@
 """Загрузка и проверка документов."""
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
+from concurrent.futures import ProcessPoolExecutor
 import hashlib
+import multiprocessing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import time
@@ -20,6 +22,8 @@ from sbornik.domain.enums import Stage
 from sbornik.domain.models import Document, ParsedDocument, StageRecord
 from sbornik.domain.ports import Repository, TelemetrySink
 
+Parser = Callable[[Path, str], ParsedDocument]
+
 
 class DocumentService:
     def __init__(
@@ -28,11 +32,17 @@ class DocumentService:
         telemetry: TelemetrySink,
         uploads_dir: Path,
         clock: Clock,
+        workers: int = 1,
+        parser: Parser = parse_document,
     ) -> None:
         self.repository = repository
         self.telemetry = telemetry
         self.uploads_dir = uploads_dir
         self.clock = clock
+        # Сколько файлов пакета разбирать одновременно. Почти всё время
+        # уходит на однопоточный Tesseract.
+        self.workers = workers
+        self.parser = parser
 
     def upload(self, file_name: str, content: bytes) -> Document:
         return self.upload_many([(file_name, content)])[0]
@@ -46,7 +56,7 @@ class DocumentService:
             staging = Path(temp)
             order = []
             documents: dict[str, Document] = {}
-            pending: dict[str, ParsedDocument] = {}
+            staged: dict[str, tuple[str, Path]] = {}
             for file_name, content in files:
                 name = Path(file_name).name
                 if Path(name).suffix.lower() not in SUPPORTED_SUFFIXES:
@@ -56,7 +66,7 @@ class DocumentService:
                 check_upload_text(Path(name).stem.replace("_", " "))
                 digest = hashlib.sha256(content).hexdigest()
                 order.append(digest)
-                if digest in documents or digest in pending:
+                if digest in documents or digest in staged:
                     continue
                 existing = self.repository.find_by_sha256(digest)
                 if existing:
@@ -65,7 +75,11 @@ class DocumentService:
                         check_upload_text(old.source_text, digest=digest)
                         documents[digest] = existing
                         continue
-                parsed = self._stage(staging, name, content)
+                staged[digest] = self._reserve(staging, name, content)
+            pending: dict[str, ParsedDocument] = {}
+            for digest, parsed in zip(
+                staged, self._parse_all(list(staged.values()))
+            ):
                 check_upload_text(parsed.source_text, digest=digest)
                 pending[digest] = parsed
             for digest, parsed in pending.items():
@@ -82,26 +96,67 @@ class DocumentService:
                 documents[digest] = document
             return [documents[digest] for digest in order]
 
-    def _stage(
+    def _reserve(
         self, staging: Path, name: str, content: bytes
-    ) -> ParsedDocument:
+    ) -> tuple[str, Path]:
+        """Номер выдаётся по порядку файлов в пакете, до разбора."""
         doc_id = self.repository.next_doc_id()
         directory = staging / doc_id
         directory.mkdir()
         path = directory / name
         path.write_bytes(content)
+        return doc_id, path
+
+    def _parse_all(
+        self, reserved: list[tuple[str, Path]]
+    ) -> list[ParsedDocument]:
+        """Результаты в порядке файлов; первая ошибка отменяет остальные.
+
+        Файлы разбираются в отдельных процессах: PDFium, которым
+        pdfplumber рисует страницу для OCR, нельзя вызывать из двух потоков.
+        """
+        workers = min(self.workers, len(reserved))
         started_at = self.clock.now()
-        started = time.perf_counter()
-        parsed = parse_document(path, doc_id)
-        check_office_notes(path)
-        self.telemetry.record_stage(
-            StageRecord(
-                run_id=None,
-                stage=Stage.PARSE,
-                started_at=started_at,
-                duration_ms=round((time.perf_counter() - started) * 1000),
-                items_in=1,
-                items_out=len(parsed.blocks),
+        if workers <= 1:
+            results = [
+                _parse_file(self.parser, doc_id, path)
+                for doc_id, path in reserved
+            ]
+        else:
+            pool = ProcessPoolExecutor(
+                max_workers=workers,
+                mp_context=multiprocessing.get_context("spawn"),
             )
-        )
-        return parsed
+            try:
+                results = list(
+                    pool.map(
+                        _parse_file,
+                        [self.parser] * len(reserved),
+                        *zip(*reserved),
+                    )
+                )
+            finally:
+                pool.shutdown(cancel_futures=True)
+        parsed_documents = []
+        for (_, path), (parsed, duration_ms) in zip(reserved, results):
+            check_office_notes(path)
+            self.telemetry.record_stage(
+                StageRecord(
+                    run_id=None,
+                    stage=Stage.PARSE,
+                    started_at=started_at,
+                    duration_ms=duration_ms,
+                    items_in=1,
+                    items_out=len(parsed.blocks),
+                )
+            )
+            parsed_documents.append(parsed)
+        return parsed_documents
+
+
+def _parse_file(
+    parser: Parser, doc_id: str, path: Path
+) -> tuple[ParsedDocument, int]:
+    started = time.perf_counter()
+    parsed = parser(path, doc_id)
+    return parsed, round((time.perf_counter() - started) * 1000)
