@@ -108,6 +108,11 @@ def main(argv: list[str] | None = None) -> int:
         ),
         encoding="utf-8",
     )
+    sys.stdout.write(
+        "Регрессионные наборы команды: set_A и set_B. По ошибкам set_B "
+        "уже настраивали правила. Общие P и R учитывают все виды "
+        "эталонных карточек, включая совместимость.\n"
+    )
     for report in reports:
         sys.stdout.write(_summary(report) + "\n")
         overall = report.overall

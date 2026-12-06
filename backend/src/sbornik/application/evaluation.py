@@ -7,6 +7,7 @@ recall = совпавшие / все записи gold.json.
 """
 
 from collections import Counter
+from collections.abc import Callable
 import datetime as dt
 import json
 import logging
@@ -25,6 +26,7 @@ logger = logging.getLogger(__name__)
 
 Dataset = Literal["set_A", "set_B"]
 PairKey = frozenset[tuple[str, str]]
+AnswerKey = tuple[PairKey, str, str | None]
 
 
 def _share(part: int, whole: int) -> float | None:
@@ -38,10 +40,11 @@ def _type_quality(
 ) -> TypeQuality:
     precision = _share(tp, tp + fp)
     recall = _share(tp, tp + fn)
-    if precision is None or recall is None or precision + recall == 0:
-        f1 = None
-    else:
-        f1 = round(2 * precision * recall / (precision + recall), 4)
+    f1 = (
+        _share(2 * tp, 2 * tp + fp + fn)
+        if precision is not None and recall is not None
+        else None
+    )
     return TypeQuality(
         type=kind,
         tp=tp,
@@ -66,12 +69,17 @@ def _gold_key(entry: dict) -> PairKey:
     )
 
 
-def _same_answer(finding: dict, entry: dict) -> bool:
-    if finding["verdict"] != entry["verdict"]:
-        return False
-    if entry["verdict"] == Verdict.VERSION:
-        return finding["subtype"] == entry["subtype"]
-    return True
+def _count_answers(
+    rows: list[dict], pair_key: Callable[[dict], PairKey]
+) -> dict[ContradictionType, Counter[AnswerKey]]:
+    by_type = {kind: Counter() for kind in ContradictionType}
+    for row in rows:
+        verdict = row["verdict"]
+        subtype = row["subtype"] if verdict == Verdict.VERSION else None
+        by_type[ContradictionType(row["type"])][
+            (pair_key(row), verdict, subtype)
+        ] += 1
+    return by_type
 
 
 def _citation_exactness(
@@ -86,20 +94,17 @@ def _citation_exactness(
             *finding["supporting_spans"],
         )
     ]
-    exact = sum(
-        texts[span["doc_id"]][span["start"] : span["end"]] == span["quote"]
-        for span in spans
-    )
+    exact = 0
+    for span in spans:
+        text = texts.get(span["doc_id"], "")
+        start, end = span["start"], span["end"]
+        if 0 <= start < end <= len(text) and text[start:end] == span["quote"]:
+            exact += 1
     return _share(exact, len(spans))
 
 
-def _accuracy(
-    gold: list[dict], matched: set[int], verdict: Verdict
-) -> float | None:
-    indexes = [
-        i for i, entry in enumerate(gold) if entry["verdict"] == verdict
-    ]
-    return _share(sum(i in matched for i in indexes), len(indexes))
+def _verdict_count(counts: Counter[AnswerKey], verdict: Verdict) -> int:
+    return sum(n for (_, answer, _), n in counts.items() if answer == verdict)
 
 
 def evaluate_run(
@@ -117,39 +122,30 @@ def evaluate_run(
     findings — находки в JSON-виде (Finding.model_dump(mode="json")),
     file_by_doc — имя файла по doc_id, texts — source_text по doc_id.
     """
-    tp: Counter = Counter()
-    fp: Counter = Counter()
-    fn: Counter = Counter()
-    unmatched = list(findings)
-    matched_gold: set[int] = set()
-    for index, entry in enumerate(gold):
-        key = _gold_key(entry)
-        hit = next(
-            (
-                finding
-                for finding in unmatched
-                if _finding_key(finding, file_by_doc) == key
-                and _same_answer(finding, entry)
-            ),
-            None,
-        )
-        kind = ContradictionType(entry["type"])
-        if hit is None:
-            fn[kind] += 1
-            continue
-        unmatched.remove(hit)
-        matched_gold.add(index)
-        tp[kind] += 1
-    for finding in unmatched:
-        fp[ContradictionType(finding["type"])] += 1
+    expected = _count_answers(gold, _gold_key)
+    predicted = _count_answers(
+        findings, lambda finding: _finding_key(finding, file_by_doc)
+    )
+    per_type = []
+    for kind in ContradictionType:
+        actual = predicted[kind]
+        reference = expected[kind]
+        if actual or reference:
+            hits = (actual & reference).total()
+            per_type.append(
+                _type_quality(
+                    kind, hits, actual.total() - hits, reference.total() - hits
+                )
+            )
 
-    per_type = [
-        _type_quality(kind, tp[kind], fp[kind], fn[kind])
-        for kind in ContradictionType
-        if tp[kind] + fp[kind] + fn[kind] > 0
-    ]
+    # Overall scores the verdict for a pair regardless of its type.
+    # Counter intersection counts a gold card at most once per occurrence.
+    all_expected = sum(expected.values(), Counter())
+    all_predicted = sum(predicted.values(), Counter())
+    matched = all_expected & all_predicted
+    hits = matched.total()
     overall = _type_quality(
-        None, sum(tp.values()), sum(fp.values()), sum(fn.values())
+        None, hits, all_predicted.total() - hits, all_expected.total() - hits
     )
     return QualityReport(
         dataset=dataset,
@@ -157,8 +153,14 @@ def evaluate_run(
         commit=commit,
         per_type=per_type,
         overall=overall,
-        compatible_accuracy=_accuracy(gold, matched_gold, Verdict.COMPATIBLE),
-        version_accuracy=_accuracy(gold, matched_gold, Verdict.VERSION),
+        compatible_accuracy=_share(
+            _verdict_count(matched, Verdict.COMPATIBLE),
+            _verdict_count(all_expected, Verdict.COMPATIBLE),
+        ),
+        version_accuracy=_share(
+            _verdict_count(matched, Verdict.VERSION),
+            _verdict_count(all_expected, Verdict.VERSION),
+        ),
         citation_exactness=_citation_exactness(findings, texts),
         verdict_invariance=verdict_invariance,
     )

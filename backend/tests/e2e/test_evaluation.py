@@ -140,6 +140,84 @@ def test_empty_output_has_no_precision():
     assert report.overall.f1 is None
 
 
+def test_empty_gold_has_no_recall():
+    actual = _finding(
+        "conflict",
+        "limits_differ",
+        "numeric",
+        ("DOC-1", "1.1"),
+        ("DOC-2", "2.1"),
+    )
+    for findings, precision in (([], None), ([actual], 0.0)):
+        report = evaluate_run(
+            "set_B", findings, DOCUMENTS, TEXTS, [], None, AT, None
+        )
+        assert report.overall.precision == precision
+        assert report.overall.recall is None
+        assert report.overall.f1 is None
+        assert report.overall.fp == len(findings)
+
+
+def test_wrong_type_matches_the_verdict_but_misses_the_type():
+    actual = _finding(
+        "conflict", "incompatible", "units", ("DOC-1", "1.1"), ("DOC-2", "2.1")
+    )
+    report = evaluate_run(
+        "set_A", [actual], DOCUMENTS, TEXTS, GOLD[:1], None, AT, None
+    )
+    assert (report.overall.tp, report.overall.fp, report.overall.fn) == (
+        1,
+        0,
+        0,
+    )
+    counts = {row.type: (row.tp, row.fp, row.fn) for row in report.per_type}
+    assert counts == {"numeric": (0, 0, 1), "units": (0, 1, 0)}
+
+
+def test_extra_predictions_on_the_same_pair_are_false_positives():
+    wrong = _finding(
+        "conflict", "incompatible", "units", ("DOC-1", "1.1"), ("DOC-2", "2.1")
+    )
+    correct = {**wrong, "type": "numeric"}
+    for findings in ([wrong, correct, correct], [correct, correct, wrong]):
+        report = evaluate_run(
+            "set_A", findings, DOCUMENTS, TEXTS, GOLD[:1], None, AT, None
+        )
+        assert report.overall.precision == round(1 / 3, 4)
+        assert report.overall.recall == 1
+        rows = {r.type: (r.tp, r.fp, r.fn) for r in report.per_type}
+        assert rows == {"numeric": (1, 1, 0), "units": (0, 1, 0)}
+
+
+def test_wrong_verdict_with_predictions_and_gold_has_zero_f1():
+    actual = _finding(
+        "compatible",
+        "disjoint_scope",
+        "numeric",
+        ("DOC-1", "1.1"),
+        ("DOC-2", "2.1"),
+    )
+    report = evaluate_run(
+        "set_B", [actual], DOCUMENTS, TEXTS, GOLD[:1], None, AT, None
+    )
+    assert (report.overall.precision, report.overall.recall) == (0, 0)
+    assert report.overall.f1 == 0
+
+
+def test_citation_exactness_requires_a_nonempty_in_bounds_range():
+    finding = _finding(
+        "conflict",
+        "incompatible",
+        "numeric",
+        ("DOC-1", "1.1", 0, 30, "Текст"),
+        ("DOC-2", "2.1", 2, 2, ""),
+    )
+    report = evaluate_run(
+        "set_A", [finding], DOCUMENTS, TEXTS, GOLD[:1], None, AT, None
+    )
+    assert report.citation_exactness == 0
+
+
 def test_set_a_scores_full_marks(tmp_path):
     report = run_dataset(
         "set_A",
