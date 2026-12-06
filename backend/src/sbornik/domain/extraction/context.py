@@ -29,6 +29,9 @@ class ContextLexicon:
     uncoded_object: re.Pattern[str]
     coded_entity: re.Pattern[str]
     non_entity_nouns: frozenset[str]
+    # English unit name -> Russian key, so «cylinder ЦУ-9» and
+    # «цилиндр ЦУ-9» describe the same unit.
+    english_unit_names: dict[str, str]
     object_code: re.Pattern[str]
     aircraft_reference_prefix: re.Pattern[str]
     applicability_header: re.Pattern[str]
@@ -80,6 +83,7 @@ def load_context_lexicon(path: Path) -> ContextLexicon:
         uncoded_object=re.compile(config["uncoded_object"], re.IGNORECASE),
         coded_entity=re.compile(config["coded_entity"]),
         non_entity_nouns=frozenset(config["non_entity_nouns"]),
+        english_unit_names=config["english_unit_names"],
         object_code=re.compile(config["object_code"]),
         aircraft_reference_prefix=re.compile(
             config["aircraft_reference_prefix"]
@@ -343,6 +347,8 @@ def _coded_entity(text, excluded, lexicon):
         if any(a < match.end() and match.start() < b for a, b in excluded):
             continue
         noun = _subject_noun(match["noun"])
+        if noun in lexicon.english_unit_names:
+            noun = lexicon.english_unit_names[noun]
         if noun and noun not in lexicon.non_entity_nouns:
             entity = f"{noun} {_normalized_code(match['code'])}"
             return _with_variant(entity, text, match.end(), lexicon)
