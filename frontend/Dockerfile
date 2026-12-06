@@ -8,6 +8,8 @@ COPY contracts/ /app/contracts/
 COPY eval/checkpoint/txt-timings.json /app/eval/checkpoint/txt-timings.json
 COPY corpus/synthetic/set_A/ /app/corpus/synthetic/set_A/
 COPY corpus/synthetic/demo/ /app/corpus/synthetic/demo/
+COPY corpus/synthetic/set_B/ /app/corpus/synthetic/set_B/
+COPY corpus/real/transcripts/ /app/corpus/real/transcripts/
 RUN npm run build
 
 FROM nginx:1.27-alpine

@@ -45,6 +45,10 @@ export function FindingsPage() {
   const [exportOpen, setExportOpen] = useState(false)
   const detailPanel = useRef<HTMLElement>(null)
   const detail = params.get('finding')
+  const scenario = params.get('scenario')
+  const backToScenario = scenario && runId
+    ? '/scenarios?' + new URLSearchParams({ scenario, run: runId })
+    : null
 
   useEffect(() => {
     // На узком экране карточка заменяет таблицу: поднимаемся к её началу.
@@ -85,7 +89,7 @@ export function FindingsPage() {
 
   return <section className={'studio-review erp-page' + (selected ? ' erp-has-detail' : '')} aria-labelledby="findings-title">
     <div className="erp-titlebar">
-      <Link to="/history" className="erp-back" aria-label="Мои проверки">‹</Link>
+      <Link to={backToScenario ?? '/history'} className="erp-back" aria-label={backToScenario ? 'К тестовому прогону' : 'Мои проверки'}>‹</Link>
       <h1 id="findings-title">Результаты проверки {runId}</h1>
       <span className="erp-meta">{run.data && `Документов: ${run.data.doc_ids.length}`}{status && ` · ${RUN_STATUS_LABELS[status]}`}</span>
     </div>
@@ -95,7 +99,7 @@ export function FindingsPage() {
       {canExport && <button type="button" className="erp-btn" onClick={() => setExportOpen(true)}>Выгрузить</button>}
       <button type="button" className="erp-btn" onClick={() => { void run.refetch(); void findings.refetch() }}>Обновить</button>
       {status === 'done' && (run.data?.doc_ids.length ?? 0) >= 2 && <Link className="erp-btn"
-        to={`/findings?run=${encodeURIComponent(runId)}&view=${showGroups ? 'all' : 'groups'}`}>
+        to={'/findings?' + new URLSearchParams({ run: runId, view: showGroups ? 'all' : 'groups', ...(scenario && { scenario }) })}>
         {showGroups ? 'К списку находок' : 'По требованиям'}
       </Link>}
       <p className="erp-note">Материал для проверки экспертом. Вердикт и приоритет рассчитаны по правилам, решение принимает эксперт.</p>

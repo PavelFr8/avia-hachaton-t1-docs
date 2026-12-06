@@ -7,6 +7,7 @@ import { DocumentsPage } from './pages/DocumentsPage'
 import { FindingsPage } from './pages/FindingsPage'
 import { JournalPage } from './pages/JournalPage'
 import { HelpPage } from './pages/HelpPage'
+import { ScenariosPage } from './pages/ScenariosPage'
 import { HistoryPage, HomePage, RunList } from './pages/StudioPages'
 import logo from './assets/studio/t1-logo.png'
 
@@ -34,6 +35,7 @@ type Section = { to: string; label: string; icon: string }
 const sections: Section[] = [
   { to: '/', label: 'Главная', icon: 'M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5' },
   { to: '/documents', label: 'Новая проверка', icon: 'M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14h6' },
+  { to: '/scenarios', label: 'Тестовые прогоны', icon: 'M6 4h12v16H6zM9 10l2 2 4-4M9 16h6' },
   { to: '/history', label: 'Мои проверки', icon: 'M4 5h16M4 10h16M4 15h16M4 20h10' },
   { to: '/findings', label: 'Результаты', icon: 'M4 4h16v16H4zM4 9h16M4 14h16M10 4v16' },
   { to: '/journal', label: 'Журнал решений', icon: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4' },
@@ -106,6 +108,7 @@ export function App() {
         <Route path="/journal" element={<JournalPage />} />
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/history" element={<HistoryPage />} />
+        <Route path="/scenarios" element={<ScenariosPage />} />
         <Route path="/help" element={<HelpPage onAskAssistant={() => setAssistantOpen(true)} />} />
         <Route path="*" element={<section className="erp-form"><div className="erp-titlebar"><h1>Страница не найдена</h1></div><div className="erp-body"><Link to="/">На главную</Link></div></section>} />
       </Routes>
