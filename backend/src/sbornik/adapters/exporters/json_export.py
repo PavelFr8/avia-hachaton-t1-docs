@@ -9,6 +9,7 @@ import re
 from sbornik.adapters.exporters.report import (
     DOC_TYPE_LABELS,
     RULE_LABELS,
+    source_location,
     SUBTYPE_LABELS,
     TYPE_LABELS,
 )
@@ -273,19 +274,28 @@ def export_judge(documents, claims, findings) -> dict:
             if label in duplicates:
                 labels[doc_id] = f"{label} ({doc_id})"
 
+    filename_counts = Counter(doc.file_name for doc in documents)
+    evidence_names = {
+        doc.doc_id: (
+            doc.file_name
+            if filename_counts[doc.file_name] == 1
+            else f"{doc.file_name} ({doc.doc_id})"
+        )
+        for doc in documents
+    }
     rows = []
     for finding in findings:
         a, b = finding.claim_a, finding.claim_b
         rule = _judge_rule(finding, by_id)
-        if (
-            finding.subtype == Subtype.MODALITY_CLASH
-            and finding.supporting_spans
-        ):
-            sources = ", ".join(
-                f"{labels[span.doc_id]}, {span.clause_label}"
-                for span in finding.supporting_spans
-            )
-            rule = f"{rule}. {finding.decisive_condition} ({sources})"
+        if finding.supporting_spans:
+            if finding.subtype == Subtype.MODALITY_CLASH:
+                rule = f"{rule}. {finding.decisive_condition}"
+            for span in finding.supporting_spans:
+                name = evidence_names.get(span.doc_id, span.doc_id)
+                rule += (
+                    f"\nДополнительное основание — {name}, "
+                    f"{source_location(span)} — «{span.quote}»"
+                )
         rows.append(
             {
                 "doc_a": labels[a.doc_id],

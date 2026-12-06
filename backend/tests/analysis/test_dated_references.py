@@ -80,6 +80,17 @@ def test_proposal_preserves_clause_and_replaces_only_the_edition(
         assert d.source_text[span.start : span.end] == span.quote
     judge = export_judge([d.document for d in parsed], claims, [f])
     [row] = judge["findings"]
+    assert len(row) == 10 and all(isinstance(v, str) for v in row.values())
+    for span in f.supporting_spans:
+        source = next(d for d in parsed if d.document.doc_id == span.doc_id)
+        evidence = [
+            line
+            for line in row["rule_applied"].splitlines()
+            if source.document.file_name in line and span.clause_label in line
+        ]
+        assert any(span.quote in line for line in evidence)
+    assert row["quote_a"] == f.claim_a.span.quote
+    assert row["quote_b"] == f.claim_b.span.quote
     assert row["section_a"] == "3.4" and row["section_b"] == "4.3"
     assert "ГТ-8" in row["quote_b"] and "ГТ-8" in row["unification"]
 
