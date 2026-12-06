@@ -67,6 +67,7 @@ export function HomePage() {
         <p>Загрузите документы, найдите противоречия и согласуйте правки. Решение по каждой находке принимает эксперт.</p>
         <div className="erp-home-actions">
           <Link className="erp-btn erp-primary erp-btn-large" to="/documents">＋ Новая проверка</Link>
+          <Link className="erp-btn erp-btn-large" to="/scenarios">Тестовые прогоны</Link>
           {last && <Link className="erp-btn erp-btn-large" to={runUrl(last)}>Последняя проверка</Link>}
         </div>
       </div>
