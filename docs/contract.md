@@ -667,7 +667,9 @@ class DecisionMetrics(BaseModel):
 class AdminMetrics(BaseModel):
     generated_at: datetime
     run_id: str | None
-    quality: list[QualityReport]        # пусто, если eval ещё не запускали
+    quality: list[QualityReport]        # карточки синтетических наборов A/B
+    evidence: QualityEvidence | None   # выборочные проверки исходных PDF
+    controlled: ControlledQuality | None  # бинарная оценка пар фрагментов
     pipeline: PipelineMetrics
     llm: LlmMetrics
     decisions: DecisionMetrics
@@ -677,14 +679,14 @@ class AdminMetrics(BaseModel):
 - `StageRecord` — `DocumentService` и `AnalysisService` (Максим);
 - `LLMCallRecord` — шлюз LLM (Пашок) через `TelemetrySink`, который ему передают в конструктор;
 - `QualityReport` — `eval/metrics.py` (Пашок);
-- `AdminMetrics` собирает API из трёх источников. Прогоны и решения хранятся в SQLite, события этапов и обращений к LLM берутся из памяти текущего процесса, оценки качества — из `eval/results/latest.json`. Копии событий записываются в JSONL в `DATA_DIR/telemetry/`.
+- API собирает `AdminMetrics` из SQLite (прогоны и решения), памяти процесса (этапы и обращения к LLM) и сохранённых замеров. Для `quality` используется `eval/results/latest.json`, при отсутствии файла — поставляемый `eval/checkpoint/regression-quality.json`. Поля `evidence` и `controlled` читаются из `real-quality.json` и `controlled-quality.json` в том же каталоге контрольных результатов. Копии событий пишутся в JSONL в `DATA_DIR/telemetry/`.
 
 **Как eval считает совпадение.** Находка совпадает с записью `gold.json`, если:
 - совпала пара (файл, пункт) без учёта порядка;
 - совпал `verdict`;
 - для `verdict=version` совпал и `subtype`.
 
-Precision = совпавшие / все находки системы. Recall = совпавшие / все записи `gold.json`.
+Каждая эталонная запись засчитывается один раз. Precision = совпавшие / все выданные карточки. Recall = совпавшие / все записи `gold.json`. В разбивке по типам дополнительно требуется совпадение типа. Лишний дубль увеличивает FP. Для бинарных сценариев из `controlled` единицей подсчёта служит пара фрагментов. Precision = TP / (TP + FP), recall = TP / (TP + FN). Нулевой знаменатель означает отсутствие измеримой доли. В `evidence` каждый показатель содержит собственные `matched`, `total` и описание критерия. [Источники и границы оценки](../eval/README.md)
 
 ## 8. Конфигурация
 

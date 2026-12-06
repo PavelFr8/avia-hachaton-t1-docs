@@ -1,15 +1,24 @@
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { api } from '../api/client'
+import { api, useMocks } from '../api/client'
 import { RULE_LABELS, SEVERITY_LABELS, TYPE_LABELS, VERDICT_LABELS } from '../api/labels'
 import type { components } from '../api/schema'
 import type { AdminMetrics } from '../api/types'
+import { TimingChart } from '../components/TimingChart'
 import './WorkspacePages.css'
 
 type Schemas = components['schemas']
 type QualityReport = Schemas['QualityReport']
 type TypeQuality = Schemas['TypeQuality']
+type QualityEvidence = NonNullable<AdminMetrics['evidence']>
+type EvidenceDataset = QualityEvidence['datasets'][number]
+
+const percentFormat = new Intl.NumberFormat('ru-RU', { style: 'percent', maximumFractionDigits: 1 })
+
+function percent(value: number | null): string {
+  return value == null ? '—' : percentFormat.format(value)
+}
 
 const ACCEPTANCE_THRESHOLD = 0.8
 
@@ -76,65 +85,161 @@ function Tiles({ items }: { items: [string, string, boolean?][] }) {
   )
 }
 
+function EvidenceDatasetPanel({ dataset }: { dataset: EvidenceDataset }) {
+  const titleId = `evidence-${dataset.id}`
+  return <section className="quality-dataset" aria-labelledby={titleId}>
+    <header className="quality-dataset-title">
+      <h3 id={titleId}>{dataset.dataset}</h3>
+      <span className="quality-meta">Документов {count(dataset.documents)} · Страниц {count(dataset.pages)}</span>
+    </header>
+    {dataset.measures.length > 0 && <figure className="quality-chart">
+      <figcaption>Доля успешных проверок по разметке</figcaption>
+      <div className="quality-axis" aria-hidden="true">
+        {[0, 25, 50, 75, 100].map(tick => <span key={tick}>{tick} %</span>)}
+      </div>
+      <dl className="quality-measures">
+        {dataset.measures.map(measure => <div key={measure.label} className="quality-measure">
+          <dt>{measure.label}</dt>
+          {measure.total > 0 ? <dd>
+            <strong>{percent(measure.matched / measure.total)}</strong>
+            <small>{count(measure.matched)} из {count(measure.total)}</small>
+            <div className="quality-track" aria-hidden="true">
+              <span style={{ width: `${100 * measure.matched / measure.total}%` }}/>
+            </div>
+          </dd> : <dd className="quality-empty">Нет наблюдений</dd>}
+        </div>)}
+      </dl>
+    </figure>}
+    <details className="quality-details">
+      <summary>Как считали показатели</summary>
+      <p className="quality-scope">{dataset.scope}</p>
+      <dl className="quality-method">
+        {dataset.measures.map(measure => <div key={measure.label}><dt>{measure.label}</dt><dd>{measure.description}</dd></div>)}
+      </dl>
+    </details>
+    {dataset.examples.length > 0 && <details className="quality-details">
+      <summary>Примеры из проверки ({dataset.examples.length})</summary>
+      {dataset.examples.map(example => <section key={example.label} className="quality-example">
+        <h4>{example.label}</h4>
+        <dl><dt>По разметке</dt><dd>{example.expected}</dd><dt>Результат программы</dt><dd>{example.observed}</dd></dl>
+      </section>)}
+    </details>}
+  </section>
+}
+
+function DocumentEvidence({ evidence }: { evidence: AdminMetrics['evidence'] }) {
+  return <Section id="document-evidence" title="Проверка на реальных документах">
+    {evidence && evidence.datasets.length > 0 ? <>
+      <p className="quality-metadata">
+        <span>Замер <time dateTime={evidence.evaluated_at}>{new Date(evidence.evaluated_at).toLocaleDateString('ru-RU')}</time></span>
+        <span>Версия <code>{evidence.revision.slice(0, 7)}</code></span>
+        <span>{evidence.llm_mode === 'off' ? 'Без LLM' : `Режим LLM · ${evidence.llm_mode}`}</span>
+      </p>
+      <p className="quality-scope">Разметка охватывает отдельные факты и пары пунктов. Общая точность и полнота поиска противоречий по всем страницам PDF неизвестны.</p>
+      <div className="quality-datasets">{evidence.datasets.map(dataset => <EvidenceDatasetPanel key={dataset.id} dataset={dataset}/>)}</div>
+    </> : <p>Результаты проверки на реальных документах пока недоступны.</p>}
+  </Section>
+}
+
 function QualityRow({ label, quality }: { label: string; quality: TypeQuality }) {
   const warn = belowThreshold(quality.precision) || belowThreshold(quality.recall)
   return (
     <tr className={warn ? 'row--warn' : undefined}>
-      <td>{label}</td>
-      <td>{quality.tp}</td>
-      <td>{quality.fp}</td>
-      <td>{quality.fn}</td>
-      <td>{ratio(quality.precision)}</td>
-      <td>{ratio(quality.recall)}</td>
-      <td>{ratio(quality.f1)}</td>
+      <th scope="row">{label}</th>
+      <td>{count(quality.tp)}</td>
+      <td>{count(quality.fp)}</td>
+      <td>{count(quality.fn)}</td>
+      <td>{percent(quality.precision)}</td>
+      <td>{percent(quality.recall)}</td>
+      <td>{percent(quality.f1)}</td>
     </tr>
   )
 }
 
-function QualitySection({ report }: { report: QualityReport }) {
-  const { overall } = report
-  const invariance =
-    report.verdict_invariance == null ? 'не проверялось' : report.verdict_invariance ? 'совпадают' : 'расходятся'
-  return (
-    <Section id={`quality-${report.dataset}`} title={`Качество на ${report.dataset}`}>
-      <p className="muted">
-        Оценка {new Date(report.evaluated_at).toLocaleString('ru-RU')}
-        {report.commit && <>, коммит <span className="mono">{report.commit}</span></>}. Приёмка: precision и
-        recall не ниже, чем порог 0,8.
-      </p>
-      <Tiles
-        items={[
-          ['Precision', ratio(overall.precision), belowThreshold(overall.precision)],
-          ['Recall', ratio(overall.recall), belowThreshold(overall.recall)],
-          ['F1', ratio(overall.f1)],
-          ['Точность цитат', ratio(report.citation_exactness), report.citation_exactness !== 1],
-          ['Вердикт «не противоречие»', ratio(report.compatible_accuracy)],
-          ['Вердикт «редакция»', ratio(report.version_accuracy)],
-          ['Вердикты с LLM и без', invariance, report.verdict_invariance === false],
-        ]}
-      />
-      <div className="corpus-dashboard-scroll"><table className="metrics__table">
-        <caption className="muted">По типам; строки ниже порога 0,8 выделены</caption>
-        <thead>
-          <tr>
-            <th>Тип</th>
-            <th>TP</th>
-            <th>FP</th>
-            <th>FN</th>
-            <th>P</th>
-            <th>R</th>
-            <th>F1</th>
-          </tr>
-        </thead>
+function ClassificationScore({ label, matched, total, value, basis, misses }: {
+  label: string; matched: number; total: number; value: number | null; basis: string; misses: string
+}) {
+  return <div className="regression-score">
+    <span>{label}</span>
+    <strong>{percent(value)}</strong>
+    {total > 0 ? <>
+      <small>{count(matched)} из {count(total)} {basis}</small>
+      <div className="regression-track" aria-hidden="true"><span style={{ width: `${100 * matched / total}%` }}/></div>
+      <small className="regression-misses">{misses} · {count(total - matched)}</small>
+    </> : <small>Нет наблюдений</small>}
+  </div>
+}
+
+function ControlledSection({ report }: { report: AdminMetrics['controlled'] }) {
+  if (!report) return null
+  const issued = report.tp + report.fp
+  return <Section id="controlled-pairs" title="Проверка обнаружения противоречий">
+    <h3>{report.dataset}</h3>
+    <p className="quality-metadata"><span>Замер <time dateTime={report.evaluated_at}>{new Date(report.evaluated_at).toLocaleDateString('ru-RU')}</time></span>
+      <span>Версия <code>{report.revision.slice(0, 7)}</code></span>
+      <span>Конфликтных пар {count(report.positives)} · Контрольных без конфликта {count(report.negatives)}</span>
+    </p>
+    <p className="quality-scope">{report.scope}</p>
+    <div className="controlled-results">
+      <div className="regression-scores">
+        <ClassificationScore label="Точность (precision)" matched={report.tp} total={issued}
+          value={issued > 0 ? report.tp / issued : null} basis="срабатываний" misses="Ложные тревоги"/>
+        <ClassificationScore label="Полнота (recall)" matched={report.tp} total={report.positives}
+          value={report.positives > 0 ? report.tp / report.positives : null} basis="конфликтов" misses="Пропущено"/>
+      </div>
+      <table className="controlled-matrix">
+        <caption>Исходы контрольных пар</caption>
+        <thead><tr><th scope="col">По разметке</th><th scope="col">Сигнал выдан</th><th scope="col">Сигнала нет</th></tr></thead>
         <tbody>
-          {report.per_type.map((quality) => (
-            <QualityRow key={quality.type} label={quality.type ? TYPE_LABELS[quality.type] : '—'} quality={quality} />
-          ))}
-          <QualityRow label="Всего" quality={overall} />
+          <tr><th scope="row">Есть конфликт</th><td className="matrix-match">{count(report.tp)}</td><td className="matrix-error">{count(report.fn)}</td></tr>
+          <tr><th scope="row">Нет конфликта</th><td className="matrix-error">{count(report.fp)}</td><td className="matrix-match">{count(report.tn)}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </Section>
+}
+
+function RegressionReport({ report }: { report: QualityReport }) {
+  const { overall } = report
+  const invariance = report.verdict_invariance == null ? 'Не проверялось' : report.verdict_invariance ? 'Совпадают' : 'Расходятся'
+  return <article className="regression-report">
+    <h3>{report.dataset}</h3>
+    <div className="regression-scores">
+      <ClassificationScore label="Точность (precision)" matched={overall.tp} total={overall.tp + overall.fp}
+        value={overall.precision} basis="выданных" misses="Лишние"/>
+      <ClassificationScore label="Полнота (recall)" matched={overall.tp} total={overall.tp + overall.fn}
+        value={overall.recall} basis="эталонных" misses="Пропущено"/>
+    </div>
+    <details className="quality-details">
+      <summary>По типам и вердиктам</summary>
+      <div className="corpus-dashboard-scroll"><table className="metrics__table">
+        <caption>Совпадения по пунктам и вердикту · {new Date(report.evaluated_at).toLocaleDateString('ru-RU')}{report.commit && <> · <code>{report.commit.slice(0, 7)}</code></>}</caption>
+        <thead><tr>
+          <th scope="col">Тип</th><th scope="col">Найдено верно</th><th scope="col">Лишние</th><th scope="col">Пропущено</th>
+          <th scope="col">Точность</th><th scope="col">Полнота</th><th scope="col">F1</th>
+        </tr></thead>
+        <tbody>
+          {report.per_type.map(quality => <QualityRow key={quality.type} label={quality.type ? TYPE_LABELS[quality.type] : '—'} quality={quality}/>)}
+          <QualityRow label="Всего" quality={overall}/>
         </tbody>
       </table></div>
-    </Section>
-  )
+      <Tiles items={[
+        ['Точность цитат', percent(report.citation_exactness), report.citation_exactness != null && report.citation_exactness < 1],
+        ['Вердикт «не противоречие»', percent(report.compatible_accuracy)],
+        ['Вердикт «редакция»', percent(report.version_accuracy)],
+        ['Вердикты с LLM и без', invariance, report.verdict_invariance === false],
+      ]}/>
+    </details>
+  </article>
+}
+
+function RegressionSection({ reports }: { reports: QualityReport[] }) {
+  return <Section id="regression" title="Регрессионные тесты на синтетике">
+    {reports.length > 0 ? <>
+      <p className="quality-scope">Эталонные пары и ответы заданы заранее. На этих наборах команда проверяет изменения правил. Целевой порог точности и полноты — 80 %.</p>
+      {reports.map(report => <RegressionReport key={report.dataset} report={report}/>)}
+    </> : <p>Для оценки синтетических наборов set_A и set_B запустите <code>make eval</code>.</p>}
+  </Section>
 }
 
 function Breakdown<K extends string>({ title, values, labels }: {
@@ -170,7 +275,7 @@ function PipelineSection({ pipeline }: { pipeline: AdminMetrics['pipeline'] }) {
         items={[
           ['Запусков всего', count(pipeline.runs_total)],
           ['Покрытие извлечения', ratio(pipeline.extraction_coverage)],
-          ['Доля вердиктов по правилам', ratio(pipeline.rule_share)],
+          ['Утверждения, извлечённые правилами', ratio(pipeline.rule_share)],
           ['Доля утверждений через LLM', ratio(pipeline.llm_assist_share)],
         ]}
       />
@@ -323,12 +428,18 @@ export function AdminPage() {
       </div>}
       {metrics.data && (
         <>
-          {metrics.data.quality.length === 0 ? (
-            <Section id="quality" title="Качество на размеченных данных">
-              <p>Оценка на размеченных данных ещё не выполнена.</p>
-              <p className="muted">Запустите <code>make eval</code> для проверки set_A и set_B.</p>
-            </Section>
-          ) : metrics.data.quality.map(report => <QualitySection key={report.dataset} report={report} />)}
+          {useMocks && <p className="quality-demo-note">Открыт демонстрационный режим. Показаны примеры данных для интерфейса.</p>}
+          <nav className="quality-nav" aria-label="Разделы метрик">
+            <a href="#document-evidence">Реальные PDF</a>
+            {metrics.data.controlled && <a href="#controlled-pairs">Точность и полнота</a>}
+            <a href="#regression">Регрессионные тесты</a>
+            <a href="#speed">Скорость</a>
+            <a href="#pipeline">Конвейер</a>
+          </nav>
+          <DocumentEvidence evidence={metrics.data.evidence}/>
+          <ControlledSection report={metrics.data.controlled}/>
+          <RegressionSection reports={metrics.data.quality}/>
+          <Section id="speed" title="Время обработки TXT"><TimingChart/></Section>
           <PipelineSection pipeline={metrics.data.pipeline} />
           <LlmSection llm={metrics.data.llm} />
           <DecisionsSection decisions={metrics.data.decisions} />
