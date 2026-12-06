@@ -1,6 +1,6 @@
 // Клиент API (docs/contract.md, раздел 5). В режиме моков — данные из contracts/.
 import { searchTopics } from '../help/search'
-import { demoDecisions, demoDocuments, demoFindingsWithDecisions, demoRuns, demoText, documentsForDemoRun, mockAdminMetrics, mockHelpTopics, saveDemoDecision } from './mocks'
+import { demoDecisions, demoDocuments, demoFindingsWithDecisions, demoMetrics, demoRuns, demoText, documentsForDemoRun, mockHelpTopics, saveDemoDecision } from './mocks'
 import type {
   AdminMetrics,
   AnalysisRequest,
@@ -150,6 +150,6 @@ export const api = {
       ...include.map(part => ['include', part]),
     ]),
 
-  getAdminMetrics: (): Promise<AdminMetrics> =>
-    useMocks ? Promise.resolve(mockAdminMetrics) : request('/admin/metrics'),
+  getAdminMetrics: async (runId?: string): Promise<AdminMetrics> =>
+    useMocks ? demoMetrics(runId) : request(runId ? '/admin/metrics?run_id=' + encodeURIComponent(runId) : '/admin/metrics'),
 }

@@ -9,22 +9,32 @@ recall = совпавшие / все записи gold.json.
 from collections import Counter
 from collections.abc import Callable
 import datetime as dt
+from functools import cache
+import hashlib
 import json
 import logging
 from pathlib import Path
 from typing import Any, Literal
 
-from sbornik.domain.enums import ContradictionType, LlmMode, Verdict
+from sbornik.adapters.parsers import parse_document
+from sbornik.domain.enums import ContradictionType, LlmMode, RunStatus, Verdict
 from sbornik.domain.models import (
     AnalysisRequest,
+    AnalysisRun,
+    DocumentPatch,
+    Finding,
     FindingFilters,
     QualityReport,
     TypeQuality,
 )
+from sbornik.domain.ports import Repository
+from sbornik.settings import REPO_DIR
 
 logger = logging.getLogger(__name__)
 
-Dataset = Literal["set_A", "set_B"]
+Dataset = Literal["set_A", "set_B", "demo"]
+REFERENCE_DATASETS: tuple[Dataset, ...] = ("demo", "set_A", "set_B")
+REFERENCE_DATE = dt.date(2026, 12, 6)
 PairKey = frozenset[tuple[str, str]]
 AnswerKey = tuple[PairKey, str, str | None]
 
@@ -164,6 +174,96 @@ def evaluate_run(
         citation_exactness=_citation_exactness(findings, texts),
         verdict_invariance=verdict_invariance,
     )
+
+
+@cache
+def _reference_files(dataset: Dataset) -> dict[str, str]:
+    directory = REPO_DIR / "corpus" / "synthetic" / dataset
+    return {
+        hashlib.sha256(path.read_bytes()).hexdigest(): path.name
+        for path in directory.glob("*.txt")
+    }
+
+
+@cache
+def _reference_metadata(dataset: Dataset, name: str) -> dict:
+    path = REPO_DIR / "corpus" / "synthetic" / dataset / name
+    document = parse_document(path, "reference").document
+    return document.model_dump(include=set(DocumentPatch.model_fields))
+
+
+def evaluate_snapshot(
+    repository: Repository,
+    run: AnalysisRun | None,
+    findings: list[Finding],
+    evaluated_at: dt.datetime,
+) -> QualityReport | None:
+    """Score only complete, unmodified inputs covered by a shipped gold key."""
+    if run is None or run.status != RunStatus.DONE or not run.doc_ids:
+        return None
+    possible = [
+        dataset
+        for dataset in REFERENCE_DATASETS
+        if len(_reference_files(dataset)) == len(run.doc_ids)
+    ]
+    if not possible:
+        return None
+    documents, _ = repository.get_run_sources(run.run_id)
+    digests = {doc.sha256 for doc in documents}
+    for dataset in possible:
+        filenames = _reference_files(dataset)
+        if filenames.keys() == digests:
+            break
+    else:
+        return None
+    # The gold answers assume the editions in force on the evaluation date.
+    # A different calendar day is fine while it crosses no edition boundary.
+    for doc in documents:
+        if doc.metadata_edited:
+            # Old clients marked every PATCH as an edit. Compare the input
+            # snapshot (before analysis enriches edition dates) to its source.
+            parsed = repository.get_run_parsed(run.run_id, doc.doc_id)
+            expected = _reference_metadata(dataset, filenames[doc.sha256])
+            if parsed is None or any(
+                getattr(parsed.document, field) != value
+                for field, value in expected.items()
+            ):
+                return None
+        for start in (doc.version_date, doc.effective_date):
+            if start and (start <= run.analysis_date) != (
+                start <= REFERENCE_DATE
+            ):
+                return None
+        end = doc.effective_until
+        if end and (run.analysis_date > end) != (REFERENCE_DATE > end):
+            return None
+
+    gold_path = REPO_DIR / "corpus" / "synthetic" / dataset / "gold.json"
+    if not gold_path.is_file():
+        return None
+    gold = json.loads(gold_path.read_text(encoding="utf-8"))
+    if any(
+        c["file"] not in filenames.values() for g in gold for c in g["claims"]
+    ):
+        return None
+    texts = {}
+    for doc in documents:
+        parsed = repository.get_run_parsed(run.run_id, doc.doc_id)
+        if parsed is not None:
+            texts[doc.doc_id] = parsed.source_text
+    report = evaluate_run(
+        dataset,
+        [finding.model_dump(mode="json") for finding in findings],
+        {doc.doc_id: filenames[doc.sha256] for doc in documents},
+        texts,
+        gold,
+        run.llm_invariance,
+        evaluated_at,
+        commit=None,
+    )
+    if len(texts) != len(documents):
+        report.citation_exactness = None
+    return report
 
 
 def run_dataset(

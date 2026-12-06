@@ -33,6 +33,7 @@ it('сразу показывает таблицу всех находок, бе
   showPage()
   const table = await screen.findByRole('table', { name: 'Результаты проверки документов' })
   expect(within(table).getAllByRole('row')).toHaveLength(1 + 15)
+  expect(screen.getByRole('link', { name: 'Метрики проверки' }).getAttribute('href')).toBe('/admin?run=' + mockRun.run_id)
   expect(screen.queryByRole('img')).toBeNull()
   expect(screen.getByText('Решено 1 из 15')).toBeTruthy()
   expect(screen.getByText(/Противоречий: 8, высокой критичности: 6/)).toBeTruthy()
@@ -247,4 +248,14 @@ it('пока есть открытые находки, баннера о зав�
   showPage('/findings?run=RUN-0001&finding=FND-0003')
   expect(await screen.findByText('Находка 3 из 15')).toBeTruthy()
   expect(screen.queryByRole('status', { name: 'Разбор завершён' })).toBeNull()
+})
+
+it('при открытии без номера выбирает последний запуск после RUN-9999 и сохраняет контекст метрик', async () => {
+  mockFinishedRun([])
+  const latest = { ...mockRun, run_id: 'RUN-10000', created_at: '2026-12-06T15:00:00Z' }
+  vi.mocked(api.listAnalyses).mockResolvedValue([{ ...mockRun, run_id: 'RUN-9999' }, latest])
+  vi.mocked(api.getAnalysis).mockResolvedValue(latest)
+  showPage('/findings')
+  expect(await screen.findByRole('heading', { name: 'Результаты проверки RUN-10000' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Метрики проверки' }).getAttribute('href')).toBe('/admin?run=RUN-10000')
 })

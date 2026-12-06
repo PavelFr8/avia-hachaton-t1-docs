@@ -360,7 +360,7 @@ class AnalysisRun(BaseModel):
     stage: Stage | None = None          # текущий этап, пока running
     counts: RunCounts | None = None
     findings_by_verdict: dict[Verdict, int] = {}
-    llm_invariance: bool | None = None  # вердикты с LLM и без совпали
+    llm_invariance: bool | None = None  # сравнение при фактически использованном ответе LLM
     error: str | None = None
 ```
 
@@ -383,16 +383,18 @@ class HelpTurn(BaseModel):
 class HelpQuestion(BaseModel):
     question: str = Field(min_length=1, max_length=500)
     history: list[HelpTurn] = Field(default_factory=list, max_length=6)
+    run_id: str | None = None
+    finding_id: str | None = None
     # вопрос из одних пробелов отклоняется валидатором (422)
 
 
 class HelpAnswer(BaseModel):
     answer: str
-    source: HelpSource              # llm | faq | none
+    source: HelpSource              # run | faq | none | llm (зарезервировано)
     topic_ids: list[str]
 ```
 
-Помощник отвечает по локальным темам справки. Поле `history` принимается для совместимости со старыми клиентами. Поиск использует текущий вопрос.
+Помощник отвечает по локальной справке и сохранённым данным выбранной проверки. Клиент передаёт `run_id` на странице проверки и `finding_id` в карточке. Номер, указанный в вопросе, имеет приоритет. История до шести реплик помогает связать короткое уточнение с предыдущим ответом в той же проверке. Ответ по данным проверки имеет источник `run` и пустой `topic_ids`. Ответ со ссылкой на тему справки имеет источник `faq`. При недостатке сведений источник равен `none`. Шлюз LLM в этом маршруте не вызывается.
 
 ## 4. Функции модулей (стыки)
 
@@ -503,7 +505,7 @@ class TelemetrySink(Protocol):
 | `GET /api/documents` | Необязательный `run_id` возвращает снимки документов выбранного прогона. По умолчанию возвращаются текущие загрузки. | `list[Document]` | 200, 404 |
 | `GET /api/documents/{doc_id}` | — | `Document` | 200, 404 |
 | `GET /api/documents/{doc_id}/text` | Необязательный `run_id` возвращает исходный текст и пункты на момент прогона, в том числе после удаления загрузки. | `{doc_id, source_text, clauses: list[Clause]}` | 200, 404 |
-| `PATCH /api/documents/{doc_id}` | `DocumentPatch` | `Document` с `metadata_edited=true` | 200, 404, 422 |
+| `PATCH /api/documents/{doc_id}` | `DocumentPatch` | `Document`; при изменении значения устанавливается `metadata_edited=true` | 200, 404, 422 |
 | `DELETE /api/documents/{doc_id}` | — | — | 204, 404 |
 | `POST /api/analyses` | `AnalysisRequest` | `AnalysisRun` (status `queued`) | 202 |
 | `GET /api/analyses` | — | `list[AnalysisRun]`, новые сверху | 200 |
@@ -516,7 +518,7 @@ class TelemetrySink(Protocol):
 | `POST /api/analyses/{run_id}/findings/{finding_id}/decisions` | `DecisionIn` | `Decision` | 201, 404, 422 (edit без `final_text`) |
 | `GET /api/decisions` | query: `run_id` | `list[Decision]` — журнал | 200 |
 | `GET /api/analyses/{run_id}/export` | query: `format=json\|full\|html\|docx` | файл, `Content-Disposition: attachment` | 200, 404, 422 |
-| `GET /api/admin/metrics` | query: `run_id` (по умолчанию последний) | `AdminMetrics` | 200 |
+| `GET /api/admin/metrics` | query: `run_id` (по умолчанию последний) | `AdminMetrics` | 200, 404 (неизвестный запуск) |
 | `GET /api/help/topics` | — | `list[HelpTopic]` | 200 |
 | `POST /api/help/ask` | `HelpQuestion` | `HelpAnswer` | 200, 422 (пустой или из одних пробелов вопрос, вопрос длиннее 500 символов, в истории больше 6 реплик или реплика длиннее 1200 символов) |
 | `POST /api/analyses/{run_id}/draft` | — | `DraftResult`: копии с принятыми правками в `data/drafts/<run_id>/` | 201, 404 |
@@ -605,7 +607,7 @@ class TypeQuality(BaseModel):
 
 
 class QualityReport(BaseModel):         # eval/results/latest.json = list[QualityReport]
-    dataset: Literal["set_A", "set_B"]
+    dataset: Literal["set_A", "set_B", "demo"]
     evaluated_at: datetime
     commit: str | None
     per_type: list[TypeQuality]
@@ -675,6 +677,7 @@ class DecisionMetrics(BaseModel):
 class AdminMetrics(BaseModel):
     generated_at: datetime
     run_id: str | None
+    run_quality: QualityReport | None = None  # сравнение находок этого запуска с эталоном
     quality: list[QualityReport]        # карточки синтетических наборов A/B
     evidence: QualityEvidence | None   # выборочные проверки исходных PDF
     controlled: ControlledQuality | None  # бинарная оценка пар фрагментов
@@ -688,7 +691,10 @@ class AdminMetrics(BaseModel):
 - `StageRecord` — `DocumentService` и `AnalysisService` (Максим);
 - `LLMCallRecord` — шлюз LLM (Пашок) через `TelemetrySink`, который ему передают в конструктор;
 - `QualityReport` — `eval/metrics.py` (Пашок);
-- API собирает `AdminMetrics` из SQLite (прогоны и решения), памяти процесса (этапы и обращения к LLM) и сохранённых замеров. Для `quality` используется `eval/results/latest.json`, при отсутствии файла — поставляемый `eval/checkpoint/regression-quality.json`. Поля `evidence` и `controlled` читаются из `real-quality.json` и `controlled-quality.json` в том же каталоге контрольных результатов. Копии событий пишутся в JSONL в `DATA_DIR/telemetry/`.
+- API читает результаты и действия эксперта из SQLite. Поля `llm`, `decisions`, распределения находок и замеры этапов относятся к `run_id` в ответе. Решения учитывают все действия в журнале запуска. Для каждого этапа указаны последнее измерение и перцентили внутри запуска. Время предварительной загрузки и старые события без идентификатора пропускаются. Сервис восстанавливает историю событий из JSONL в `DATA_DIR/telemetry/` при старте. Поле `pipeline.runs_total` содержит общее число запусков.
+- Для `run_quality` API сверяет фактические карточки завершённого запуска с `gold.json` встроенного комплекта `demo`, `set_A` или `set_B`. Полный набор SHA-256 должен совпасть, метаданные документов должны соответствовать исходным, а состояние редакций на дату проверки — состоянию на 6 декабря 2026 года, для которого составлены эталоны. Переименование файлов и порядок загрузки допускаются. Цитаты сверяются по сохранённому тексту прогона. Для остальных запусков поле содержит `null`.
+- Архивное поле `quality` берётся из `eval/results/latest.json`, при отсутствии файла — из `eval/checkpoint/regression-quality.json`. Поля `evidence` и `controlled` читаются из `real-quality.json` и `controlled-quality.json` в том же каталоге контрольных результатов.
+- `llm.calls` и `by_task[].calls` считают обращения к провайдеру. Попадания в кэш учитываются отдельно в `cache_hits`. Сумма входных или выходных токенов доступна, когда провайдер вернул соответствующий счётчик для каждого обращения. При отсутствии использованного в находках ответа модели `llm_invariance` и `run_quality.verdict_invariance` равны `null`.
 
 В `benchmarks` каждый корпус содержит дату, ревизию, хеш ключа, объём данных и строки `cases` с исходом `tp`, `fp` или `fn`. Для каждой стороны доступны имя файла, место, цитата, контрольная сумма и ссылка на источник при наличии. Счётчики проверяются по строкам. Для двух задач действуют разные критерии зачёта, отдельно описанные в [методике](../eval/README.md).
 

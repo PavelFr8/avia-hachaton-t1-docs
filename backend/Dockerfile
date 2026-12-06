@@ -11,6 +11,9 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY backend/ ./
 COPY contracts/ /app/contracts/
 COPY eval/checkpoint/*-quality.json /app/eval/checkpoint/
+COPY corpus/synthetic/demo/ /app/corpus/synthetic/demo/
+COPY corpus/synthetic/set_A/ /app/corpus/synthetic/set_A/
+COPY corpus/synthetic/set_B/ /app/corpus/synthetic/set_B/
 RUN uv sync --frozen --no-dev
 EXPOSE 8000
 CMD ["uv", "run", "--no-dev", "uvicorn", "sbornik.api.main:app", "--host", "0.0.0.0", "--port", "8000"]

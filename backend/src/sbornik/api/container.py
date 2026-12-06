@@ -1,7 +1,6 @@
 """Сборка зависимостей приложения. Владелец — Максим."""
 
 from dataclasses import dataclass
-from functools import partial
 
 from sbornik.adapters.llm.gateway import build_gateway
 from sbornik.adapters.storage.sqlite import SQLiteRepository
@@ -56,12 +55,12 @@ def build_container(
             telemetry=telemetry,
             lexicons=load_lexicons(settings.lexicons_dir),
             rules=load_rules(settings.config_dir),
-            gateway_factory=partial(
-                build_gateway, telemetry=telemetry, settings=settings
+            gateway_factory=lambda mode, run_id: build_gateway(
+                mode, telemetry, settings, run_id=run_id
             ),
             server_llm_mode=settings.llm_mode,
             clock=clock,
         ),
         drafts=DraftService(repository, settings.data_dir / "drafts"),
-        help=HelpService(load_help_topics(TOPICS_PATH)),
+        help=HelpService(load_help_topics(TOPICS_PATH), repository),
     )

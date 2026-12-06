@@ -186,6 +186,7 @@ class LlmTask(StrEnum):
 class HelpSource(StrEnum):
     LLM = "llm"
     FAQ = "faq"
+    RUN = "run"
     NONE = "none"
 
 

@@ -31,6 +31,12 @@ it('демо 12/24 ссылается на точные строки и помн
   expect((await api.getDocumentText('DOC-001')).source_text).toContain('НТО-01')
   const decision = await api.decide(run.run_id, finding.finding_id, { action: 'reject', user: 'expert' })
   expect(decision.original_text).toBe(finding.proposal?.text)
+  const metrics = await api.getAdminMetrics(run.run_id)
+  expect(metrics.run_id).toBe(run.run_id)
+  expect(metrics.pipeline.findings_by_verdict).toEqual({ conflict: 1 })
+  expect(metrics.decisions.rejected).toBe(1)
+  expect((await api.getAdminMetrics('RUN-0001')).decisions.rejected).toBe(0)
+  await expect(api.getAdminMetrics('RUN-unknown')).rejects.toThrow()
   vi.resetModules()
   const restored = await import('./client')
   expect((await restored.api.listFindings(run.run_id))[0].decision).toEqual(decision)
@@ -46,8 +52,10 @@ it('рабочий режим получает текст, находки и п�
   await api.getDocumentText('DOC-125')
   await api.listFindings('RUN-8401')
   await api.decide('RUN-8401', 'FND-0010', { action: 'accept', user: 'expert' })
+  await api.getAdminMetrics('RUN-8401')
   expect(fetchSpy.mock.calls.map(([url]) => url)).toEqual([
     '/api/documents/DOC-125/text', '/api/analyses/RUN-8401/findings?', '/api/analyses/RUN-8401/findings/FND-0010/decisions',
+    '/api/admin/metrics?run_id=RUN-8401',
   ])
   expect(fetchSpy.mock.calls[2][1]).toMatchObject({
     method: 'POST', body: JSON.stringify({ action: 'accept', user: 'expert' }),

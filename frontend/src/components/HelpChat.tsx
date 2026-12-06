@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
-import { api } from '../api/client'
+import { api, useMocks } from '../api/client'
 import type { HelpAnswer, HelpQuestion, HelpTurn } from '../api/types'
 import '../styles/help-chat.css'
 
@@ -10,7 +10,7 @@ const SUGGESTIONS = 3
 
 type Message = { role: HelpTurn['role']; text: string; source?: HelpAnswer['source'] }
 
-const SOURCE_LABEL: Partial<Record<HelpAnswer['source'], string>> = { llm: 'ответ модели', faq: 'из справки' }
+const SOURCE_LABEL: Partial<Record<HelpAnswer['source'], string>> = { llm: 'ответ модели', faq: 'из справки', run: 'по данным проверки' }
 
 function RobotIcon() {
   return <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -30,7 +30,9 @@ function CloseIcon() {
 }
 
 /** Плавающий помощник: круглая кнопка в углу открывает чат на любой странице. */
-export function HelpChat({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function HelpChat({ open, onOpenChange, runId, findingId }: {
+  open: boolean; onOpenChange: (open: boolean) => void; runId?: string; findingId?: string
+}) {
   const [messages, setMessages] = useState<Message[]>([])
   const [draft, setDraft] = useState('')
   const log = useRef<HTMLDivElement>(null)
@@ -59,7 +61,9 @@ export function HelpChat({ open, onOpenChange }: { open: boolean; onOpenChange: 
   function send(question: string) {
     const text = question.trim()
     if (!text || ask.isPending) return
-    ask.mutate({ question: text }, {
+    const history = messages.slice(-6).map(({ role, text }) => ({ role, text: text.slice(0, 1200) }))
+    ask.mutate({ question: text, ...(history.length && { history }),
+      ...(runId && { run_id: runId }), ...(findingId && { finding_id: findingId }) }, {
       onSuccess: (answer) => {
         setMessages((current) => [...current, { role: 'user', text }, { role: 'assistant', text: answer.answer, source: answer.source }])
         setDraft('')
@@ -72,29 +76,36 @@ export function HelpChat({ open, onOpenChange }: { open: boolean; onOpenChange: 
     send(draft)
   }
 
-  const suggestions = messages.length === 0 ? (topics.data ?? []).slice(0, SUGGESTIONS) : []
+  const context = runId && !useMocks
+  const suggestions = context
+    ? findingId
+      ? ['Почему возникло расхождение?', 'Какие пункты сравнивались?', 'Какую правку предлагает система?']
+      : ['Какие документы сравнивались?', 'Сколько противоречий найдено?', 'Какие находки ещё требуют решения?']
+    : (topics.data ?? []).slice(0, SUGGESTIONS).map(topic => topic.question)
   return <div className="hc">
     {open && <section id="help-chat-panel" className="hc-panel" role="dialog" aria-labelledby="help-chat-title" onKeyDown={closeOnEscape}>
       <header className="hc-head">
         <span className="hc-avatar" aria-hidden="true"><RobotIcon /></span>
-        <div><h2 id="help-chat-title">Помощник</h2><p>Ищет ответы в справке программы</p></div>
+        <div><h2 id="help-chat-title">Помощник</h2><p>{context ? [runId, findingId].filter(Boolean).join(' · ') : 'Справка по работе программы'}</p></div>
       </header>
       <div ref={log} className="hc-log" role="log" aria-live="polite" aria-label="Диалог с помощником">
-        {messages.length === 0 && <p className="hc-empty">Спросите, как загрузить документы, разобрать находки или выгрузить отчёт.</p>}
+        {messages.length === 0 && <p className="hc-empty">{context
+          ? 'Задайте свой вопрос о документах, находках или решениях этой проверки.'
+          : 'Спросите, как загрузить документы, разобрать находки или выгрузить отчёт.'}</p>}
         {messages.map((message, index) => <div key={index} className="hc-msg" data-role={message.role}>
           <p>{message.text}</p>
           {message.source && SOURCE_LABEL[message.source] && <span className="hc-tag">{SOURCE_LABEL[message.source]}</span>}
         </div>)}
-        {ask.isPending && <p className="hc-status">Ищем в справке…</p>}
+        {ask.isPending && <p className="hc-status">Ищем ответ…</p>}
       </div>
       {ask.isError && <p className="hc-error" role="alert">Не удалось получить ответ. Попробуйте ещё раз.</p>}
-      {suggestions.length > 0 && <div className="hc-chips" aria-label="Частые вопросы">
-        {suggestions.map((topic) => <button key={topic.topic_id} type="button" className="hc-chip" disabled={ask.isPending} onClick={() => send(topic.question)}>{topic.question}</button>)}
+      {!messages.length && suggestions.length > 0 && <div className="hc-chips" aria-label="Частые вопросы">
+        {suggestions.map(question => <button key={question} type="button" className="hc-chip" disabled={ask.isPending} onClick={() => send(question)}>{question}</button>)}
       </div>}
       <form className="hc-form" onSubmit={submit}>
         <label className="hc-label" htmlFor="help-chat-question">Ваш вопрос</label>
         <div className="hc-row">
-          <input ref={input} id="help-chat-question" type="text" maxLength={MAX_QUESTION} value={draft} placeholder="Напишите вопрос" onChange={(event) => setDraft(event.target.value)} autoComplete="off" />
+          <input ref={input} id="help-chat-question" type="text" maxLength={MAX_QUESTION} value={draft} readOnly={ask.isPending} placeholder="Напишите вопрос" onChange={(event) => setDraft(event.target.value)} autoComplete="off" />
           <button type="submit" className="hc-send" disabled={ask.isPending || !draft.trim()}>Отправить</button>
         </div>
         <p className="hc-warning">Не вставляйте в чат текст документов</p>

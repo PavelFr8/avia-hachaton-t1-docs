@@ -344,6 +344,7 @@ export interface components {
             generated_at: string;
             /** Run Id */
             run_id: string | null;
+            run_quality?: components["schemas"]["QualityReport"] | null;
             /** Quality */
             quality: components["schemas"]["QualityReport"][];
             evidence?: components["schemas"]["QualityEvidence"] | null;
@@ -910,12 +911,16 @@ export interface components {
             question: string;
             /** History */
             history?: components["schemas"]["HelpTurn"][];
+            /** Run Id */
+            run_id?: string | null;
+            /** Finding Id */
+            finding_id?: string | null;
         };
         /**
          * HelpSource
          * @enum {string}
          */
-        HelpSource: "llm" | "faq" | "none";
+        HelpSource: "llm" | "faq" | "run" | "none";
         /** HelpTopic */
         HelpTopic: {
             /** Topic Id */
@@ -1099,7 +1104,7 @@ export interface components {
              * Dataset
              * @enum {string}
              */
-            dataset: "set_A" | "set_B";
+            dataset: "set_A" | "set_B" | "demo";
             /**
              * Evaluated At
              * Format: date-time

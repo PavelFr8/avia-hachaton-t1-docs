@@ -22,6 +22,8 @@ def admin_metrics(
         run_id,
         checkpoint_dir=container.settings.eval_checkpoint_dir,
     )
+    if run_id is not None and metrics.run_id is None:
+        raise HTTPException(404, "Запуск не найден")
     directory = container.settings.eval_source_dir
     if directory is None:
         return metrics

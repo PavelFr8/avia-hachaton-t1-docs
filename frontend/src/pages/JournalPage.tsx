@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { DECISION_LABELS } from '../api/labels'
 import { PageFrame } from '../components/PageFrame'
@@ -9,11 +9,14 @@ function formatTime(value: string): string {
 }
 
 export function JournalPage() {
-  const decisions = useQuery({ queryKey: ['decisions'], queryFn: () => api.listDecisions() })
+  const [params] = useSearchParams()
+  const runId = params.get('run') || undefined
+  const decisions = useQuery({ queryKey: ['decisions', runId], queryFn: () => api.listDecisions(runId) })
   const rows = [...(decisions.data ?? [])].reverse()
 
   return (
-    <PageFrame title="Журнал решений" className="journal" meta="Кто, когда и что решил по находке; исходное предложение и итоговый текст.">
+    <PageFrame title="Журнал решений" className="journal" meta={runId && `Проверка ${runId}`}
+      actions={runId && <Link className="erp-btn" to="/journal">Все решения</Link>}>
       {decisions.isPending && <p role="status">Загружаем журнал…</p>}
       {decisions.error && <p role="alert">Не удалось загрузить журнал. {decisions.error.message}</p>}
       {decisions.data && rows.length === 0 && (

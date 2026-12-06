@@ -11,9 +11,9 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-function showPage() {
+function showPage(path = '/journal') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(<QueryClientProvider client={client}><MemoryRouter><JournalPage /></MemoryRouter></QueryClientProvider>)
+  render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[path]}><JournalPage /></MemoryRouter></QueryClientProvider>)
 }
 
 const edited: Decision = {
@@ -53,4 +53,12 @@ it('показывает ошибку загрузки журнала', async ()
   vi.spyOn(api, 'listDecisions').mockRejectedValue(new Error('Сервис недоступен'))
   showPage()
   expect((await screen.findByRole('alert')).textContent).toContain('Сервис недоступен')
+})
+
+it('при переходе из метрик запрашивает журнал указанного запуска', async () => {
+  const request = vi.spyOn(api, 'listDecisions').mockResolvedValue([edited])
+  showPage('/journal?run=RUN-0001')
+  expect(await screen.findByText(edited.finding_id)).toBeTruthy()
+  expect(request).toHaveBeenCalledWith(edited.run_id)
+  expect(screen.getByRole('link', { name: 'Все решения' }).getAttribute('href')).toBe('/journal')
 })

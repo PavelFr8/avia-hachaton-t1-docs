@@ -11,7 +11,7 @@ from pydantic import TypeAdapter
 
 from sbornik.adapters.storage.memory import _matches, finding_sort_key
 from sbornik.domain.analysis.phrasing import restore_legacy_finding
-from sbornik.domain.enums import DecisionAction
+from sbornik.domain.enums import DecisionAction, LlmMode
 from sbornik.domain.models import (
     AnalysisRun,
     Claim,
@@ -183,9 +183,10 @@ class SQLiteRepository:
             if row is None:
                 return None
             parsed = ParsedDocument.model_validate_json(row[0])
-            changes = patch.model_dump(exclude_unset=True)
-            changes["metadata_edited"] = True
-            parsed.document = parsed.document.model_copy(update=changes)
+            updated = patch.apply_to(parsed.document)
+            if updated is parsed.document:
+                return updated
+            parsed.document = updated
             db.execute(
                 "UPDATE documents SET parsed=? WHERE id=?",
                 (parsed.model_dump_json(), doc_id),
@@ -222,12 +223,31 @@ class SQLiteRepository:
             row = db.execute(
                 "SELECT payload FROM runs WHERE id=?", (run_id,)
             ).fetchone()
-        return AnalysisRun.model_validate_json(row[0]) if row else None
+            return self._read_run(db, row[0]) if row else None
+
+    @staticmethod
+    def _read_run(db: sqlite3.Connection, payload: str) -> AnalysisRun:
+        run = AnalysisRun.model_validate_json(payload)
+        if run.llm_invariance is None:
+            return run
+        # Older releases compared the rules engine with itself when a gateway
+        # was configured but no model response was used in a finding.
+        used = (
+            run.llm_mode == LlmMode.ONLINE
+            and db.execute(
+                "SELECT 1 FROM findings WHERE run=? "
+                "AND json_extract(payload, '$.llm_used') = 1 LIMIT 1",
+                (run.run_id,),
+            ).fetchone()
+        )
+        if not used:
+            run.llm_invariance = None
+        return run
 
     def list_runs(self) -> list[AnalysisRun]:
         with self._connection() as db:
             return [
-                AnalysisRun.model_validate_json(payload)
+                self._read_run(db, payload)
                 for (payload,) in db.execute(
                     "SELECT payload FROM runs "
                     "ORDER BY length(id) DESC, id DESC"

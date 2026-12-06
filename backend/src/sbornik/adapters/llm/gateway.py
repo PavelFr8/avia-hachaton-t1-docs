@@ -17,7 +17,11 @@ from sbornik.settings import AppSettings
 
 class YandexGateway:
     def __init__(
-        self, mode: LlmMode, telemetry: TelemetrySink, settings: AppSettings
+        self,
+        mode: LlmMode,
+        telemetry: TelemetrySink,
+        settings: AppSettings,
+        run_id: str | None = None,
     ) -> None:
         self.mode = mode
         self.telemetry = telemetry
@@ -25,6 +29,7 @@ class YandexGateway:
         self.api_key = settings.llm_api_key
         self.model = settings.llm_model
         self.timeout_s = settings.llm_timeout_s
+        self.run_id = run_id
 
     def complete_json(
         self,
@@ -80,6 +85,7 @@ class YandexGateway:
                 },
             },
         }
+        usage = {}
         try:
             auth = f"Bearer {self.api_key.get_secret_value()}"
             response = httpx.post(
@@ -89,19 +95,21 @@ class YandexGateway:
                 timeout=self.timeout_s,
             )
             response.raise_for_status()
-            content = response.json()["choices"][0]["message"]["content"]
+            completion = response.json()
+            usage = completion.get("usage") or {}
+            content = completion["choices"][0]["message"]["content"]
             parsed = schema.model_validate_json(content)
         except httpx.TimeoutException:
             self._record(task, prompt_version, "timeout", started)
             return None
-        except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError):
+        except httpx.HTTPError:
             self._record(task, prompt_version, "http_error", started)
             return None
-        except Exception:
-            self._record(task, prompt_version, "schema_error", started)
+        except (AttributeError, KeyError, IndexError, TypeError, ValueError):
+            self._record(task, prompt_version, "schema_error", started, usage)
             return None
 
-        self._record(task, prompt_version, "ok", started)
+        self._record(task, prompt_version, "ok", started, usage)
         return parsed
 
     def _record(
@@ -110,11 +118,15 @@ class YandexGateway:
         prompt_version: str,
         status: str,
         started: float,
+        usage: dict | None = None,
     ) -> None:
+        usage = usage if isinstance(usage, dict) else {}
+        tokens_in = usage.get("prompt_tokens")
+        tokens_out = usage.get("completion_tokens")
         self.telemetry.record_llm_call(
             LLMCallRecord(
                 at=dt.datetime.now(dt.timezone.utc),
-                run_id=None,
+                run_id=self.run_id,
                 task=task,
                 model=self.model or "unconfigured",
                 prompt_version=prompt_version,
@@ -122,6 +134,8 @@ class YandexGateway:
                 cache_hit=False,
                 status=status,
                 latency_ms=round((time.perf_counter() - started) * 1000),
+                tokens_in=tokens_in if type(tokens_in) is int else None,
+                tokens_out=tokens_out if type(tokens_out) is int else None,
             )
         )
 
@@ -130,7 +144,9 @@ def build_gateway(
     mode: LlmMode,
     telemetry: TelemetrySink,
     settings: AppSettings | None = None,
+    *,
+    run_id: str | None = None,
 ) -> YandexGateway | None:
     if mode == LlmMode.OFF:
         return None
-    return YandexGateway(mode, telemetry, settings or AppSettings())
+    return YandexGateway(mode, telemetry, settings or AppSettings(), run_id)

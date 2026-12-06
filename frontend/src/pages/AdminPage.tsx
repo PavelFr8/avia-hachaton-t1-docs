@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { api, useMocks } from '../api/client'
-import { RULE_LABELS, SEVERITY_LABELS, TYPE_LABELS, VERDICT_LABELS } from '../api/labels'
+import { analysisFailureText, RULE_LABELS, RUN_STATUS_LABELS, SEVERITY_LABELS, TYPE_LABELS, VERDICT_LABELS } from '../api/labels'
 import type { components } from '../api/schema'
 import type { AdminMetrics } from '../api/types'
 import { QualityBenchmarks } from '../components/QualityBenchmarks'
 import { TimingChart } from '../components/TimingChart'
 import { PageFrame } from '../components/PageFrame'
+import { useSelectedRun } from './useSelectedRun'
 import './WorkspacePages.css'
 
 type Schemas = components['schemas']
@@ -200,7 +201,7 @@ function ControlledSection({ report }: { report: AdminMetrics['controlled'] }) {
   </Section>
 }
 
-function RegressionReport({ report }: { report: QualityReport }) {
+function QualityReportCard({ report }: { report: QualityReport }) {
   const { overall } = report
   const invariance = report.verdict_invariance == null ? 'Не проверялось' : report.verdict_invariance ? 'Совпадают' : 'Расходятся'
   return <article className="regression-report">
@@ -238,7 +239,7 @@ function RegressionSection({ reports }: { reports: QualityReport[] }) {
   return <Section id="regression" title="Регрессионные тесты на синтетике">
     {reports.length > 0 ? <>
       <p className="quality-scope">Эталонные пары и ответы заданы заранее. На этих наборах команда проверяет изменения правил. Целевой порог точности и полноты — 80 %.</p>
-      {reports.map(report => <RegressionReport key={report.dataset} report={report}/>)}
+      {reports.map(report => <QualityReportCard key={report.dataset} report={report}/>)}
     </> : <p>Для оценки синтетических наборов set_A и set_B запустите <code>make eval</code>.</p>}
   </Section>
 }
@@ -258,35 +259,28 @@ function Breakdown<K extends string>({ title, values, labels }: {
   </div>
 }
 
-function PipelineSection({ pipeline }: { pipeline: AdminMetrics['pipeline'] }) {
-  const lastRun = pipeline.last_run
-  const timings = pipeline.stage_timings.filter(timing => timing.last_ms != null || timing.p50_ms != null || timing.p95_ms != null)
-  if (!pipeline.runs_total && !lastRun && !timings.length) {
-    return <Section id="pipeline" title="Конвейер"><p>Проверок документов пока нет.</p></Section>
+function PipelineSection({ pipeline, elapsedMs, documents }: {
+  pipeline: AdminMetrics['pipeline']
+  elapsedMs: number | null
+  documents?: number
+}) {
+  const counts: Partial<Schemas['RunCounts']> = pipeline.last_run ?? {
+    documents, findings: Object.values(pipeline.findings_by_verdict).reduce((sum, total) => sum + total, 0),
   }
+  const timings = pipeline.stage_timings.filter(timing => timing.last_ms != null)
   return (
     <Section id="pipeline" title="Конвейер">
       <Tiles
-        items={[
-          ['Запусков всего', count(pipeline.runs_total)],
-          pipeline.extraction_coverage == null ? null : ['Покрытие извлечения', percent(pipeline.extraction_coverage)],
-          pipeline.rule_share == null ? null : ['Утверждения, извлечённые правилами', percent(pipeline.rule_share)],
-          pipeline.llm_assist_share ? ['Доля утверждений через LLM', percent(pipeline.llm_assist_share)] : null,
-        ]}
+        items={(Object.keys(RUN_COUNT_LABELS) as (keyof typeof RUN_COUNT_LABELS)[])
+          .filter(key => counts[key] != null)
+          .map(key => [RUN_COUNT_LABELS[key], count(counts[key])])}
       />
-      {lastRun && (
-        <>
-          <h3>Последний запуск</h3>
-          <Tiles
-            items={(Object.keys(RUN_COUNT_LABELS) as (keyof typeof RUN_COUNT_LABELS)[])
-              .filter(key => lastRun[key] != null && (key !== 'claims_llm_assist' || lastRun[key] > 0))
-              .map((key) => [
-              RUN_COUNT_LABELS[key],
-              count(lastRun[key]),
-            ])}
-          />
-        </>
-      )}
+      <Tiles items={[
+        elapsedMs == null ? null : ['От запуска до завершения, мс', duration(elapsedMs)],
+        pipeline.extraction_coverage == null ? null : ['Утверждений на предложение-требование', count(pipeline.extraction_coverage)],
+        pipeline.rule_share == null ? null : ['Доля утверждений из правил', percent(pipeline.rule_share)],
+        pipeline.llm_assist_share == null ? null : ['Доля утверждений через LLM', percent(pipeline.llm_assist_share)],
+      ]}/>
       <div className="breakdowns">
         <Breakdown title="По вердиктам" values={pipeline.findings_by_verdict} labels={VERDICT_LABELS} />
         <Breakdown title="По типам" values={pipeline.findings_by_type} labels={TYPE_LABELS} />
@@ -298,9 +292,7 @@ function PipelineSection({ pipeline }: { pipeline: AdminMetrics['pipeline'] }) {
           <thead>
             <tr>
               <th>Этап</th>
-              <th>Последний</th>
-              <th>p50</th>
-              <th>p95</th>
+              <th>Последнее измерение, мс</th>
             </tr>
           </thead>
           <tbody>
@@ -308,8 +300,6 @@ function PipelineSection({ pipeline }: { pipeline: AdminMetrics['pipeline'] }) {
               <tr key={timing.stage}>
                 <td>{STAGE_LABELS[timing.stage]}</td>
                 <td>{duration(timing.last_ms)}</td>
-                <td>{duration(timing.p50_ms)}</td>
-                <td>{duration(timing.p95_ms)}</td>
               </tr>
             ))}
           </tbody>
@@ -320,10 +310,10 @@ function PipelineSection({ pipeline }: { pipeline: AdminMetrics['pipeline'] }) {
 }
 
 function LlmSection({ llm }: { llm: AdminMetrics['llm'] }) {
-  if (!llm.calls) {
-    return <Section id="llm" title="LLM"><p>В этом процессе обращений к модели пока не было.</p></Section>
+  if (!llm.calls && !llm.cache_hits && !llm.rejected_by_verifier) {
+    return <Section id="llm" title="LLM"><p>Для этой проверки вызовов модели не зарегистрировано.</p></Section>
   }
-  const tasks = llm.by_task.filter(task => task.calls > 0)
+  const tasks = llm.by_task.filter(task => task.calls > 0 || task.cache_hits > 0)
   return (
     <Section id="llm" title="LLM">
       <p className="muted">
@@ -368,13 +358,14 @@ function LlmSection({ llm }: { llm: AdminMetrics['llm'] }) {
   )
 }
 
-function DecisionsSection({ decisions }: { decisions: AdminMetrics['decisions'] }) {
+function DecisionsSection({ decisions, runId }: { decisions: AdminMetrics['decisions']; runId: string }) {
   if (!(decisions.accepted + decisions.rejected + decisions.edited)) {
-    return <Section id="decisions" title="Решения эксперта"><p>В журнале пока нет решений.</p></Section>
+    return <Section id="decisions" title="Решения эксперта"><p>В журнале этой проверки пока нет решений.</p></Section>
   }
   const rules = decisions.by_rule.filter((rule) => rule.accepted + rule.rejected + rule.edited > 0)
   return (
     <Section id="decisions" title="Решения эксперта">
+      <p className="muted">Счётчики учитывают каждое действие, записанное в журнал этой проверки.</p>
       <Tiles
         items={[
           ['Принято', count(decisions.accepted)],
@@ -405,57 +396,88 @@ function DecisionsSection({ decisions }: { decisions: AdminMetrics['decisions'] 
         </table></div>
       )}
       <p>
-        <Link to="/journal">Открыть журнал решений</Link>
+        <Link to={'/journal?run=' + encodeURIComponent(runId)}>Открыть журнал решений</Link>
       </p>
     </Section>
   )
 }
 
 const views = [
-  { href: '#benchmarks', label: 'Точность и полнота', sections: ['#benchmarks'] },
-  { href: '#document-evidence', label: 'Диагностика', sections: ['#document-evidence', '#regression', '#controlled-pairs'] },
-  { href: '#speed', label: 'Скорость', sections: ['#speed'] },
-  { href: '#pipeline', label: 'Работа сервиса', sections: ['#pipeline', '#llm', '#decisions'] },
+  { href: '#pipeline', label: 'Текущая проверка', sections: ['#pipeline', '#llm', '#decisions'] },
+  { href: '#benchmarks', label: 'Эталонные корпуса', sections: ['#benchmarks'] },
+  { href: '#document-evidence', label: 'Диагностика на эталонах', sections: ['#document-evidence', '#regression', '#controlled-pairs'] },
+  { href: '#speed', label: 'Тест скорости TXT', sections: ['#speed'] },
 ]
 
 export function AdminPage() {
   const { hash, search } = useLocation()
+  const navigate = useNavigate()
   const view = views.find(item => item.sections.includes(hash)) ?? views[0]
-  const metrics = useQuery({ queryKey: ['admin-metrics'], queryFn: api.getAdminMetrics })
+  const live = view.href === '#pipeline'
+  const { runs, runId, selectedRun } = useSelectedRun(live)
+  const status = selectedRun?.status
+  const unfinished = status === 'queued' || status === 'running'
+  const metrics = useQuery({
+    queryKey: ['admin-metrics', runId, status],
+    queryFn: () => api.getAdminMetrics(runId),
+    enabled: runs.isSuccess && (!live || (!unfinished && status !== 'failed' && !!runId)),
+  })
+  const elapsedMs = selectedRun?.finished_at
+    ? Date.parse(selectedRun.finished_at) - Date.parse(selectedRun.created_at) : null
+
+  function selectRun(id: string) {
+    const params = new URLSearchParams(search)
+    params.set('run', id)
+    void navigate({ search: params.toString(), hash })
+  }
 
   return (
-    <PageFrame title="Метрики" className="corpus-ui-metrics" actions={metrics.data?.run_id && (
-      <Link className="erp-btn" to={'/findings?run=' + encodeURIComponent(metrics.data.run_id)}>
-        Открыть результаты {metrics.data.run_id}
-      </Link>
-    )}>
-      {metrics.isPending && <p role="status">Загружаем метрики…</p>}
-      {metrics.error && <div className="corpus-ui-feedback" role="alert">
-        <p>Не удалось загрузить метрики. {metrics.error.message}</p>
-        <button className="corpus-ui-link" type="button" onClick={() => metrics.refetch()}>Повторить</button>
+    <PageFrame title="Метрики" className="corpus-ui-metrics" actions={runs.data?.length ? <>
+      {live && <label className="erp-filter">Проверка
+        <select value={runId} onChange={event => selectRun(event.target.value)}>
+          {runId && !selectedRun && <option value={runId}>{runId}</option>}
+          {runs.data?.map(run => <option key={run.run_id} value={run.run_id}>
+            {run.run_id} · {RUN_STATUS_LABELS[run.status]}
+          </option>)}
+        </select>
+      </label>}
+      {selectedRun && <Link className="erp-btn" to={'/findings?run=' + encodeURIComponent(selectedRun.run_id)}>
+        Открыть результаты {selectedRun.run_id}
+      </Link>}
+    </> : undefined}>
+      {useMocks && <p className="quality-demo-note">Открыт демонстрационный режим. Показаны примеры данных для интерфейса.</p>}
+      <nav className="quality-nav" aria-label="Разделы метрик">
+        {views.map(item => <Link key={item.href} to={{ search, hash: item.href }} aria-current={view === item ? 'page' : undefined}>
+          {item.label}
+        </Link>)}
+      </nav>
+      {(runs.isLoading || metrics.isLoading) && <p role="status">Загружаем метрики…</p>}
+      {(runs.error || metrics.error) && <div className="corpus-ui-feedback" role="alert">
+        <p>Не удалось загрузить метрики. {(runs.error ?? metrics.error)?.message}</p>
+        <button className="corpus-ui-link" type="button" onClick={() => runs.error ? runs.refetch() : metrics.refetch()}>Повторить</button>
       </div>}
-      {metrics.data && (
-        <>
-          {useMocks && <p className="quality-demo-note">Открыт демонстрационный режим. Показаны примеры данных для интерфейса.</p>}
-          <nav className="quality-nav" aria-label="Разделы метрик">
-            {views.map(item => <Link key={item.href} to={{ search, hash: item.href }} aria-current={view === item ? 'page' : undefined}>
-              {item.label}
-            </Link>)}
-          </nav>
-          {view.href === '#benchmarks' && <QualityBenchmarks reports={metrics.data.benchmarks}/>}
-          {view.href === '#document-evidence' && <>
-            <DocumentEvidence evidence={metrics.data.evidence}/>
-            <ControlledSection report={metrics.data.controlled}/>
-            <RegressionSection reports={metrics.data.quality}/>
-          </>}
-          {view.href === '#speed' && <Section id="speed" title="Время обработки TXT"><TimingChart/></Section>}
-          {view.href === '#pipeline' && <>
-            <PipelineSection pipeline={metrics.data.pipeline}/>
-            <LlmSection llm={metrics.data.llm}/>
-            <DecisionsSection decisions={metrics.data.decisions}/>
-          </>}
-        </>
-      )}
+      {live && runs.isSuccess && !runId && <p>Проверок документов пока нет. <Link to="/documents">Начать проверку</Link></p>}
+      {live && unfinished && <p role="status">Проверка {RUN_STATUS_LABELS[status]}. Метрики появятся после завершения.</p>}
+      {live && status === 'failed' && <p role="alert">{analysisFailureText(selectedRun?.error)}</p>}
+      {metrics.isSuccess && live && runId && !unfinished && status !== 'failed' && <>
+        <PipelineSection pipeline={metrics.data.pipeline} elapsedMs={elapsedMs} documents={selectedRun?.doc_ids.length}/>
+        <Section id="run-quality" title="Качество проверки">
+          {metrics.data.run_quality ? <QualityReportCard report={metrics.data.run_quality}/>
+            : <p>Точность и полнота для этой проверки не рассчитаны. Эталон должен совпадать с документами и условиями запуска.</p>}
+        </Section>
+        <LlmSection llm={metrics.data.llm}/>
+        <DecisionsSection decisions={metrics.data.decisions} runId={runId}/>
+      </>}
+      {metrics.isSuccess && !live && <>
+        <p className="quality-scope">Здесь опубликованы результаты отдельных контрольных испытаний. У каждого замера указаны набор данных и версия программы.</p>
+        {view.href === '#benchmarks' && <QualityBenchmarks reports={metrics.data.benchmarks}/>}
+        {view.href === '#document-evidence' && <>
+          <DocumentEvidence evidence={metrics.data.evidence}/>
+          <ControlledSection report={metrics.data.controlled}/>
+          <RegressionSection reports={metrics.data.quality}/>
+        </>}
+        {view.href === '#speed' && <Section id="speed" title="Время обработки TXT"><TimingChart/></Section>}
+      </>}
     </PageFrame>
   )
 }
