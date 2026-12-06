@@ -176,7 +176,14 @@ def analyze(
     }
     pairs = _candidate_pairs(claims, covered_refs, keys)
     paired = {frozenset((a.claim_id, b.claim_id)) for a, b in pairs}
-    for claim_a, claim_b in slot_pairs(claims, keys):
+    for claim_a, claim_b in slot_pairs(
+        claims,
+        keys,
+        ocr_pages={
+            doc_id: set(document.ocr_pages)
+            for doc_id, document in documents_by_id.items()
+        },
+    ):
         if frozenset((claim_a.claim_id, claim_b.claim_id)) not in paired:
             pairs.append(_ordered_pair(claim_a, claim_b))
 

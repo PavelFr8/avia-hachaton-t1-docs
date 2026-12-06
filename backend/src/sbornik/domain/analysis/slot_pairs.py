@@ -43,6 +43,22 @@ _ORDINAL = "ORDINAL"
 _CONDITION_HEADS = {"для", "при"}
 _CONDITION_TAILS = {"время", "период", "серия", "сезон"}
 _CONDITION_LOOKBACK = 3
+# «Толщина ЛКП N» names a parameter but not the part it belongs to.
+# At least one side must say more than such a two-word label.
+_MIN_CONTENT_WORDS = 3
+_CONTENT_POS = {
+    "NOUN",
+    "ADJF",
+    "ADJS",
+    "COMP",
+    "VERB",
+    "INFN",
+    "PRTF",
+    "PRTS",
+    "GRND",
+    "ADVB",
+    "ORDINAL",
+}
 
 
 @lru_cache(maxsize=4096)
@@ -156,6 +172,20 @@ def contrasting_condition(left: str, right: str) -> str | None:
     return None
 
 
+def _content_words(text: str) -> int:
+    return sum(
+        1
+        for word, pos in _lemmas(text)
+        if pos in _CONTENT_POS or (pos == _CODE and word.isalpha())
+    )
+
+
+def _recognised(claim: Claim, ocr_pages: dict[str, set[int]]) -> bool:
+    """OCR misreads digits («8мм» → «85MM»), so the value is not reliable
+    enough to pair by wording alone."""
+    return claim.span.page in ocr_pages.get(claim.doc_id, set())
+
+
 def _measured(claim: Claim) -> bool:
     value = claim.value
     return (
@@ -195,11 +225,14 @@ def slot_pairs(
     claims: Sequence[Claim],
     keys: dict[str, tuple[str, ...] | None],
     similarity: Similarity = lexical_similarity,
+    ocr_pages: dict[str, set[int]] | None = None,
 ) -> list[tuple[Claim, Claim]]:
     """Pairs of numeric claims from different documents where at least
     one side has no named subject."""
     by_document: dict[str, list[Claim]] = {}
     for claim in claims:
+        if _recognised(claim, ocr_pages or {}):
+            continue
         if _eligible(claim, keys.get(claim.claim_id)):
             by_document.setdefault(claim.doc_id, []).append(claim)
 
@@ -230,6 +263,14 @@ def slot_pairs(
                 if _same_bounds(claim_a, claim_b):
                     continue
                 if contrasting_condition(left_texts[i], right_texts[j]):
+                    continue
+                if (
+                    max(
+                        _content_words(left_texts[i]),
+                        _content_words(right_texts[j]),
+                    )
+                    < _MIN_CONTENT_WORDS
+                ):
                     continue
                 pairs.append((claim_a, claim_b))
     return pairs

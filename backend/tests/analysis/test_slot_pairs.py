@@ -5,7 +5,17 @@ values are compared only when the text around the number says the same
 thing, and never when the texts set different conditions.
 """
 
+from datetime import date
+from pathlib import Path
+
 import pytest
+
+from sbornik.adapters.parsers import parse_document
+from sbornik.domain.analysis import analyze
+from sbornik.domain.extraction import extract_claims, load_lexicons
+from sbornik.domain.models import AnalysisSettings
+
+LEXICONS = load_lexicons(Path(__file__).resolve().parents[2] / "lexicons")
 
 
 def verdicts(client, left, right):
@@ -66,8 +76,13 @@ def test_same_wording_with_other_number_is_conflict(client, left, right):
             "Для насосов второй серии промывку выполнять через 400 часов.",
         ),
     ],
-    ids=["day-night", "summer-winter", "aircraft-variant", "above-below",
-         "series"],
+    ids=[
+        "day-night",
+        "summer-winter",
+        "aircraft-variant",
+        "above-below",
+        "series",
+    ],
 )
 def test_contrasting_conditions_are_not_paired(client, left, right):
     assert verdicts(client, left, right) == []
@@ -90,3 +105,45 @@ def test_same_number_needs_no_card(client):
     left = "Уведомление пассажиров о задержке вылета более двух часов."
     right = "Пассажиров уведомляют о задержке вылета более двух часов."
     assert "conflict" not in verdicts(client, left, right)
+
+
+def test_short_label_names_no_object(client):
+    # «Толщина ЛКП» из двух директив о разных деталях.
+    left = "Толщина ЛКП 0,15-0,35 мм."
+    right = "Толщина ЛКП 0,15-0,2 мм."
+    assert verdicts(client, left, right) == []
+
+
+@pytest.mark.parametrize(
+    ("recognised", "expected"), [(False, ["conflict"]), (True, [])]
+)
+def test_numbers_from_recognised_pages_are_not_paired(
+    tmp_path, recognised, expected
+):
+    # На скане «8мм» читается как «85MM»: такие числа слой не сравнивает.
+    # Распознавание по-разному читает и скобки, поэтому дословного
+    # совпадения формулировок нет.
+    sentences = (
+        "1.1 Сместите термопару в боковое положение примерно на 85 мм "
+        "от центральной оси cM. рис.2 на место датчика.",
+        "1.1 Сместите термопару в боковое положение примерно на 8 мм "
+        "от центральной оси (см. рис.2) на место датчика.",
+    )
+    documents, claims = [], []
+    for index, sentence in enumerate(sentences, 1):
+        path = tmp_path / f"{index}.txt"
+        path.write_text(sentence)
+        parsed = parse_document(path, f"DOC-{index:03}")
+        for block in parsed.blocks:
+            block.page = 1
+        if recognised:
+            parsed.document.ocr_pages = [1]
+        documents.append(parsed.document)
+        claims.extend(extract_claims(parsed, LEXICONS, None))
+    findings = analyze(
+        documents,
+        claims,
+        AnalysisSettings(run_id="RUN-0001", analysis_date=date(2026, 12, 6)),
+        None,
+    )
+    assert [finding.verdict for finding in findings] == expected
