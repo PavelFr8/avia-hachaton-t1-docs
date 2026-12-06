@@ -2,24 +2,11 @@
 
 from collections import Counter
 import datetime as dt
-from functools import cache
-from hashlib import sha256
-import json
 import re
 
 from sbornik.application.directive_pairs import evaluate
 from sbornik.domain.extraction.dates import DATE, source_date
 from sbornik.domain.models import Document, Finding, PairBenchmark
-from sbornik.settings import REPO_DIR
-
-
-@cache
-def directive_key() -> tuple[dict, str] | None:
-    try:
-        data = (REPO_DIR / "eval/directive-quality/gold.json").read_bytes()
-    except FileNotFoundError:
-        return None
-    return json.loads(data), sha256(data).hexdigest()
 
 
 def evaluate_directives(

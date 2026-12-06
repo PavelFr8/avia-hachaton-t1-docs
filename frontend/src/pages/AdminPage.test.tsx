@@ -50,6 +50,33 @@ it('показывает три основных показателя и ист�
   expect(screen.queryByRole('region', { name: 'LLM' })).toBeNull()
 })
 
+it('показывает числовые расхождения комплекта эксперта и открывает текст именно этой проверки', async () => {
+  const left = { file: 'Порядок.md', location: 'п. 2', quote: '12 мм', url: '/api/documents/DOC-043/text?run_id=RUN-0001' }
+  const right = { file: 'Инструкция.md', location: 'п. 3', quote: '15 мм' }
+  const benchmark = { id: 'run-organizer-pairs', title: 'Числовые расхождения в комплекте организатора',
+    source_kind: 'organizer_pack' as const, documents: 8, evaluated_at: mockAdminMetrics.generated_at,
+    revision: '', gold_sha256: 'b'.repeat(64), scope: 'Пары числовых требований в разных файлах.',
+    tp: 1, fp: 0, fn: 1, cases: [
+      { outcome: 'tp' as const, label: 'Толщина', left, right, expected: 'Пороги различаются', observed: 'Карточка FND-0001 сообщает о конфликте.' },
+      { outcome: 'fn' as const, label: 'Масса', left, right, expected: 'Пороги различаются', observed: 'Пара пропущена' },
+    ] }
+  vi.spyOn(api, 'getAdminMetrics').mockResolvedValue({ ...mockAdminMetrics, run_benchmark: benchmark })
+  const read = vi.spyOn(api, 'getDocumentText').mockResolvedValue({ doc_id: 'DOC-043', clauses: [], source_text: 'Пункт 2. Толщина 12 мм.' })
+  showPage('?run=RUN-0001')
+  const panel = within(await screen.findByRole('region', { name: 'Показатели проверки' }))
+  expect(panel.getByText('1 из 1 выданной карточки конфликта')).toBeTruthy()
+  expect(panel.getByText('1 из 2 расхождений по разметке')).toBeTruthy()
+  expect(panel.getByText(/Разметку составила команда/)).toBeTruthy()
+  expect(panel.queryByText(/директив|исходных PDF|отмен по разметке/)).toBeNull()
+  fireEvent.click(panel.getByText('Разобрать пары (2)'))
+  expect(panel.getByText('12 мм')).toBeTruthy()
+  expect(panel.getByText('15 мм')).toBeTruthy()
+  expect(read).not.toHaveBeenCalled()
+  fireEvent.click(panel.getByText('Открыть текст из проверки'))
+  expect(await panel.findByText('Пункт 2. Толщина 12 мм.')).toBeTruthy()
+  expect(read).toHaveBeenCalledWith('DOC-043', 'RUN-0001')
+})
+
 it('показывает ответ из кэша отдельно от вызовов провайдера', async () => {
   const { llm } = mockAdminMetrics
   vi.spyOn(api, 'getAdminMetrics').mockResolvedValue({

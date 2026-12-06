@@ -4,17 +4,12 @@ import { api } from '../api/client'
 import type { Document } from '../api/types'
 import './RunMetricSources.css'
 
-function SnapshotText({ runId, file }: { runId: string; file: Document }) {
+export function RunDocumentText({ runId, docId }: { runId: string; docId: string }) {
   const text = useQuery({
-    queryKey: ['run-document-text', runId, file.doc_id],
-    queryFn: () => api.getDocumentText(file.doc_id, runId),
+    queryKey: ['run-document-text', runId, docId],
+    queryFn: () => api.getDocumentText(docId, runId),
   })
   return <>
-    <p className="source-fingerprint">SHA-256 загруженного файла <code>{file.sha256}</code></p>
-    {!!file.warnings?.length && <details>
-      <summary>Замечания при чтении файла ({file.warnings.length})</summary>
-      <ul>{file.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>
-    </details>}
     {text.isPending && <p role="status">Загружаем текст…</p>}
     {text.isError && <p role="alert">Текст из проверки недоступен. {text.error.message}{' '}
       <button type="button" className="corpus-ui-link" onClick={() => text.refetch()}>Повторить</button>
@@ -22,6 +17,17 @@ function SnapshotText({ runId, file }: { runId: string; file: Document }) {
     {text.isSuccess && (text.data.source_text
       ? <pre className="source-snapshot-text" aria-label={'Текст из проверки ' + runId} tabIndex={0}>{text.data.source_text}</pre>
       : <p>В снимке нет извлечённого текста.</p>)}
+  </>
+}
+
+function SnapshotText({ runId, file }: { runId: string; file: Document }) {
+  return <>
+    <p className="source-fingerprint">SHA-256 загруженного файла <code>{file.sha256}</code></p>
+    {!!file.warnings?.length && <details>
+      <summary>Замечания при чтении файла ({file.warnings.length})</summary>
+      <ul>{file.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>
+    </details>}
+    <RunDocumentText runId={runId} docId={file.doc_id}/>
   </>
 }
 

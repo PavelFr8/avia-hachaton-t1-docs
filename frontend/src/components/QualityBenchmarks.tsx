@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import type { AdminMetrics } from '../api/types'
+import { RunDocumentText } from './RunMetricSources'
 
 type Benchmark = NonNullable<AdminMetrics['benchmarks']>[number]
 type Source = Benchmark['cases'][number]['left']
@@ -36,8 +37,10 @@ function Score({ metric, hits, total }: { metric: keyof typeof metricLabels; hit
   </div>
 }
 
-function Passage({ source }: { source: Source }) {
+function Passage({ source, runId }: { source: Source; runId?: string }) {
+  const [open, setOpen] = useState(false)
   const url = source.url
+  const snapshot = url?.match(/^\/api\/documents\/(DOC-\d+)\/text\?run_id=(RUN-\d+)$/)
   const allowed = url && (/^https?:\/\//i.test(url) || /^\/api\/admin\/benchmark-sources\/[a-f0-9]{64}\.(pdf|md)(#page=\d+)?$/.test(url))
   const linkLabel = source.file.toLowerCase().endsWith('.pdf') ? 'Открыть PDF' : 'Открыть исходник'
   return <figure className="benchmark-passage">
@@ -46,10 +49,14 @@ function Passage({ source }: { source: Source }) {
       {allowed && <a href={url} target="_blank" rel="noreferrer" aria-label={linkLabel + ' · ' + source.file}>{linkLabel}</a>}
     </figcaption>
     <blockquote>{source.quote}</blockquote>
+    {snapshot && runId === snapshot[2] && <details onToggle={event => setOpen(event.currentTarget.open)}>
+      <summary>Открыть текст из проверки</summary>
+      {open && <RunDocumentText docId={snapshot[1]} runId={runId}/>}
+    </details>}
   </figure>
 }
 
-export function BenchmarkPairs({ report, showCounts = true }: { report: Benchmark; showCounts?: boolean }) {
+export function BenchmarkPairs({ report, showCounts = true, runId }: { report: Benchmark; showCounts?: boolean; runId?: string }) {
   const [selected, setSelected] = useState(0)
   const drilldown = useRef<HTMLDetailsElement>(null)
   function showOutcome(outcome: Benchmark['cases'][number]['outcome']) {
@@ -72,12 +79,14 @@ export function BenchmarkPairs({ report, showCounts = true }: { report: Benchmar
         <select value={selected} onChange={event => setSelected(Number(event.target.value))}>
           {outcomes.filter(({ code }) => report[code] > 0).map(({ code, label }) =>
             <optgroup key={code} label={label}>
-              {report.cases.map((row, i) => row.outcome === code && <option key={i} value={i}>{row.label}</option>)}
+              {report.cases.map((row, i) => row.outcome === code && <option key={i} value={i}>
+                {row.label}{runId && report.source_kind === 'organizer_pack' ? ` · ${row.left.file} ↔ ${row.right.file}` : ''}
+              </option>)}
             </optgroup>)}
         </select>
       </label>
-      <Passage source={pair.left}/>
-      <Passage source={pair.right}/>
+      <Passage key={'left-' + selected} source={pair.left} runId={runId}/>
+      <Passage key={'right-' + selected} source={pair.right} runId={runId}/>
       <dl className="benchmark-verdict">
         <dt>По разметке</dt><dd>{pair.expected}</dd>
         <dt>Ответ программы</dt><dd>{pair.observed}</dd>

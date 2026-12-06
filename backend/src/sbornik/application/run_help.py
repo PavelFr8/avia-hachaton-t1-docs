@@ -13,7 +13,13 @@ from sbornik.adapters.exporters.report import (
 )
 from sbornik.application.directive_pairs import is_direct_repeal
 from sbornik.application.evaluation import evaluate_snapshot, type_quality
-from sbornik.domain.enums import DecisionAction, RunStatus, Severity, Verdict
+from sbornik.domain.enums import (
+    ContradictionType,
+    DecisionAction,
+    RunStatus,
+    Severity,
+    Verdict,
+)
 from sbornik.domain.extraction.context import _morphology
 from sbornik.domain.models import (
     AnalysisRun,
@@ -278,9 +284,20 @@ def _percent(value: float | None) -> str:
     return f"{value * 100:.2f}".rstrip("0").rstrip(".") + "%"
 
 
-def _repeal_counts(
-    benchmark: PairBenchmark | None, findings: list[Finding]
+def _benchmark_counts(
+    benchmark: PairBenchmark | None, findings: list[Finding], *, repeals: bool
 ) -> str:
+    if benchmark is None and not repeals:
+        total = sum(
+            f.verdict == Verdict.CONFLICT
+            and f.type == ContradictionType.NUMERIC
+            for f in findings
+        )
+        return (
+            f"Карточек типа «числовой конфликт» — {total}. Для этого прогона "
+            "нет подходящей разметки числовых расхождений. "
+            "Число подтверждённых, лишних и пропущенных неизвестно."
+        )
     if benchmark is None:
         total = sum(
             is_direct_repeal(f.verdict, f.subtype, f.resolution.rule)
@@ -291,17 +308,23 @@ def _repeal_counts(
             "подходящей разметки прямых отмен. Число подтверждённых, лишних "
             "и пропущенных неизвестно."
         )
+    label = "Карточек с прямой отменой" if repeals else "Карточек конфликта"
     return (
-        f"Карточек с прямой отменой — {benchmark.tp + benchmark.fp}. "
+        f"{label} — {benchmark.tp + benchmark.fp}. "
         f"По разметке подтверждено {benchmark.tp}, "
         f"лишних карточек — {benchmark.fp}. "
         f"Пропущено {benchmark.fn} из {benchmark.tp + benchmark.fn}."
     )
 
 
-def _repeal_quality(benchmark: PairBenchmark, text: str) -> str:
+def _benchmark_quality(benchmark: PairBenchmark, text: str) -> str:
     tp, fp, fn = benchmark.tp, benchmark.fp, benchmark.fn
     quality = type_quality(None, tp, fp, fn)
+    expected = (
+        "отмен"
+        if benchmark.source_kind == "original_pdf"
+        else "числовых расхождений"
+    )
     precision = f"Точность — {_percent(quality.precision)}."
     recall = f"Полнота — {_percent(quality.recall)}."
     if tp + fp:
@@ -310,12 +333,12 @@ def _repeal_quality(benchmark: PairBenchmark, text: str) -> str:
         )
     else:
         precision = (
-            "Значение точности не определено. Карточек прямой отмены нет."
+            "Значение точности не определено. Для этой оценки нет карточек."
         )
     if tp + fn:
-        recall += f" Среди размеченных отмен найдено {tp} из {tp + fn}."
+        recall += f" Среди размеченных {expected} найдено {tp} из {tp + fn}."
     else:
-        recall = "Значение полноты не определено. В разметке нет отмен."
+        recall = f"Значение полноты не определено. В разметке нет {expected}."
     lines = [benchmark.title + ".", precision, recall]
     if re.search(r"\bf1\b", text, re.I):
         lines.append(f"F1 — {_percent(quality.f1)}.")
@@ -350,7 +373,7 @@ def run_answer(
     documents, claims = repository.get_run_sources(run.run_id)
     selected = _sources(text, documents)
     count_request = re.search(
-        r"сколько|количество|число|какие (?:правки|решения)", text, re.I
+        r"сколько|количество|\bчисло\b|какие (?:правки|решения)", text, re.I
     )
     repeal = re.search(r"\bотмен(?:а|ы|у|е|ой|ам|ами|ах)?\b", text, re.I)
     repeal_count = (
@@ -364,10 +387,14 @@ def run_answer(
             re.I,
         )
     )
+    numeric = re.search(
+        r"\bчислов\w*\s+(?:расхожден|конфликт|противореч)", text, re.I
+    )
+    numeric_count = numeric and count_request
     quality_request = re.search(
         r"точност.{0,30}полнот|"
         r"(?:точност|полнот).{0,30}"
-        r"(?:проверк|анализ|находок|поиск|отмен|обнаружен)|"
+        r"(?:проверк|анализ|находок|поиск|отмен|обнаружен|расхождени)|"
         r"(?:точность|полнота)$|\b(?:precision|recall|f1)\b",
         text,
         re.I,
@@ -381,7 +408,7 @@ def run_answer(
     if (
         not selected
         and not source_question
-        and (quality_request or repeal_count)
+        and (quality_request or repeal_count or numeric_count)
     ):
         findings = repository.list_findings(run.run_id, FindingFilters())
         report, benchmark = evaluate_snapshot(
@@ -391,13 +418,18 @@ def run_answer(
             run.finished_at or run.created_at,
             documents=documents,
         )
-        if repeal_count and not quality_request:
-            return _repeal_counts(benchmark, findings)
+        if repeal and benchmark and benchmark.source_kind != "original_pdf":
+            benchmark = None
+        if numeric and benchmark and benchmark.source_kind != "organizer_pack":
+            benchmark = None
+        if (repeal_count or numeric_count) and not quality_request:
+            return _benchmark_counts(benchmark, findings, repeals=bool(repeal))
         if benchmark is not None:
-            return _repeal_quality(benchmark, text)
-        if repeal:
+            return _benchmark_quality(benchmark, text)
+        if repeal or numeric:
+            subject = "прямых отмен" if repeal else "числовых расхождений"
             return (
-                "Для этого прогона нет подходящей разметки прямых отмен. "
+                f"Для этого прогона нет подходящей разметки {subject}. "
                 "Точность и полнота их поиска неизвестны."
             )
         if report is None:

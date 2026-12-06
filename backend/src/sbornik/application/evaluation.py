@@ -17,10 +17,8 @@ from pathlib import Path
 from typing import Any, Literal
 
 from sbornik.adapters.parsers import parse_document
-from sbornik.application.directive_quality import (
-    directive_key,
-    evaluate_directives,
-)
+from sbornik.application.directive_quality import evaluate_directives
+from sbornik.application.organizer_quality import evaluate_organizer
 from sbornik.domain.enums import ContradictionType, LlmMode, RunStatus, Verdict
 from sbornik.domain.models import (
     AnalysisRequest,
@@ -198,6 +196,15 @@ def _reference_metadata(dataset: Dataset, name: str) -> dict:
     return document.model_dump(include=set(DocumentPatch.model_fields))
 
 
+@cache
+def _reviewed_key(dataset: str) -> tuple[dict, str] | None:
+    try:
+        data = (REPO_DIR / "eval" / dataset / "gold.json").read_bytes()
+    except FileNotFoundError:
+        return None
+    return json.loads(data), hashlib.sha256(data).hexdigest()
+
+
 def evaluate_snapshot(
     repository: Repository,
     run: AnalysisRun | None,
@@ -214,9 +221,11 @@ def evaluate_snapshot(
         for dataset in REFERENCE_DATASETS
         if len(_reference_files(dataset)) == len(run.doc_ids)
     ]
-    pdf_key = directive_key()
-    if not possible and (
-        pdf_key is None or len(run.doc_ids) > len(pdf_key[0]["documents"])
+    pdf_key = _reviewed_key("directive-quality")
+    md_key = _reviewed_key("expert-pack")
+    if not possible and not any(
+        key and len(run.doc_ids) <= len(key[0]["documents"])
+        for key in (pdf_key, md_key)
     ):
         return None, None
     if documents is None:
@@ -240,6 +249,10 @@ def evaluate_snapshot(
     if pdf_key is not None and all(doc.format == "pdf" for doc in documents):
         return None, evaluate_directives(
             *pdf_key, documents, findings, run.analysis_date, evaluated_at
+        )
+    if md_key is not None and all(doc.format == "md" for doc in documents):
+        return None, evaluate_organizer(
+            *md_key, repository, run.run_id, documents, findings, evaluated_at
         )
     return (
         _synthetic_snapshot(
