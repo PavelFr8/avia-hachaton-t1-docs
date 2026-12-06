@@ -54,6 +54,9 @@ EFFECTIVE = re.compile(
     rf"действует)\s+(?:с\s+)?({DATE})",
     re.I,
 )
+EFFECTIVE_UNTIL = re.compile(
+    rf"\bдействует\s+(?:с\s+{DATE}\s+)?по\s+({DATE})", re.I
+)
 DAY_HEADER = re.compile(rf"^{MONTH}\s+\d{{4}}\b", re.I)
 
 
@@ -112,6 +115,7 @@ def printed_fields(row, metadata):
         ("edition", EDITION),
         ("version_date", SOURCE_DATE),
         ("effective_date", EFFECTIVE),
+        ("effective_until", EFFECTIVE_UNTIL),
     ):
         match = pattern.search(text)
         if match:

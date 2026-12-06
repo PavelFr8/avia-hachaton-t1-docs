@@ -24,7 +24,7 @@ from sbornik.domain.extraction.directives import (
     directive_identity,
     directive_requirement,
     issue_condition,
-    revoked_directive,
+    revoked_references,
     scheduled_date,
 )
 from sbornik.domain.extraction.edition_dates import (
@@ -203,6 +203,38 @@ def _edition_order(text, patterns):
     ]
 
 
+def _revocation_fields(text, refs):
+    for ref in refs:
+        if ref["date"]:
+            ref["date"] = source_date(ref["date"])
+            if ref["date"] is None:
+                return []
+    value = {
+        "kind": "text",
+        "raw": text,
+        "text": ", ".join(ref["designation"] for ref in refs),
+    }
+    start_date = scheduled_date(text)
+    if start_date:
+        activation = source_date(start_date)
+        if activation is None:
+            return []
+        value = {"kind": "date", "date_value": activation, "raw": start_date}
+    condition = issue_condition(text)
+    return [
+        {
+            "kind": "metadata",
+            "attribute": (
+                "прекращение действия директивы" if condition else None
+            ),
+            "scope": {"raw": [condition]} if condition else {},
+            "references": refs,
+            "value": value,
+            "extraction_method": "rule:revoke_directive",
+        }
+    ]
+
+
 def _requirement_fields(
     text: str,
     parents: tuple[str, ...],
@@ -231,37 +263,9 @@ def _requirement_fields(
     order = edition_declaration(text) or _edition_order(text, patterns)
     if order:
         return order
-    revoked = revoked_directive(text, patterns)
-    if revoked:
-        ref = dict(revoked.groupdict(), raw=revoked[0])
-        if ref["date"]:
-            ref["date"] = source_date(ref["date"])
-            if ref["date"] is None:
-                return []
-        value = {"kind": "text", "raw": text, "text": ref["designation"]}
-        start_date = scheduled_date(text)
-        if start_date:
-            activation = source_date(start_date)
-            if activation is None:
-                return []
-            value = {
-                "kind": "date",
-                "date_value": activation,
-                "raw": start_date,
-            }
-        condition = issue_condition(text)
-        return [
-            {
-                "kind": "metadata",
-                "attribute": (
-                    "прекращение действия директивы" if condition else None
-                ),
-                "scope": {"raw": [condition]} if condition else {},
-                "references": [ref],
-                "value": value,
-                "extraction_method": "rule:revoke_directive",
-            }
-        ]
+    refs = revoked_references(text, patterns)
+    if refs:
+        return _revocation_fields(text, refs)
     reference_requirement = directive_requirement(text)
     if reference_requirement:
         return reference_requirement
@@ -574,7 +578,14 @@ def extract_claim_payloads(
             pieces = [(start, end, fields)]
         else:
             cell_values = worksheet_values.get(block["line"], ())
-            if cell_values:
+            listed = (
+                revoked_references(text, lexicons.patterns)
+                if ";" in text or "\n" in text
+                else []
+            )
+            if len(listed) > 1:
+                pieces = [(start, end, _revocation_fields(text, listed))]
+            elif cell_values:
                 fields = _requirement_fields(
                     text, context, lexicons, cell_values
                 )
@@ -713,6 +724,28 @@ def extract_claim_payloads(
     if edition:
         claims.append(
             dict(edition, claim_id=_claim_id(document_number, len(claims)))
+        )
+    # A numbered source can be revoked even if it has no measurable provisions.
+    document = parsed["document"]
+    header = document.get("header_span")
+    code = document.get("designation")
+    if (
+        not claims
+        and header
+        and code
+        and code.casefold() in header["quote"].casefold()
+    ):
+        claims.append(
+            dict(
+                claim_id=_claim_id(document_number, 0),
+                doc_id=document["doc_id"],
+                span=header,
+                kind="metadata",
+                attribute="обозначение документа",
+                value={"kind": "text", "raw": code, "text": code},
+                extraction_method="rule:document_identity",
+                extraction_confidence=1.0,
+            )
         )
     return claims
 

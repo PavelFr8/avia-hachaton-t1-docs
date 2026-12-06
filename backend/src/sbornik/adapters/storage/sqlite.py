@@ -10,6 +10,7 @@ import sqlite3
 from pydantic import TypeAdapter
 
 from sbornik.adapters.storage.memory import _matches, finding_sort_key
+from sbornik.domain.analysis.phrasing import restore_legacy_finding
 from sbornik.domain.enums import DecisionAction
 from sbornik.domain.models import (
     AnalysisRun,
@@ -298,6 +299,7 @@ class SQLiteRepository:
     @staticmethod
     def _finding(row) -> Finding:
         finding = Finding.model_validate_json(row[0])
+        finding = restore_legacy_finding(finding)
         if row[1]:
             finding.decision = Decision.model_validate_json(row[1])
         return finding

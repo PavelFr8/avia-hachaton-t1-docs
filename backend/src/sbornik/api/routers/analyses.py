@@ -16,6 +16,7 @@ from sbornik.adapters.exporters.report import build_report
 from sbornik.api.container import Container
 from sbornik.api.deps import get_container
 from sbornik.application.analysis import UnknownDocumentError
+from sbornik.application.data_policy import RestrictedDocumentError
 from sbornik.domain.enums import ContradictionType, Severity, Verdict
 from sbornik.domain.models import (
     AnalysisRequest,
@@ -46,6 +47,8 @@ def start_analysis(
 ) -> AnalysisRun:
     try:
         run = container.analysis.start(request)
+    except RestrictedDocumentError as error:
+        raise HTTPException(422, str(error)) from error
     except UnknownDocumentError as error:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,

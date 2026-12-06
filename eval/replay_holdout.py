@@ -7,6 +7,7 @@ same compact JSON printed to stdout; it contains counts, not quality scores.
 
 import argparse
 from collections import Counter
+import csv
 from datetime import date
 from hashlib import sha256
 import json
@@ -146,6 +147,21 @@ def load_inputs(gold, directory, download=False):
     return by_id, by_digest, files
 
 
+def archived_originals():
+    """Identify frozen, unredacted inputs independently of their filename."""
+    corpus = Path(__file__).resolve().parents[1] / "corpus" / "real"
+    with (corpus / "archive-2026-12-05/Реестр.csv").open(
+        encoding="utf-8-sig", newline=""
+    ) as source:
+        digests = {row["SHA-256"] for row in csv.DictReader(source)}
+    for group in ("holdout", "transfer"):
+        key = corpus / f"{group}-2026-12-05" / "gold.json"
+        digests.update(
+            row["sha256"] for row in json.loads(key.read_bytes())["documents"]
+        )
+    return digests
+
+
 def ocr_version():
     executable = shutil.which(os.environ.get("TESSERACT_CMD", "tesseract"))
     if not executable:
@@ -182,6 +198,11 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--summary", type=Path)
     parser.add_argument(
+        "--verify-only",
+        action="store_true",
+        help="Verify original hashes locally without uploading documents",
+    )
+    parser.add_argument(
         "--download",
         action="store_true",
         help="restore inputs by URL and SHA-256",
@@ -189,6 +210,12 @@ def main():
     args = parser.parse_args()
     gold_bytes = args.gold.read_bytes()
     gold = json.loads(gold_bytes)
+    if not args.verify_only and archived_originals().intersection(
+        row["sha256"].lower() for row in gold["documents"]
+    ):
+        parser.error(
+            "Используйте --verify-only для сверки оригиналов; оценка выполняется по сохранённой выдаче"
+        )
     documents, by_digest, files = load_inputs(gold, args.inputs, args.download)
     inputs = {(args.inputs / d["file"]).resolve() for d in documents.values()}
     inputs.add(args.gold.resolve())
@@ -197,6 +224,18 @@ def main():
         raise ValueError(
             "Use separate paths for the manifest, documents and reports"
         )
+    if args.verify_only:
+        if args.summary:
+            parser.error("--verify-only пишет только отчёт сверки в --output")
+        save(
+            args.output,
+            {
+                "gold_sha256": sha256(gold_bytes).hexdigest(),
+                "verified_files": len(documents),
+                "documents": documents,
+            },
+        )
+        return 0
     analysis_date = date.fromisoformat(gold.get("analysis_date", "2026-12-05"))
     snapshot = backend_digest()
     with session() as client:

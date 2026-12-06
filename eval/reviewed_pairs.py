@@ -1,4 +1,4 @@
-"""Reproduce the two pair-level benchmarks through the standard HTTP API."""
+"""Score saved directive findings or replay the organizer Markdown set."""
 
 import argparse
 from collections import Counter
@@ -106,6 +106,18 @@ def input_paths(directory, gold):
 
 
 def replay(paths, revision):
+    # The pinned historical engine predates the upload data checks. This
+    # driver may replay only the exact, known organizer Markdown by digest.
+    key = json.loads((ROOT / "eval/expert-pack/gold.json").read_bytes())
+    expected = manifest(key)
+    observed = {
+        normalize("NFC", p.name): sha256(p.read_bytes()).hexdigest()
+        for p in paths
+    }
+    if observed != expected or any(p.suffix.lower() != ".md" for p in paths):
+        raise ValueError(
+            "Historical replay accepts only the organizer Markdown set"
+        )
     revision = subprocess.check_output(
         [
             "git",
@@ -148,27 +160,84 @@ def replay(paths, revision):
     }
 
 
+def verify_directive_checkpoint(checkpoint, key_path):
+    """Check the published case accounting against its original annotation."""
+    gold_bytes = key_path.read_bytes()
+    gold = json.loads(gold_bytes)
+    report = json.loads(checkpoint.read_bytes())
+    documents = {doc["sha256"]: doc["id"] for doc in gold["documents"]}
+    if report["gold_sha256"] != sha256(gold_bytes).hexdigest() or report[
+        "documents"
+    ] != len(documents):
+        raise ValueError("Checkpoint does not match the annotation")
+
+    expected = {(r["source_id"], r["target_id"]) for r in gold["relations"]}
+    accounted = set()
+    counts = Counter()
+    for case in report["cases"]:
+        outcome = case["outcome"]
+        if outcome not in ("tp", "fp", "fn"):
+            raise ValueError("Unknown checkpoint outcome")
+        counts[outcome] += 1
+        pair = tuple(
+            documents[case[side]["sha256"]] for side in ("left", "right")
+        )
+        if outcome in ("tp", "fn"):
+            if pair not in expected or pair in accounted:
+                raise ValueError("Unexpected or duplicate annotated pair")
+            accounted.add(pair)
+    if accounted != expected or any(
+        report[k] != counts[k] for k in ("tp", "fp", "fn")
+    ):
+        raise ValueError("Checkpoint totals differ from the published cases")
+    return {
+        "verification": "published_cases",
+        "revision": report["revision"],
+        "evaluated_at": report["evaluated_at"],
+        "documents": report["documents"],
+        **{k: counts[k] for k in ("tp", "fp", "fn")},
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("suite", choices=SUITES)
-    group = parser.add_mutually_exclusive_group(required=True)
+    group = parser.add_mutually_exclusive_group()
     group.add_argument(
         "--documents", type=Path, help="Root containing the original files"
     )
-    group.add_argument("--raw", type=Path, help="Replay saved with --save-raw")
+    group.add_argument(
+        "--saved-result",
+        "--raw",
+        dest="raw",
+        type=Path,
+        help="Local saved API output for independent scoring",
+    )
     parser.add_argument("--revision", default=REVISION)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--save-raw", type=Path)
     args = parser.parse_args()
     key_path = ROOT / "eval" / SUITES[args.suite][0] / "gold.json"
-    if args.raw:
-        raw = json.loads(args.raw.read_bytes())
-    else:
-        raw = replay(
-            input_paths(args.documents, json.loads(key_path.read_bytes())),
-            args.revision,
+    if args.suite == "directives" and (args.documents or args.save_raw):
+        parser.error(
+            "Для директив проверьте опубликованные случаи или укажите --saved-result"
         )
-    report = build_report(args.suite, key_path, raw)
+    if args.suite == "directives" and args.raw is None:
+        checkpoint = ROOT / "eval/checkpoint/directive-pairs-quality.json"
+        report = verify_directive_checkpoint(checkpoint, key_path)
+    else:
+        if args.raw:
+            raw = json.loads(args.raw.read_bytes())
+        elif args.documents is None:
+            parser.error(
+                "Для комплекта организатора укажите --documents или --saved-result"
+            )
+        else:
+            raw = replay(
+                input_paths(args.documents, json.loads(key_path.read_bytes())),
+                args.revision,
+            )
+        report = build_report(args.suite, key_path, raw)
     if args.save_raw:
         args.save_raw.write_text(
             json.dumps(raw, ensure_ascii=False), encoding="utf-8"

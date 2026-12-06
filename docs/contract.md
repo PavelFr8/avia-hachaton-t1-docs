@@ -56,12 +56,12 @@
 | `Subtype` | см. таблицу ниже | |
 | `ContradictionType` | `numeric`, `units`, `dates`, `terminology`, `reference`, `modality` | шесть типов из ТЗ, поле `type` |
 | `Severity` | `high`, `medium`, `low` | |
-| `RuleId` | `active_edition`, `explicit_supersede`, `special_scope`, `hierarchy`, `explicit_link`, `expert`, `newer_version` | R1…R6; `newer_version` — только при флаге `newer_wins_same_level` |
+| `RuleId` | `active_edition`, `explicit_supersede`, `special_scope`, `hierarchy`, `explicit_link`, `expert`, `newer_version` | R1…R6. Значение `newer_version` сохранено для чтения старых карточек |
 | `DecisionAction` | `accept`, `reject`, `edit` | |
 | `RunStatus` | `queued`, `running`, `done`, `failed` | |
 | `LlmMode` | `online`, `offline`, `off` | В `online` сетевому вызову нужны ключ и модель. В `offline` шлюз фиксирует пропуск вызова, в `off` анализ работает без шлюза. |
-| `LlmTask` | `extraction_assist`, `same_subject`, `definition_equivalence`, `explanation`, `help_answer` | пять разрешённых задач; `help_answer` — только чат «Помощь», без текста документов |
-| `HelpSource` | `llm`, `faq`, `none` | откуда ответ чата «Помощь»: модель / справка / не найдено |
+| `LlmTask` | `extraction_assist`, `same_subject`, `definition_equivalence`, `explanation`, `help_answer` | значения протокола; текущий сетевой вызов — выбор стиля унификации (`explanation`) |
+| `HelpSource` | `llm`, `faq`, `none` | текущий помощник выдаёт `faq` или `none`; `llm` сохранено для старых ответов |
 | `Stage` | `parse`, `extract`, `pair`, `check`, `resolve`, `explain`, `export` | этапы для телеметрии |
 | `TraceOutcome` | `pass`, `fail`, `info` | шаг пути решения: всё в порядке / найдено расхождение / просто факт |
 
@@ -265,8 +265,7 @@ class Proposal(BaseModel):
 
 
 class Recommendation(BaseModel):
-    """Подсказка эксперту при requires_expert. Вариант выбирает код,
-    LLM может только переписать text (проверка как у explanation).
+    """Подсказка эксперту при requires_expert. Вариант и текст подсказки формирует код.
     Решение не принимается без эксперта."""
     basis: Literal["stricter", "earliest_of_both"]
     claim_ids: list[str]                # stricter — один claim, earliest_of_both — оба
@@ -330,15 +329,14 @@ class CascadeItem(BaseModel):
 class AnalysisSettings(BaseModel):
     run_id: str                              # analyze проставляет его в Finding.run_id
     analysis_date: date
-    llm_mode: LlmMode = LlmMode.ONLINE
+    llm_mode: LlmMode = LlmMode.OFF
     limits_differ_is_conflict: bool = True   # config/rules.yaml
-    newer_wins_same_level: bool = False      # config/rules.yaml
 
 
 class AnalysisRequest(BaseModel):
     doc_ids: list[str] | None = None    # None — все загруженные
     analysis_date: date | None = None   # None — сегодня (берёт API, не домен)
-    llm_mode: LlmMode = LlmMode.ONLINE
+    llm_mode: LlmMode = LlmMode.OFF
 
 
 class RunCounts(BaseModel):
@@ -394,7 +392,7 @@ class HelpAnswer(BaseModel):
     topic_ids: list[str]
 ```
 
-В LLM уходят только `question`, `history` и `topics`; текст документов — никогда.
+Помощник отвечает по локальным темам справки. Поле `history` принимается для совместимости со старыми клиентами. Поиск использует текущий вопрос.
 
 ## 4. Функции модулей (стыки)
 
@@ -417,9 +415,7 @@ def extract_claims(
     lexicons: Lexicons,
     llm: LLMGateway | None,
 ) -> list[Claim]:
-    """Механическое извлечение. LLM (если передан) — только задача
-    extraction_assist для предложений с числом или модальностью без объекта;
-    каждый фрагмент из ответа должен дословно быть в предложении."""
+    """Локальное извлечение по правилам и словарям с точной привязкой к источнику."""
 
 def load_lexicons(path: Path) -> Lexicons: ...
 ```
@@ -447,10 +443,9 @@ def explain(
     documents: list[Document],
     llm: LLMGateway | None,
 ) -> list[Finding]:
-    """Задача explanation: переписывает explanation и proposal.text.
-    Верификатор отбрасывает ответ, если в нём есть число, единица или
-    цитата не из пакета доказательств. Меняет только текстовые поля,
-    explanation_source и llm_used."""
+    """Для встроенного демо задача explanation выбирает один из двух стилей
+    унификации. Код формирует proposal.text из исходной структурированной
+    замены. Обоснование и рекомендация рассчитываются локально."""
 
 # backend/src/sbornik/domain/ports.py; реализация — adapters/llm/gateway.py
 # (YandexGateway + build_gateway(mode, telemetry) -> LLMGateway | None)
@@ -720,9 +715,8 @@ doc_type_keywords:            # по шапке и обозначению → Do
 
 # rules.yaml
 limits_differ_is_conflict: true   # «не более 0,5» vs «не более 0,8» → conflict/limits_differ
-newer_wins_same_level: false      # дата между разными документами не решает
 term_similarity_threshold: 0.5
-term_gray_zone: [0.4, 0.6]        # в серой зоне — сигнал LLM
+term_gray_zone: [0.4, 0.6]        # границы для вспомогательной оценки, сейчас сравнение локальное
 same_subject_fuzzy: 0.6           # rapidfuzz, порог совпадения объекта
 equal_tolerance_relative: 0.005   # равенство после пересчёта с учётом точности записи
 
@@ -740,8 +734,7 @@ default: low
 | `YANDEX_BASE_URL` | адрес API, по умолчанию Yandex AI Studio |
 | `YANDEX_API_KEY` | ключ сервиса, также принимается `OPENAI_API_KEY` |
 | `LLM_MODEL` | идентификатор модели, выданный сервисом |
-| `LLM_MODE` | `online` / `offline` / `off` |
-| `HELP_LLM_MODE` | режим справочного чата, по умолчанию совпадает с `LLM_MODE` |
+| `LLM_MODE` | `off` по умолчанию. Режим `online` разрешает выбор стиля для встроенного синтетического демо, `offline` работает без сети. Справка всегда локальная. |
 | `LLM_TIMEOUT_S` | время ожидания одного запроса в секундах |
 | `DATA_DIR` | каталог базы SQLite, загрузок, черновиков и файлов телеметрии. Локально по умолчанию `backend/data`, в Docker — `/data`. |
 

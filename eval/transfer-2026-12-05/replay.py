@@ -1,4 +1,4 @@
-"""Run two archived backends against a frozen local six-document manifest."""
+"""Verify the frozen historical runtime without submitting the source PDFs."""
 
 import argparse
 from hashlib import sha256
@@ -97,13 +97,13 @@ def materialize(work):
     return versions
 
 
-def snapshot_probe(snapshot, report, replay_args):
+def snapshot_probe(snapshot, report):
     # The parent launches this same file with -I -B. Installed dependencies
     # are shared, but every sbornik module and packaged rule belongs to Git.
     paths = [snapshot / "backend" / "src", snapshot / "eval"]
     sys.path[0:0] = [str(p) for p in paths]
     from check_real_pool import backend_digest
-    import replay_holdout
+    import replay_holdout  # noqa: F401 — included in the import provenance
     import sbornik
     from sbornik.settings import AppSettings
 
@@ -133,17 +133,10 @@ def snapshot_probe(snapshot, report, replay_args):
             "api": modules["sbornik.api.main"],
         }
 
-    meta = identities()
-    if replay_args:
-        sys.argv = ["replay_holdout.py", *replay_args]
-        if replay_holdout.main():
-            raise ValueError("Evidence line verification failed")
-        if identities()["backend_sha256"] != meta["backend_sha256"]:
-            raise ValueError("Parser sources changed while running")
-    write_json(report, meta)
+    write_json(report, identities())
 
 
-def worker(args, name, extra, output):
+def worker(args, name, output):
     snapshot = (args.work / "snapshots" / name).resolve()
     exe = Path(args.tesseract).resolve(strict=True)
     data = Path(args.tessdata).resolve(strict=True)
@@ -171,7 +164,6 @@ def worker(args, name, extra, output):
             "_probe",
             str(snapshot),
             str(output / f"{name}-import.json"),
-            *extra,
         ]
         with (output / f"{name}.log").open("w") as log:
             subprocess.run(
@@ -187,27 +179,18 @@ def worker(args, name, extra, output):
 
 def main():
     if sys.argv[1:2] == ["_probe"]:
-        snapshot_probe(Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4:])
+        if len(sys.argv) != 4:
+            raise ValueError("Snapshot preflight accepts no document inputs")
+        snapshot_probe(Path(sys.argv[2]), Path(sys.argv[3]))
         return
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("work", type=Path)
     cli.add_argument("--tesseract", type=Path, required=True)
     cli.add_argument("--tessdata", type=Path, required=True)
-    cli.add_argument("--gold", type=Path)
-    cli.add_argument("--inputs", type=Path)
-    cli.add_argument("--frozen-sha")
-    cli.add_argument(
-        "--output", type=Path, help="Local directory for the two full exports"
-    )
     args = cli.parse_args()
     args.work = args.work.resolve()
     args.work.mkdir(exist_ok=True, parents=True)
-    requested = [args.gold, args.inputs, args.frozen_sha, args.output]
-    if any(requested) and not all(requested):
-        cli.error(
-            "A replay requires --gold, --inputs, --frozen-sha and --output"
-        )
-    out = (args.output or args.work / "preflight").resolve()
+    out = args.work / "preflight"
     out.mkdir(exist_ok=True, parents=True)
     versions = materialize(args.work)
     recognized = args.tesseract.resolve(strict=True)
@@ -228,41 +211,8 @@ def main():
         ),
         "launcher_sha256": checksum(Path(__file__).read_bytes()),
     }
-    if args.gold:
-        frozen = args.gold.read_bytes()
-        if checksum(frozen) != args.frozen_sha:
-            raise ValueError(
-                "Manifest differs from the authorized frozen SHA-256"
-            )
-        inputs = args.inputs.resolve(strict=True)
-        for row in json.loads(frozen)["documents"]:
-            path = (inputs / row["file"]).resolve(strict=True)
-            if (
-                not path.is_relative_to(inputs)
-                or checksum(path.read_bytes()) != row["sha256"].lower()
-            ):
-                raise ValueError(f"Input differs from frozen key: {row['id']}")
-        provenance["gold_sha256"] = args.frozen_sha
     for name, metadata in versions.items():
-        extra = []
-        if args.gold:
-            extra = [
-                str(args.gold.resolve()),
-                str(inputs),
-                "--output",
-                str(out / f"{name}.json"),
-                "--summary",
-                str(out / f"{name}-summary.json"),
-            ]
-        proof = worker(args, name, extra, out)
-        metadata["imports"] = proof
-        if args.gold:
-            summary = json.loads((out / f"{name}-summary.json").read_text())
-            if (
-                summary["backend_sha256"] != proof["backend_sha256"]
-                or summary["gold_sha256"] != args.frozen_sha
-            ):
-                raise ValueError(f"{name}: inconsistent identity or inputs")
+        metadata["imports"] = worker(args, name, out)
     write_json(out / "environment.json", provenance)
 
 

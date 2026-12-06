@@ -19,9 +19,7 @@ class AppSettings(BaseSettings):
     )
 
     data_dir: Path = BACKEND_DIR / "data"
-    llm_mode: LlmMode = LlmMode.ONLINE
-    # Режим LLM только для «Помощи»; не задан — как llm_mode.
-    help_llm_mode: LlmMode | None = None
+    llm_mode: LlmMode = LlmMode.OFF
     yandex_base_url: str = "https://llm.api.cloud.yandex.net/v1"
     llm_api_key: SecretStr | None = Field(
         default=None,

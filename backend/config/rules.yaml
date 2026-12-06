@@ -1,6 +1,5 @@
 # Флаги правил (docs/contract.md, раздел 8). Владелец — Пашок.
 limits_differ_is_conflict: true   # «не более 0,5» vs «не более 0,8» → conflict/limits_differ
-newer_wins_same_level: false      # дата между разными документами не решает
 term_similarity_threshold: 0.5
 term_gray_zone: [0.4, 0.6]
 same_subject_fuzzy: 0.6

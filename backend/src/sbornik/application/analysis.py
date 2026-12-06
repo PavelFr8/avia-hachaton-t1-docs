@@ -7,7 +7,9 @@ import time
 
 from sbornik.application.clock import Clock
 from sbornik.application.config import RulesConfig
+from sbornik.application.data_policy import check_upload_text
 from sbornik.domain.analysis import analyze, explain
+from sbornik.domain.analysis.phrasing import effective_mode
 from sbornik.domain.enums import LlmMode, RunStatus, Stage
 from sbornik.domain.extraction import extract_claims, Lexicons
 from sbornik.domain.extraction.edition_dates import apply_edition_dates
@@ -40,6 +42,7 @@ class AnalysisService:
         lexicons: Lexicons,
         rules: RulesConfig,
         gateway_factory: GatewayFactory,
+        server_llm_mode: LlmMode,
         clock: Clock,
     ) -> None:
         self.repository = repository
@@ -47,29 +50,40 @@ class AnalysisService:
         self.lexicons = lexicons
         self.rules = rules
         self.gateway_factory = gateway_factory
+        self.server_llm_mode = server_llm_mode
         self.clock = clock
         self._claims_cache: dict[str, tuple[str, list[Claim]]] = {}
 
     def start(self, request: AnalysisRequest) -> AnalysisRun:
         """Создаёт запуск в статусе queued. Считает его execute()."""
-        doc_ids = request.doc_ids
-        if doc_ids is None:
-            doc_ids = [d.doc_id for d in self.repository.list_documents()]
-        missing = [
-            doc_id
-            for doc_id in doc_ids
-            if self.repository.get_document(doc_id) is None
-        ]
-        if missing:
-            raise UnknownDocumentError(", ".join(missing))
+        if request.doc_ids is None:
+            documents = self.repository.list_documents()
+        else:
+            documents = []
+            missing = []
+            for doc_id in request.doc_ids:
+                document = self.repository.get_document(doc_id)
+                if document is None:
+                    missing.append(doc_id)
+                else:
+                    documents.append(document)
+            if missing:
+                raise UnknownDocumentError(", ".join(missing))
+        # Earlier releases accepted documents before the intake check existed.
+        for document in documents:
+            parsed = self.repository.get_parsed(document.doc_id)
+            if parsed:
+                check_upload_text(parsed.source_text, digest=document.sha256)
         now = self.clock.now()
         run = AnalysisRun(
             run_id=self.repository.next_run_id(),
             status=RunStatus.QUEUED,
             created_at=now,
             analysis_date=request.analysis_date or now.date(),
-            llm_mode=request.llm_mode,
-            doc_ids=doc_ids,
+            llm_mode=effective_mode(
+                self.server_llm_mode, request.llm_mode, documents
+            ),
+            doc_ids=[document.doc_id for document in documents],
         )
         self.repository.save_run(run)
         return run
@@ -99,11 +113,17 @@ class AnalysisService:
             self.repository.get_parsed(doc_id) for doc_id in run.doc_ids
         ]
         parsed_documents = [p for p in parsed_documents if p is not None]
-        gateway = self.gateway_factory(run.llm_mode)
+        mode = effective_mode(
+            self.server_llm_mode,
+            run.llm_mode,
+            [parsed.document for parsed in parsed_documents],
+        )
+        run = run.model_copy(update={"llm_mode": mode})
+        gateway = self.gateway_factory(mode)
         claims = self._timed(
             run,
             Stage.EXTRACT,
-            lambda: self._extract(parsed_documents, gateway),
+            lambda: self._extract(parsed_documents),
             items_in=len(parsed_documents),
         )
         documents = apply_edition_dates(
@@ -114,7 +134,6 @@ class AnalysisService:
             analysis_date=run.analysis_date,
             llm_mode=run.llm_mode,
             limits_differ_is_conflict=self.rules.limits_differ_is_conflict,
-            newer_wins_same_level=self.rules.newer_wins_same_level,
         )
         run = self._set_stage(run, Stage.CHECK)
         findings = self._timed(
@@ -124,10 +143,17 @@ class AnalysisService:
                 documents,
                 claims,
                 settings,
-                gateway,
+                None,
                 source_documents=parsed_documents,
             ),
             items_in=len(claims),
+        )
+        run = self._set_stage(run, Stage.EXPLAIN)
+        findings = self._timed(
+            run,
+            Stage.EXPLAIN,
+            lambda: explain(findings, documents, gateway),
+            items_in=len(findings),
         )
         llm_invariance = None
         if gateway is not None:
@@ -141,13 +167,6 @@ class AnalysisService:
             llm_invariance = invariance_key(findings) == invariance_key(
                 baseline
             )
-        run = self._set_stage(run, Stage.EXPLAIN)
-        findings = self._timed(
-            run,
-            Stage.EXPLAIN,
-            lambda: explain(findings, documents, gateway),
-            items_in=len(findings),
-        )
         self.repository.save_results(
             run.run_id, documents, claims, findings, parsed_documents
         )
@@ -177,7 +196,6 @@ class AnalysisService:
     def _extract(
         self,
         parsed_documents: list[ParsedDocument],
-        gateway: LLMGateway | None,
     ) -> list[Claim]:
         claims = []
         for parsed in parsed_documents:
@@ -185,9 +203,7 @@ class AnalysisService:
             cached = self._claims_cache.get(document.sha256)
             # Claims and their spans carry IDs assigned to this upload.
             if cached is None or cached[0] != document.doc_id:
-                document_claims = extract_claims(
-                    parsed, self.lexicons, gateway
-                )
+                document_claims = extract_claims(parsed, self.lexicons, None)
                 self._claims_cache[document.sha256] = (
                     document.doc_id,
                     document_claims,

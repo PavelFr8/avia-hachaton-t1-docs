@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from sbornik.domain.analysis import explain
-from sbornik.domain.models import Document, Finding
+from sbornik.domain.analysis.phrasing import restore_legacy_finding
+from sbornik.domain.models import Finding
 
 HEADER = (
     "created_for_testing: true\n"
@@ -152,70 +152,29 @@ INTERVALS = (
     "Осмотр гидроаккумулятора ГА-12 выполняется не реже одного раза "
     "в 24 месяца.",
 )
-EXPLANATION = (
-    "Для осмотра гидроаккумулятора указаны разные интервалы: "
-    "12 и 24 месяца."
-)
 
 
-class _Gateway:
-    def __init__(self, recommendation_text):
-        self.recommendation_text = recommendation_text
-        self.payloads = []
-
-    def complete_json(self, task, prompt_version, payload, schema):
-        self.payloads.append(payload)
-        return schema(
-            explanation=EXPLANATION,
-            proposal_text=None,
-            recommendation_text=self.recommendation_text,
-        )
-
-
-def _explained(client, gateway):
+def test_old_llm_recommendation_is_restored_from_structured_evidence(client):
     raw = _finding(client, *INTERVALS, "внутренний регламент")
-    documents = [
-        Document.model_validate(doc)
-        for doc in client.get("/api/documents").json()
-    ]
     template = Finding.model_validate(raw)
-    (finding,) = explain([template], documents, gateway)
-    return template, finding
-
-
-def test_llm_rephrases_recommendation_without_changing_the_choice(client):
-    text = (
-        "Безопаснее принять осмотр не реже одного раза в 12 месяцев: "
-        "так выполняется и требование про 24 месяца."
+    old = template.model_copy(
+        update={
+            "explanation": "Вымышленная комиссия разрешила 24 месяца.",
+            "explanation_source": "llm",
+            "recommendation": template.recommendation.model_copy(
+                update={
+                    "text": "Рекомендуем 24 месяца.",
+                    "text_source": "llm",
+                }
+            ),
+        }
     )
-    gateway = _Gateway(text)
-    template, finding = _explained(client, gateway)
-
-    (payload,) = gateway.payloads
-    assert payload["recommendation"] == template.recommendation.text
-    assert finding.recommendation.text == text
-    assert finding.recommendation.text_source == "llm"
-    assert finding.recommendation.basis == template.recommendation.basis
-    assert (
-        finding.recommendation.claim_ids == template.recommendation.claim_ids
-    )
-    assert finding.recommendation.proposal == template.recommendation.proposal
-    assert finding.resolution == template.resolution
-
-
-def test_llm_recommendation_with_invented_number_is_rejected(client):
-    gateway = _Gateway("Рекомендуем осмотр гидроаккумулятора раз в 9 месяцев.")
-    template, finding = _explained(client, gateway)
-
-    assert finding.recommendation == template.recommendation
-    assert finding.explanation_source == "template"
-
-
-def test_template_recommendation_stays_when_llm_skips_it(client):
-    template, finding = _explained(client, _Gateway(None))
-
-    assert finding.explanation == EXPLANATION
-    assert finding.recommendation == template.recommendation
+    restored = restore_legacy_finding(old)
+    assert "комиссия" not in restored.explanation
+    assert "12 месяцев" in restored.recommendation.text
+    assert restored.recommendation.text_source == "template"
+    assert restored.recommendation.proposal == template.recommendation.proposal
+    assert restored.resolution == template.resolution
 
 
 def _accept_recommendation(client, finding: dict) -> list[dict]:

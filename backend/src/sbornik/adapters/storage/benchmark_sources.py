@@ -6,7 +6,12 @@ from pathlib import Path
 import re
 import stat
 
-_NAME = re.compile(r"([a-f0-9]{64})\.(pdf|md)")
+from sbornik.application.data_policy import (
+    check_upload_text,
+    RestrictedDocumentError,
+)
+
+_NAME = re.compile(r"([a-f0-9]{64})\.md")
 
 
 def verified_bytes(directory: Path | None, name: str) -> bytes | None:
@@ -26,4 +31,10 @@ def verified_bytes(directory: Path | None, name: str) -> bytes | None:
             data = source.read()
     except OSError:
         return None
-    return data if sha256(data).hexdigest() == match[1] else None
+    if sha256(data).hexdigest() != match[1]:
+        return None
+    try:
+        check_upload_text(data.decode("utf-8-sig"))
+    except (UnicodeDecodeError, RestrictedDocumentError):
+        return None
+    return data

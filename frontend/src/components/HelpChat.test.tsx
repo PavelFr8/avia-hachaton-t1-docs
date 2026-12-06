@@ -74,40 +74,26 @@ it('вопрос показывает реплику пользователя и
   expect(await screen.findByText('Ответ из FAQ')).toBeTruthy()
   expect(screen.getByText('Какие файлы можно?', { selector: '.hc-msg p' })).toBeTruthy()
   expect(screen.getByText('из справки')).toBeTruthy()
-  expect(ask).toHaveBeenCalledWith({ question: 'Какие файлы можно?', history: [] })
+  expect(ask).toHaveBeenCalledWith({ question: 'Какие файлы можно?' })
   expect(field().value).toBe('')
 })
 
-it('ответ модели помечается «ответ модели», история уходит в следующий запрос', async () => {
-  const ask = vi.spyOn(api, 'askHelp').mockResolvedValue({ answer: 'Ответ LLM', source: 'llm', topic_ids: [] })
+it('показывает переписку и отправляет на сервер только текущий вопрос', async () => {
+  const ask = vi.spyOn(api, 'askHelp').mockResolvedValue({ answer: 'Ответ из справки', source: 'faq', topic_ids: [] })
   showChat()
   send('Первый')
-  expect(await screen.findByText('ответ модели')).toBeTruthy()
+  expect(await screen.findByText('Ответ из справки')).toBeTruthy()
   send('Второй')
   await waitFor(() => expect(ask).toHaveBeenCalledTimes(2))
-  expect(ask.mock.calls[1][0].history).toEqual([
-    { role: 'user', text: 'Первый' },
-    { role: 'assistant', text: 'Ответ LLM' },
-  ])
-})
-
-it('в history уходят не больше 6 последних реплик', async () => {
-  const ask = vi.spyOn(api, 'askHelp').mockResolvedValue({ answer: 'A', source: 'llm', topic_ids: [] })
-  showChat()
-  for (let i = 1; i <= 5; i++) {
-    send(`Q${i}`)
-    await waitFor(() => expect(ask).toHaveBeenCalledTimes(i))
-    await waitFor(() => expect(screen.getAllByText('A', { selector: '.hc-msg p' })).toHaveLength(i))
-  }
-  expect(ask.mock.calls[4][0].history).toHaveLength(6)
-  expect(ask.mock.calls[4][0].history?.[5]).toEqual({ role: 'assistant', text: 'A' })
+  expect(ask.mock.calls[1][0]).toEqual({ question: 'Второй' })
+  expect(screen.getByText('Первый')).toBeTruthy()
 })
 
 it('до первого вопроса показывает три подсказки, клик отправляет текст подсказки', async () => {
   const ask = vi.spyOn(api, 'askHelp').mockResolvedValue({ answer: 'Готово', source: 'faq', topic_ids: ['demo_set'] })
   showChat()
   fireEvent.click(await screen.findByRole('button', { name: 'Как попробовать на примере?' }))
-  await waitFor(() => expect(ask).toHaveBeenCalledWith({ question: 'Как попробовать на примере?', history: [] }))
+  await waitFor(() => expect(ask).toHaveBeenCalledWith({ question: 'Как попробовать на примере?' }))
   expect(await screen.findByText('Готово')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Как скачать отчёт?' })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Какие форматы документов поддерживаются?' })).toBeNull()

@@ -6,7 +6,6 @@ import type { HelpAnswer, HelpQuestion, HelpTurn } from '../api/types'
 import '../styles/help-chat.css'
 
 const MAX_QUESTION = 500
-const MAX_HISTORY = 6
 const SUGGESTIONS = 3
 
 type Message = { role: HelpTurn['role']; text: string; source?: HelpAnswer['source'] }
@@ -60,8 +59,7 @@ export function HelpChat({ open, onOpenChange }: { open: boolean; onOpenChange: 
   function send(question: string) {
     const text = question.trim()
     if (!text || ask.isPending) return
-    const history = messages.slice(-MAX_HISTORY).map(({ role, text: turn }) => ({ role, text: turn }))
-    ask.mutate({ question: text, history }, {
+    ask.mutate({ question: text }, {
       onSuccess: (answer) => {
         setMessages((current) => [...current, { role: 'user', text }, { role: 'assistant', text: answer.answer, source: answer.source }])
         setDraft('')
@@ -79,7 +77,7 @@ export function HelpChat({ open, onOpenChange }: { open: boolean; onOpenChange: 
     {open && <section id="help-chat-panel" className="hc-panel" role="dialog" aria-labelledby="help-chat-title" onKeyDown={closeOnEscape}>
       <header className="hc-head">
         <span className="hc-avatar" aria-hidden="true"><RobotIcon /></span>
-        <div><h2 id="help-chat-title">Помощник</h2><p>Отвечает на вопросы о работе с программой</p></div>
+        <div><h2 id="help-chat-title">Помощник</h2><p>Ищет ответы в справке программы</p></div>
       </header>
       <div ref={log} className="hc-log" role="log" aria-live="polite" aria-label="Диалог с помощником">
         {messages.length === 0 && <p className="hc-empty">Спросите, как загрузить документы, разобрать находки или выгрузить отчёт.</p>}
@@ -87,7 +85,7 @@ export function HelpChat({ open, onOpenChange }: { open: boolean; onOpenChange: 
           <p>{message.text}</p>
           {message.source && SOURCE_LABEL[message.source] && <span className="hc-tag">{SOURCE_LABEL[message.source]}</span>}
         </div>)}
-        {ask.isPending && <p className="hc-status">Помощник думает…</p>}
+        {ask.isPending && <p className="hc-status">Ищем в справке…</p>}
       </div>
       {ask.isError && <p className="hc-error" role="alert">Не удалось получить ответ. Попробуйте ещё раз.</p>}
       {suggestions.length > 0 && <div className="hc-chips" aria-label="Частые вопросы">

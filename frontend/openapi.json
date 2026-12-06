@@ -1010,7 +1010,6 @@
           "200": {
             "description": "Successful Response",
             "content": {
-              "application/pdf": {},
               "text/plain": {}
             }
           },
@@ -1199,7 +1198,7 @@
           },
           "llm_mode": {
             "$ref": "#/components/schemas/LlmMode",
-            "default": "online"
+            "default": "off"
           }
         },
         "type": "object",
@@ -2215,6 +2214,18 @@
             ],
             "title": "Effective Date"
           },
+          "effective_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Until"
+          },
           "supersedes": {
             "items": {
               "type": "string"
@@ -2379,6 +2390,18 @@
               }
             ],
             "title": "Effective Date"
+          },
+          "effective_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective Until"
           },
           "supersedes": {
             "anyOf": [

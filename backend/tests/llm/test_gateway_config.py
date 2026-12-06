@@ -3,7 +3,7 @@ import pytest
 
 from sbornik.adapters.llm.gateway import build_gateway
 from sbornik.adapters.telemetry.memory import InMemoryTelemetry
-from sbornik.domain.analysis import ExplanationOutput
+from sbornik.domain.analysis.phrasing import ProposalStyle
 from sbornik.domain.enums import LlmMode, LlmTask
 from sbornik.settings import AppSettings
 
@@ -38,19 +38,16 @@ def test_gateway_reads_documented_env_file(local_gateway_config, monkeypatch):
             200,
             request=httpx.Request("POST", url),
             json={
-                "choices": [
-                    {
-                        "message": {
-                            "content": '{"explanation":"Пределы разные."}'
-                        }
-                    }
-                ]
+                "choices": [{"message": {"content": '{"style":"instead"}'}}]
             },
         )
 
     monkeypatch.setattr(httpx, "post", post)
     gateway = build_gateway(LlmMode.ONLINE, InMemoryTelemetry())
-    gateway.complete_json(LlmTask.EXPLANATION, "test", {}, ExplanationOutput)
+    style = gateway.complete_json(
+        LlmTask.EXPLANATION, "test", {"type": "numeric"}, ProposalStyle
+    )
+    assert style == ProposalStyle(style="instead")
     assert len(calls) == 1
     url, options = calls[0]
     assert url == "https://test.invalid/v1/chat/completions"
@@ -58,9 +55,7 @@ def test_gateway_reads_documented_env_file(local_gateway_config, monkeypatch):
     assert options["json"]["model"] == "test-file-model"
     assert options["timeout"] == 13
     instruction = options["json"]["messages"][0]["content"].lower()
-    assert "по-русски" in instruction
-    assert "цитат" in instruction
-    assert "без кавычек" in instruction
+    assert "direct" in instruction and "instead" in instruction
 
 
 def test_process_config_overrides_env_file(local_gateway_config, monkeypatch):
@@ -69,3 +64,25 @@ def test_process_config_overrides_env_file(local_gateway_config, monkeypatch):
     gateway = build_gateway(LlmMode.ONLINE, InMemoryTelemetry())
     assert gateway.model == "test-shell-model"
     assert gateway.api_key.get_secret_value() == "test-shell-key"
+
+
+@pytest.mark.parametrize(
+    ("task", "payload"),
+    [
+        (LlmTask.HELP_ANSWER, {"type": "numeric"}),
+        (
+            LlmTask.EXPLANATION,
+            {"type": "numeric", "quote": "Вымышленная цитата"},
+        ),
+        (LlmTask.EXPLANATION, {"type": "Вымышленное значение"}),
+    ],
+)
+def test_gateway_rejects_free_text_and_help(
+    local_gateway_config, monkeypatch, task, payload
+):
+    def unexpected_http(*args, **kwargs):
+        pytest.fail("Gateway attempted an unapproved network call")
+
+    monkeypatch.setattr(httpx, "post", unexpected_http)
+    gateway = build_gateway(LlmMode.ONLINE, InMemoryTelemetry())
+    assert gateway.complete_json(task, "test", payload, ProposalStyle) is None

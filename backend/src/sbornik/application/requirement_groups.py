@@ -13,7 +13,6 @@ from sbornik.domain.enums import (
     ClaimKind,
     ContradictionType,
     DecisionAction,
-    DocStatus,
     RuleId,
     Subtype,
     TraceOutcome,
@@ -286,10 +285,7 @@ def build_requirement_groups(
     active = {
         doc.doc_id: doc
         for doc in documents
-        if doc.doc_id not in stale
-        and doc.status not in (DocStatus.CANCELLED, DocStatus.SUPERSEDED)
-        and (doc.effective_date or doc.version_date or date.min)
-        <= analysis_date
+        if doc.doc_id not in stale and doc.operative_on(analysis_date)
     }
     keys = {}
     for claim in claims:

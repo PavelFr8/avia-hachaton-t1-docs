@@ -3,7 +3,7 @@ patterns:
     (?x)^редакция\s+(?P<edition>\d+(?:\.\d+)*)\.\s*
     дата\s+утверждения\s+(?P<version_date>\d{2}\.\d{2}\.\d{4})\.\s*
     действует\s+с\s+(?P<effective_date>\d{2}\.\d{2}\.\d{4})
-    (?:\s+по\s+\d{2}\.\d{2}\.\d{4}(?:\s+включительно)?)?\.?$
+    (?:\s+по\s+(?P<effective_until>\d{2}\.\d{2}\.\d{4})(?:\s+включительно)?)?\.?$
   # Only on the cover, optionally after issuer or provenance lines.
   cover_issuer: '^(?:дирекция|бюро|департамент|министерство|управление|агентство|отдел|музей|институт|университет|предприятие|завод|фабрика|центр|АО|ОАО|ПАО|ООО|ФГУП)\b[^.:;!?]{0,130}$'
   coded_cover: '^(?:внутренн(?:ий|яя)\s+)?(?P<doc_type>регламент|норматив|стандарт|инструкция)\s+(?P<designation>(?-i:[А-ЯЁA-Z]{1,12})(?:\s+\d+(?:[-–‑]\d+)+|(?:[-–‑.][А-ЯЁA-Z\d]+)+))\.\s+(?P<title>[^:;!?]{2,145}?)\.?$'
@@ -47,6 +47,8 @@ header_fields:
   дата выпуска: version_date
   revision date: version_date
   issue date: version_date
+  дата окончания действия: effective_until
+  действует по: effective_until
   дата введения: effective_date
   дата введения в действие: effective_date
   дата вступления в силу: effective_date

@@ -1,17 +1,5 @@
-@font-face {
-  font-family: 'ALS Hauss';
-  src: url('../assets/studio/als_hauss_regular.woff2') format('woff2');
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'ALS Hauss';
-  src: url('../assets/studio/als_hauss_medium.woff2') format('woff2');
-  font-weight: 500 800;
-  font-display: swap;
-}
 :root {
-  --font: 'ALS Hauss', Arial, sans-serif;
+  --font: Arial, sans-serif;
   --font-display: var(--font);
   --font-body: var(--font);
   --font-mono: ui-monospace, monospace;
