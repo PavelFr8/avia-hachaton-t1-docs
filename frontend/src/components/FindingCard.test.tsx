@@ -77,7 +77,7 @@ describe('карточка находки', () => {
   it('указывает источник варианта, выбранного анализатором', () => {
     const finding = mockFindings.find((f) => f.resolution.winner_claim_id)!
     renderCard(finding)
-    const source = screen.getByText('Выбор по правилу').closest('figure')!
+    const source = screen.getByText('Выбранный вариант').closest('figure')!
     const winning = [finding.claim_a, finding.claim_b].find(
       (claim) => claim.claim_id === finding.resolution.winner_claim_id,
     )!
