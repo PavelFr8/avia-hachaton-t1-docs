@@ -1,0 +1,791 @@
+{
+  "task": "Прямая отмена одной директивы другой",
+  "unit": "Упорядоченная пара директив. Источник прямо отменяет всю целевую директиву. Оба оригинала входят в зафиксированный корпус.",
+  "manifest": "corpus/real/archive-2026-12-05/Реестр.csv",
+  "manifest_sha256": "9cde208023dabb09e3d8c2516c1030bbdb2c53eba852699605461f9e41c5547c",
+  "selection": {
+    "Тип файла": "Директива",
+    "Язык": "RU"
+  },
+  "documents": [
+    {
+      "id": "D01",
+      "filename": "dlg-11-08-16-2016-322-01-RRJ-95.pdf",
+      "sha256": "b289b3973c310c144a0bc7139736abe137b3b5e18246ba532c13db45913e427f",
+      "designation": "2016-322-01",
+      "header_page": 1,
+      "header_quote": "11 августа 2016 года № 2016-322-01",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/dlg-11-08-16-2016-322-01-RRJ-95.pdf",
+      "archive_url": "https://web.archive.org/web/20210416223804id_/https://favt.gov.ru/public/plg/dlg/dlg-11-08-16-2016-322-01-RRJ-95.pdf",
+      "pages": 1,
+      "reviewed_pages": [
+        1
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D02",
+      "filename": "dlg-23-12-16-2016-322-02-RRJ-95.pdf",
+      "sha256": "9af3850a5439c4d76924076db2c463a092b43bad8f64e5eb65c6d5c2db66d2a2",
+      "designation": "2016-322-02",
+      "header_page": 1,
+      "header_quote": "23 декабря 2016 года № 2016-322-02",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/dlg-23-12-16-2016-322-02-RRJ-95.pdf",
+      "archive_url": "https://web.archive.org/web/20211228232004id_/https://favt.gov.ru/public/plg/dlg/dlg-23-12-16-2016-322-02-RRJ-95.pdf",
+      "pages": 1,
+      "reviewed_pages": [
+        1
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D03",
+      "filename": "dlg-28-12-16-2016-322-03-RRJ-95.pdf",
+      "sha256": "3de78b8cdb234841fdf39aac0c2f6cecfe924e94a19956b4ac829e23e837a9a3",
+      "designation": "2016-322-03",
+      "header_page": 1,
+      "header_quote": "28 декабря 2016 года № 2016-322-03",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/dlg-28-12-16-2016-322-03-RRJ-95.pdf",
+      "archive_url": "https://web.archive.org/web/20210416234728id_/https://favt.gov.ru/public/plg/dlg/dlg-28-12-16-2016-322-03-RRJ-95.pdf",
+      "pages": 2,
+      "reviewed_pages": [
+        1,
+        2
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D04",
+      "filename": "dlg-07-03-17-2017-322-01-RRJ-95.pdf",
+      "sha256": "7bdb1c222503c2995b690691a8f2ef29b142466c1e99e9d5100d179a96964635",
+      "designation": "2017-322-01",
+      "header_page": 1,
+      "header_quote": "07 марта 2017 года № 2017-322-01",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/dlg-07-03-17-2017-322-01-RRJ-95.pdf",
+      "archive_url": "https://web.archive.org/web/20210417000751id_/https://favt.gov.ru/public/plg/dlg/dlg-07-03-17-2017-322-01-RRJ-95.pdf",
+      "pages": 20,
+      "reviewed_pages": [
+        1,
+        2
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D05",
+      "filename": "dlg-24-05-17-2017-322-02-RRJ-95-RU.pdf",
+      "sha256": "7c82ceb43ea2e9d206945b546f49880b5c8b34bd4ea8439c0e87c2c82e0c3a6c",
+      "designation": "2017-322-02",
+      "header_page": 1,
+      "header_quote": "24 мая 2017 года № 2017-322-02",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/dlg-24-05-17-2017-322-02-RRJ-95-RU.pdf",
+      "archive_url": "https://web.archive.org/web/20220518052012id_/https://favt.gov.ru/public/plg/dlg/dlg-24-05-17-2017-322-02-RRJ-95-RU.pdf",
+      "pages": 12,
+      "reviewed_pages": [
+        1,
+        2
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D06",
+      "filename": "dlg-18-07-17-2017-322-03-RRJ-95.pdf",
+      "sha256": "7c777e7b170e64b2e02dd2b619f135f950ea31d907cccae67d9f7774b7bcdffe",
+      "designation": "2017-322-03",
+      "header_page": 1,
+      "header_quote": "18 июля 2017 года № 2017-322-03",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/dlg-18-07-17-2017-322-03-RRJ-95.pdf",
+      "archive_url": "https://web.archive.org/web/20211228234759id_/https://favt.gov.ru/public/plg/dlg/dlg-18-07-17-2017-322-03-RRJ-95.pdf",
+      "pages": 1,
+      "reviewed_pages": [
+        1
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D07",
+      "filename": "dlg-31-07-17-2017-322-04-RRJ-95.pdf",
+      "sha256": "3d2655afc604de6dac5cdefffde02931117b97e5ef50e10c9bf2245dcea3b437",
+      "designation": "2017-322-04",
+      "header_page": 1,
+      "header_quote": "31 июля 2017 года № 2017-322-04",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/dlg-31-07-17-2017-322-04-RRJ-95.pdf",
+      "archive_url": "https://web.archive.org/web/20210417000245id_/https://favt.gov.ru/public/plg/dlg/dlg-31-07-17-2017-322-04-RRJ-95.pdf",
+      "pages": 2,
+      "reviewed_pages": [
+        1,
+        2
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D08",
+      "filename": "dlg-07-12-17-2017-322-05-RRJ-95-RU.pdf",
+      "sha256": "45c6582ef736396076420b95f38b8bff0c1de17987afc5e71f97c6470f24b191",
+      "designation": "2017-322-05",
+      "header_page": 1,
+      "header_quote": "07 декабря 2017 года № 2017-322-05",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/dlg-07-12-17-2017-322-05-RRJ-95-RU.pdf",
+      "archive_url": "https://web.archive.org/web/20220518051958id_/https://favt.gov.ru/public/plg/dlg/dlg-07-12-17-2017-322-05-RRJ-95-RU.pdf",
+      "pages": 24,
+      "reviewed_pages": [
+        1
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D09",
+      "filename": "dlg-09-07-18-2018-322-01-RRJ-95-RU.pdf",
+      "sha256": "bb1bdcdbc2791f48a6341f45b821853ca68b81239d72866855fa074c9ed15a8c",
+      "designation": "2018-322-01",
+      "header_page": 1,
+      "header_quote": "09 июля 2018 года № 2018-322-01",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/dlg-09-07-18-2018-322-01-RRJ-95-RU.pdf",
+      "archive_url": "https://web.archive.org/web/20210418032838id_/https://favt.gov.ru/public/plg/dlg/dlg-09-07-18-2018-322-01-RRJ-95-RU.pdf",
+      "pages": 2,
+      "reviewed_pages": [
+        1,
+        2
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D10",
+      "filename": "ДЛГ_23.11.18_2018-322-07_RRJ-95_RU.pdf",
+      "sha256": "0615db815d7b2ebf6dcb4597eeb9f0dfb267533671d34f1adb5b96e6a50f3856",
+      "designation": "2018-322-07",
+      "header_page": 1,
+      "header_quote": "23 ноября 2018 года № 2018-322-07",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_23.11.18_2018-322-07_RRJ-95_RU.pdf",
+      "archive_url": "https://web.archive.org/web/20211228232120id_/https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_23.11.18_2018-322-07_RRJ-95_RU.pdf",
+      "pages": 4,
+      "reviewed_pages": [
+        1,
+        2
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D11",
+      "filename": "ДЛГ_29.12.18_2018-322-08_RRJ-95_RUS.pdf",
+      "sha256": "81762d2b1fae6881ea97aeee3fe1d010b1d49e7d95e9ef6f0df0f9de52aafc47",
+      "designation": "2018-322-08",
+      "header_page": 1,
+      "header_quote": "29 декабря 2018 года № 2018-322-08",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_29.12.18_2018-322-08_RRJ-95_RUS.pdf",
+      "archive_url": "https://web.archive.org/web/20210416222601id_/https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_29.12.18_2018-322-08_RRJ-95_RUS.pdf",
+      "pages": 2,
+      "reviewed_pages": [
+        1,
+        2
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D12",
+      "filename": "ДЛГ_06.02.19_2019-322-01_RRJ-95_RUS.pdf",
+      "sha256": "d1f5fc8c25d36811fe0f56a6e1017330e10784b6d0b1d88202c013cbb7f564d8",
+      "designation": "2019-322-01",
+      "header_page": 1,
+      "header_quote": "06 февраля 2019 года № 2019-322-01",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_06.02.19_2019-322-01_RRJ-95_RUS.pdf",
+      "archive_url": "https://web.archive.org/web/20210416235909id_/https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_06.02.19_2019-322-01_RRJ-95_RUS.pdf",
+      "pages": 21,
+      "reviewed_pages": [
+        1,
+        2,
+        3
+      ],
+      "review_status": "explicit_repeal"
+    },
+    {
+      "id": "D13",
+      "filename": "ДЛГ_08.04.19_2019-322-02_RRJ-95_RUS.pdf",
+      "sha256": "cdb194f2fe5160c9f97b40f0ddc2ff7fb11cfb733b726049330f646d106149cd",
+      "designation": "2019-322-02",
+      "header_page": 1,
+      "header_quote": "08 апреля 2019 года № 2019-322-02",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_08.04.19_2019-322-02_RRJ-95_RUS.pdf",
+      "archive_url": "https://web.archive.org/web/20211228231955id_/http://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_08.04.19_2019-322-02_RRJ-95_RUS.pdf",
+      "pages": 13,
+      "reviewed_pages": [
+        1,
+        2
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D14",
+      "filename": "ДЛГ_22.05.19_2019-322-03_RRJ-95_RUS.pdf",
+      "sha256": "3778e4c55904ce2139d0e874bf16d40df42a1bba4f6ff8d92c8392e2691c88b0",
+      "designation": "2019-322-03",
+      "header_page": 1,
+      "header_quote": "22 мая 2019 года № 2019-322-03",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_22.05.19_2019-322-03_RRJ-95_RUS.pdf",
+      "archive_url": "https://web.archive.org/web/20211229010422id_/https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_22.05.19_2019-322-03_RRJ-95_RUS.pdf",
+      "pages": 4,
+      "reviewed_pages": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D15",
+      "filename": "ДЛГ_24.05.19_2019-322-04_RUS.pdf",
+      "sha256": "bf5900f649e0741d54d3e2e7c96541ed149284f581fcb99e4f91a5f00f4ed01b",
+      "designation": "2019-322-04",
+      "header_page": 1,
+      "header_quote": "24 мая 2019 года № 2019-322-04",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_24.05.19_2019-322-04_RUS.pdf",
+      "archive_url": "https://web.archive.org/web/20210417000444id_/https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_24.05.19_2019-322-04_RUS.pdf",
+      "pages": 4,
+      "reviewed_pages": [
+        1
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D16",
+      "filename": "ДЛГ_2019-FATA-01020А-06_05.08.2019_RUS.pdf",
+      "sha256": "93895b7c74161239d1228889f2b86fc230b2ffb230bc3a020c4d6382538532fd",
+      "designation": "2019-FATA-01020A-06",
+      "header_page": 1,
+      "header_quote": "05 августа 2019 года № 2019-FATA-01020A-06",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2019-FATA-01020%D0%90-06_05.08.2019_RUS.pdf",
+      "archive_url": "https://web.archive.org/web/20210416232921id_/https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2019-FATA-01020%D0%90-06_05.08.2019_RUS.pdf",
+      "pages": 10,
+      "reviewed_pages": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "review_status": "explicit_repeal"
+    },
+    {
+      "id": "D17",
+      "filename": "ДЛГ_2019-FATA-01020А-07_19.08.2019_RUS.pdf",
+      "sha256": "82054d0403b69ac812e76385bb0eeccde44f18b8e439aca8f35f26ae374b0eb2",
+      "designation": "2019-FATA-01020A-07",
+      "header_page": 1,
+      "header_quote": "19 августа 2019 года № 2019-FATA-01020A-07",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2019-FATA-01020%D0%90-07_19.08.2019_RUS.pdf",
+      "archive_url": "https://web.archive.org/web/20211228231927id_/https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2019-FATA-01020%D0%90-07_19.08.2019_RUS.pdf",
+      "pages": 17,
+      "reviewed_pages": [
+        1,
+        2
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D18",
+      "filename": "ДЛГ_06.09.19_2019-FATA-01020А-09_RUS.pdf",
+      "sha256": "9d3d70c3e51e27263145898ecd7d76083fb3c6f82b6fbff62f89ee0ffa03a145",
+      "designation": "2019-FATA-01020A-09",
+      "header_page": 1,
+      "header_quote": "06 сентября 2019 года № 2019-FATA-01020A-09",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_06.09.19_2019-FATA-01020%D0%90-09_RUS.pdf",
+      "archive_url": "https://web.archive.org/web/20220518052019id_/https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_06.09.19_2019-FATA-01020%D0%90-09_RUS.pdf",
+      "pages": 4,
+      "reviewed_pages": [
+        1
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D19",
+      "filename": "ДЛГ_2020-FATA-01020А-03_28.02.2020_RUS.pdf",
+      "sha256": "9a6ac5edb0316e834e00f3793171671d8918bf072fb70a30c8676bcd3d03f192",
+      "designation": "2020-FATA-01020A-03",
+      "header_page": 1,
+      "header_quote": "28 февраля 2020 года № 2020-FATA-01020A-03",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2020-FATA-01020%D0%90-03_28.02.2020_RUS.pdf",
+      "archive_url": "https://web.archive.org/web/20210416230029id_/https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2020-FATA-01020%D0%90-03_28.02.2020_RUS.pdf",
+      "pages": 2,
+      "reviewed_pages": [
+        1,
+        2
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D20",
+      "filename": "ДЛГ_2020-FATA-01020А-04_11.03.2020_RUS.pdf",
+      "sha256": "b28af34698491628c68ab400662a4b916f5357f9fe588c181a89acbbdaa8a989",
+      "designation": "2020-FATA-01020A-04",
+      "header_page": 1,
+      "header_quote": "11 марта 2020 года № 2020-FATA-01020A-04",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2020-FATA-01020%D0%90-04_11.03.2020_RUS.pdf",
+      "archive_url": "https://web.archive.org/web/20211228232438id_/http://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2020-FATA-01020%D0%90-04_11.03.2020_RUS.pdf",
+      "pages": 4,
+      "reviewed_pages": [
+        1,
+        2
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D21",
+      "filename": "ДЛГ_2020-FATA-01020А-06_20.03.2020_RUS.pdf",
+      "sha256": "8845303fe4d64e5bfdaaa1f71037f56a4a401e22a3fe1934a0d66fc3d02eeeac",
+      "designation": "2020-FATA-01020A-06",
+      "header_page": 1,
+      "header_quote": "20 марта 2020 года № 2020-FATA-01020A-06",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2020-FATA-01020%D0%90-06_20.03.2020_RUS.pdf",
+      "archive_url": "https://web.archive.org/web/20210418034433id_/https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2020-FATA-01020%D0%90-06_20.03.2020_RUS.pdf",
+      "pages": 2,
+      "reviewed_pages": [
+        1,
+        2
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D22",
+      "filename": "ДЛГ_2020-FATA-01020А-08_03.04.2020_RUS.pdf",
+      "sha256": "6cde371ce391d8c754a430b3e95d4d66b54bc37482010db8ccc9bdfe3f5c63a7",
+      "designation": "2020-FATA-01020A-08",
+      "header_page": 1,
+      "header_quote": "03 апреля 2020 года № 2020-FATA-01020A-08",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2020-FATA-01020%D0%90-08_03.04.2020_RUS.pdf",
+      "archive_url": "https://web.archive.org/web/20210418022438id_/https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2020-FATA-01020%D0%90-08_03.04.2020_RUS.pdf",
+      "pages": 3,
+      "reviewed_pages": [
+        1,
+        2
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D23",
+      "filename": "ДЛГ_2020-FATA-01020А-11_28.07.2020_RUS_2л.pdf",
+      "sha256": "a66f1c8e34464997c5d02db1a43c6f0a9f2823f840174a58cbcb3a0f0a6bd932",
+      "designation": "2020-FATA-01020A-11",
+      "header_page": 1,
+      "header_quote": "28 июля 2020 года № 2020-FATA-01020A-11",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2020-FATA-01020%D0%90-11_28.07.2020_RUS_2%D0%BB.pdf",
+      "archive_url": "https://web.archive.org/web/20210416221952id_/https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2020-FATA-01020%D0%90-11_28.07.2020_RUS_2%D0%BB.pdf",
+      "pages": 2,
+      "reviewed_pages": [
+        1,
+        2
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D24",
+      "filename": "ДЛГ_2020-FATA-01020А-15_31.12.2020.pdf",
+      "sha256": "69a20836a6e258183d571a6ff216b14eef2b6740fb2ef7a52c9c2a2669c1bf46",
+      "designation": "2020-FATA-01020A-15",
+      "header_page": 1,
+      "header_quote": "31 декабря 2020 года № 2020-FATA-01020A-15",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2020-FATA-01020%D0%90-15_31.12.2020.pdf",
+      "archive_url": "https://web.archive.org/web/20210418033900id_/https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2020-FATA-01020%D0%90-15_31.12.2020.pdf",
+      "pages": 2,
+      "reviewed_pages": [
+        1,
+        2
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D25",
+      "filename": "ДЛГ_2020-FATA-01020А-10_10.07.2020_RUS.pdf",
+      "sha256": "6838305506ba9011915ea536b826737cd0543f59608399d0b1a78c7a4bd26790",
+      "designation": "2020-FATA-01020A-10",
+      "header_page": 1,
+      "header_quote": "10 июля 2020 года № 2020-FATA-01020A-10",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2020-FATA-01020%D0%90-10_10.07.2020_RUS.pdf",
+      "archive_url": "https://web.archive.org/web/20210418030516id_/https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2020-FATA-01020%D0%90-10_10.07.2020_RUS.pdf",
+      "pages": 1,
+      "reviewed_pages": [
+        1
+      ],
+      "review_status": "explicit_repeal"
+    },
+    {
+      "id": "D26",
+      "filename": "ДЛГ_2020-FATA-01020А-13_RUS1.pdf",
+      "sha256": "a3c4c81c0cbce7130eac5fd1503b40249cbcae24a42081f97bd5243c5b9be813",
+      "designation": "2020-FATA-01020A-13",
+      "header_page": 1,
+      "header_quote": "30 сентября 2020 года № 2020-FATA-01020A-13",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2020-FATA-01020%D0%90-13_RUS1.pdf",
+      "archive_url": "https://web.archive.org/web/20210418033138id_/https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2020-FATA-01020%D0%90-13_RUS1.pdf",
+      "pages": 8,
+      "reviewed_pages": [
+        1,
+        2
+      ],
+      "review_status": "explicit_repeal"
+    },
+    {
+      "id": "D27",
+      "filename": "ДЛГ_2021-FATA-01020А-01_03.02.2021_RUS.pdf",
+      "sha256": "e514ce6523fdcc99286f716346c4fcad3d09752dc7f3fa0777f2adbdccbfc89a",
+      "designation": "2021-FATA-01020A-01",
+      "header_page": 1,
+      "header_quote": "03 февраля 2021 года № 2021-FATA-01020A-01",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2021-FATA-01020%D0%90-01_03.02.2021_RUS.pdf",
+      "archive_url": "https://web.archive.org/web/20210418025826id_/https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2021-FATA-01020%D0%90-01_03.02.2021_RUS.pdf",
+      "pages": 2,
+      "reviewed_pages": [
+        1,
+        2
+      ],
+      "review_status": "explicit_repeal"
+    },
+    {
+      "id": "D28",
+      "filename": "ДЛГ_2021-FATA-01020А-02_23.04.2021_RUS.pdf",
+      "sha256": "d8c3206ecd52101cb231dc44eb8addba31fa9290b33c15c472e433220fd53a23",
+      "designation": "2021-FATA-01020A-02",
+      "header_page": 1,
+      "header_quote": "23 апреля 2021 года № 2021-FATA-01020A-02",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2021-FATA-01020%D0%90-02_23.04.2021_RUS.pdf",
+      "archive_url": "https://web.archive.org/web/20211228234605id_/https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2021-FATA-01020%D0%90-02_23.04.2021_RUS.pdf",
+      "pages": 1,
+      "reviewed_pages": [
+        1
+      ],
+      "review_status": "explicit_repeal"
+    },
+    {
+      "id": "D29",
+      "filename": "ДЛГ_2021-FATA-01020А-06_23.12.2021_RUS.pdf",
+      "sha256": "6207aca35f07e5d3eb79ca3c3566a1b37f821ac1bb505d9fec8dc6448d4814e5",
+      "designation": "2021-FATA-01020A-06",
+      "header_page": 1,
+      "header_quote": "23 декабря 2021 года № 2021-FATA-01020A-06",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2021-FATA-01020%D0%90-06_23.12.2021_RUS.pdf",
+      "archive_url": "https://web.archive.org/web/20220518052018id_/https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2021-FATA-01020%D0%90-06_23.12.2021_RUS.pdf",
+      "pages": 15,
+      "reviewed_pages": [
+        1
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D30",
+      "filename": "ДЛГ_2021-FATA-01020А-07_RUS.pdf",
+      "sha256": "56591da8698e3af0b3285c2c0f9ceebacbee4676bc1b5af9dfd14288c1943381",
+      "designation": "2021-FATA-01020A-07",
+      "header_page": 1,
+      "header_quote": "24 декабря 2021 года № 2021-FATA-01020A-07",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2021-FATA-01020%D0%90-07_RUS.pdf",
+      "archive_url": "https://web.archive.org/web/20211228232255id_/https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2021-FATA-01020%D0%90-07_RUS.pdf",
+      "pages": 2,
+      "reviewed_pages": [
+        1,
+        2
+      ],
+      "review_status": "explicit_repeal"
+    },
+    {
+      "id": "D31",
+      "filename": "ДЛГ_2021-FATA-01020А-08_RUS.pdf",
+      "sha256": "53cfdfaba58f0e33f529c807d3afc42c71a1b50cfc550c2162ad518ba8a5692a",
+      "designation": "2021-FATA-01020A-08",
+      "header_page": 1,
+      "header_quote": "29 декабря 2021 года № 2021-FATA-01020A-08",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2021-FATA-01020%D0%90-08_RUS.pdf",
+      "archive_url": "https://web.archive.org/web/20220518052044id_/https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2021-FATA-01020%D0%90-08_RUS.pdf",
+      "pages": 3,
+      "reviewed_pages": [
+        1
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D32",
+      "filename": "ДЛГ_2022-FATA-01020A-05_RUS.pdf",
+      "sha256": "291dcc3a140aacdd4a52780828d14acf532230b46c8ea1d89b911e51d4de3b78",
+      "designation": "2022-FATA-01020A-05",
+      "header_page": 1,
+      "header_quote": "24 февраля 2022 года № 2022-FATA-01020A-05",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2022-FATA-01020A-05_RUS.pdf",
+      "archive_url": "https://web.archive.org/web/20220324142417id_/https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2022-FATA-01020A-05_RUS.pdf",
+      "pages": 2,
+      "reviewed_pages": [
+        1,
+        2
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D33",
+      "filename": "ДЛГ_27.06.19_FATA01020F_05_RUS.pdf",
+      "sha256": "60f6d74833fd0bf1fe20b1c82ad3989c6b570dba6646d0f99b38761d0d6db88c",
+      "designation": "2019-FATA-01020F-05",
+      "header_page": 1,
+      "header_quote": "27 июня 2019 года № 2019-FATA-01020F-05",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_27.06.19_FATA01020F_05_RUS.pdf",
+      "archive_url": "https://web.archive.org/web/20211229053118id_/http://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_27.06.19_FATA01020F_05_RUS.pdf",
+      "pages": 3,
+      "reviewed_pages": [
+        1
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D34",
+      "filename": "ДЛГ_09.07.2020_2020-АНСАТ.АНСАТ-К-09_RUS.pdf",
+      "sha256": "1987f6e3dcd13a14be36dce9d6c7519c3f1c6a22834f49e761c35fd034febe98",
+      "designation": "2020-АНСАТ, АНСАТ-К-09",
+      "header_page": 1,
+      "header_quote": "09 июля 2020 года № 2020-АНСАТ, АНСАТ-К-09",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_09.07.2020_2020-%D0%90%D0%9D%D0%A1%D0%90%D0%A2.%D0%90%D0%9D%D0%A1%D0%90%D0%A2-%D0%9A-09_RUS.pdf",
+      "archive_url": "https://web.archive.org/web/20230805060532/https://m.favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_09.07.2020_2020-%D0%90%D0%9D%D0%A1%D0%90%D0%A2.%D0%90%D0%9D%D0%A1%D0%90%D0%A2-%D0%9A-09_RUS.pdf",
+      "pages": 7,
+      "reviewed_pages": [
+        1,
+        2
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D35",
+      "filename": "ДЛГ_21.10.2021_2021-АНСАТ.АНСАТ-К-04_RUS.pdf",
+      "sha256": "b7bd3b32094a5054947942b621a4b1f119be05bc450485ed4b027d3f566238e0",
+      "designation": "2021-АНСАТ, АНСАТ-К-04",
+      "header_page": 1,
+      "header_quote": "21 октября 2021 года № 2021-АНСАТ, АНСАТ-К-04",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_21.10.2021_2021-%D0%90%D0%9D%D0%A1%D0%90%D0%A2.%D0%90%D0%9D%D0%A1%D0%90%D0%A2-%D0%9A-04_RUS.pdf",
+      "archive_url": "https://web.archive.org/web/20220120165407id_/http://m.favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_21.10.2021_2021-%D0%90%D0%9D%D0%A1%D0%90%D0%A2.%D0%90%D0%9D%D0%A1%D0%90%D0%A2-%D0%9A-04_RUS.pdf",
+      "pages": 19,
+      "reviewed_pages": [
+        1,
+        2
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D36",
+      "filename": "ДЛГ_031221_2021-АНСАТ-СК-05_RUS.pdf",
+      "sha256": "d4b4027d0e3c83fc355950e546495f6bd7078ebcd1ee6b10705c3347b59ad83d",
+      "designation": "2021-АНСАТ-СК-05",
+      "header_page": 1,
+      "header_quote": "03 декабря 2021 года № 2021-АНСАТ-СК-05",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_031221_2021-%D0%90%D0%9D%D0%A1%D0%90%D0%A2-%D0%A1%D0%9A-05_RUS.pdf",
+      "archive_url": "https://web.archive.org/web/20230809071945/https://m.favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_031221_2021-%D0%90%D0%9D%D0%A1%D0%90%D0%A2-%D0%A1%D0%9A-05_RUS.pdf",
+      "pages": 19,
+      "reviewed_pages": [
+        1,
+        2
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D37",
+      "filename": "ДЛГ_18 01 22_2022-АНСАТ_АНСАТ-К-02_RUS.pdf",
+      "sha256": "7f3ff7554b645935dcc9fedc8d519e9c0dc4dc20c83ab96c4a48b918efcd623e",
+      "designation": "2022-АНСАТ, АНСАТ-К-02",
+      "header_page": 1,
+      "header_quote": "18 января 2022 года № 2022-АНСАТ, АНСАТ-К-02",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_18%2001%2022_2022-%D0%90%D0%9D%D0%A1%D0%90%D0%A2_%D0%90%D0%9D%D0%A1%D0%90%D0%A2-%D0%9A-02_RUS.pdf",
+      "archive_url": "https://web.archive.org/web/20220518051958/https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_18%2001%2022_2022-%D0%90%D0%9D%D0%A1%D0%90%D0%A2_%D0%90%D0%9D%D0%A1%D0%90%D0%A2-%D0%9A-02_RUS.pdf",
+      "pages": 5,
+      "reviewed_pages": [
+        1,
+        2
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D38",
+      "filename": "ДЛГ_16 02 22_2022-АНСАТ-04_RUS.pdf",
+      "sha256": "1d09b7c270deacbd87ab9359d94b62eb087106043cbf9a48e4dea732060d8cd2",
+      "designation": "2022-АНСАТ-04",
+      "header_page": 1,
+      "header_quote": "16 февраля 2022 года № 2022-АНСАТ-04",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_16%2002%2022_2022-%D0%90%D0%9D%D0%A1%D0%90%D0%A2-04_RUS.pdf",
+      "archive_url": "https://web.archive.org/web/20220324142152/http://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_16%2002%2022_2022-%D0%90%D0%9D%D0%A1%D0%90%D0%A2-04_RUS.pdf",
+      "pages": 5,
+      "reviewed_pages": [
+        1,
+        2
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D39",
+      "filename": "2024-АНСАТ, АНСАТ-СК-09_RUS.pdf",
+      "sha256": "072454067a4be7ade0a60cf0fe37fb674c908609165644f92f5978643ee6be84",
+      "designation": "2024-АНСАТ, АНСАТ-СК-09",
+      "header_page": 1,
+      "header_quote": "05 ноября 2024 года № 2024-АНСАТ, АНСАТ-СК-09",
+      "source_url": "https://favt.gov.ru/public/materials/6/9/4/7/2/6947220f8d8f5a946150d9f1824fad5d.pdf",
+      "archive_url": "https://web.archive.org/web/20251023183625id_/https://favt.gov.ru/public/materials/6/9/4/7/2/6947220f8d8f5a946150d9f1824fad5d.pdf",
+      "pages": 11,
+      "reviewed_pages": [
+        1
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D40",
+      "filename": "ДЛГ_08.10.18_2018-322-04_ПС-90А_ПС-90А-76_ПС-90А1_RU.pdf",
+      "sha256": "12d1caf319a4693b3e81d989e52976b3a9cdcfaf280116c428d2ad882b0b6ebb",
+      "designation": "2018-322-04",
+      "header_page": 1,
+      "header_quote": "08 октября 2018 года № 2018-322-04",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_08.10.18_2018-322-04_%D0%9F%D0%A1-90%D0%90_%D0%9F%D0%A1-90%D0%90-76_%D0%9F%D0%A1-90%D0%901_RU.pdf",
+      "archive_url": "https://web.archive.org/web/20211228231845id_/http://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_08.10.18_2018-322-04_%D0%9F%D0%A1-90%D0%90_%D0%9F%D0%A1-90%D0%90-76_%D0%9F%D0%A1-90%D0%901_RU.pdf",
+      "pages": 14,
+      "reviewed_pages": [
+        1,
+        2
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D41",
+      "filename": "ДЛГ_2020-16-Д-12_04.08.2020_ПС-90А_ПС-90А-76_RUS_2л.pdf",
+      "sha256": "5b849c5a29dcc3b886952aa620eadd5f2b61959f0085be00361e9f697ba4514b",
+      "designation": "2020-16-Д-12",
+      "header_page": 1,
+      "header_quote": "04 августа 2020 года № 2020-16-Д-12",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2020-16-%D0%94-12_04.08.2020_%D0%9F%D0%A1-90%D0%90_%D0%9F%D0%A1-90%D0%90-76_RUS_2%D0%BB.pdf",
+      "archive_url": "https://web.archive.org/web/20210416225036id_/https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2020-16-%D0%94-12_04.08.2020_%D0%9F%D0%A1-90%D0%90_%D0%9F%D0%A1-90%D0%90-76_RUS_2%D0%BB.pdf",
+      "pages": 2,
+      "reviewed_pages": [
+        1,
+        2
+      ],
+      "review_status": "no_explicit_repeal_in_corpus"
+    },
+    {
+      "id": "D42",
+      "filename": "ДЛГ_2020-FATA-02074-14_29.12.2020.pdf",
+      "sha256": "923b8d59e48d3e65657c5c5f9477640fbe9d515bbee38460dac88de437aeb946",
+      "designation": "2020-FATA-02074-14",
+      "header_page": 1,
+      "header_quote": "29 декабря 2020 года № 2020-FATA-02074-14",
+      "source_url": "https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2020-FATA-02074-14_29.12.2020.pdf",
+      "archive_url": "https://web.archive.org/web/20210416222856id_/https://favt.gov.ru/public/plg/dlg/%D0%94%D0%9B%D0%93_2020-FATA-02074-14_29.12.2020.pdf",
+      "pages": 1,
+      "reviewed_pages": [
+        1
+      ],
+      "review_status": "explicit_repeal"
+    }
+  ],
+  "relations": [
+    {
+      "source_id": "D12",
+      "target_id": "D11",
+      "page": 3,
+      "clause": "абзац перед приложением",
+      "quote": "С выходом Директивы летной годности № 2019-322-01 Директиву летной годности № 2018-322-08 считать утратившей силу."
+    },
+    {
+      "source_id": "D16",
+      "target_id": "D14",
+      "page": 2,
+      "clause": "п. 6",
+      "quote": "Данная Директива летной годности отменяет действие Директивы летной годности № 2019-322-03."
+    },
+    {
+      "source_id": "D25",
+      "target_id": "D07",
+      "page": 1,
+      "clause": "п. 1",
+      "quote": "Действие Директивы летной годности № 2017-322-04 от 31 июля 2017 года прекратить с даты выхода данной Директивы летной годности."
+    },
+    {
+      "source_id": "D26",
+      "target_id": "D12",
+      "page": 2,
+      "clause": "абзац перед приложением",
+      "quote": "С выходом Директивы летной годности № 2020-FATA-01020A-13 Директиву летной годности № 2019-322-01 считать утратившей силу."
+    },
+    {
+      "source_id": "D27",
+      "target_id": "D24",
+      "page": 2,
+      "clause": "п. 4",
+      "quote": "Настоящая Директива отменяет действие Директивы № 2020-FATA-01020A-15 и является дополнением к требованиям Директивы № 2020-FATA-01020A-04, не отменяя её действие."
+    },
+    {
+      "source_id": "D28",
+      "target_id": "D23",
+      "page": 1,
+      "clause": "п. 4",
+      "quote": "Настоящая Директива лётной годности отменяет действие Директивы № 2020-FATA-01020A-11 от 28.07.2020."
+    },
+    {
+      "source_id": "D30",
+      "target_id": "D02",
+      "page": 1,
+      "clause": "п. 1",
+      "quote": "Действие директив лётной годности (ДЛГ) № 2016-322-02 от 23.12.2016, № 2016-322-03 от 28.12.2016, № 2017-322-01 от 07.03.2017 отменяется"
+    },
+    {
+      "source_id": "D30",
+      "target_id": "D03",
+      "page": 1,
+      "clause": "п. 1",
+      "quote": "Действие директив лётной годности (ДЛГ) № 2016-322-02 от 23.12.2016, № 2016-322-03 от 28.12.2016, № 2017-322-01 от 07.03.2017 отменяется"
+    },
+    {
+      "source_id": "D30",
+      "target_id": "D04",
+      "page": 1,
+      "clause": "п. 1",
+      "quote": "Действие директив лётной годности (ДЛГ) № 2016-322-02 от 23.12.2016, № 2016-322-03 от 28.12.2016, № 2017-322-01 от 07.03.2017 отменяется"
+    },
+    {
+      "source_id": "D30",
+      "target_id": "D05",
+      "page": 1,
+      "clause": "п. 2",
+      "quote": "Действие ДЛГ № 2017-322-02 от 24.05.2017 отменяется"
+    },
+    {
+      "source_id": "D30",
+      "target_id": "D08",
+      "page": 1,
+      "clause": "п. 3",
+      "quote": "Действие ДЛГ № 2017-322-05 от 07.12.2017 отменяется"
+    },
+    {
+      "source_id": "D30",
+      "target_id": "D18",
+      "page": 2,
+      "clause": "п. 4",
+      "quote": "Действие ДЛГ № 2019-FATA-01020A-09 от 06.09.2019, № 2019-FATA-01020A-07 от 19.08.2019, № 2019-FATA-01020A-06 от 05.08.2019, № 2019-FATA-01020F-05 от 27.06.2019, отменяется"
+    },
+    {
+      "source_id": "D30",
+      "target_id": "D17",
+      "page": 2,
+      "clause": "п. 4",
+      "quote": "Действие ДЛГ № 2019-FATA-01020A-09 от 06.09.2019, № 2019-FATA-01020A-07 от 19.08.2019, № 2019-FATA-01020A-06 от 05.08.2019, № 2019-FATA-01020F-05 от 27.06.2019, отменяется"
+    },
+    {
+      "source_id": "D30",
+      "target_id": "D16",
+      "page": 2,
+      "clause": "п. 4",
+      "quote": "Действие ДЛГ № 2019-FATA-01020A-09 от 06.09.2019, № 2019-FATA-01020A-07 от 19.08.2019, № 2019-FATA-01020A-06 от 05.08.2019, № 2019-FATA-01020F-05 от 27.06.2019, отменяется"
+    },
+    {
+      "source_id": "D30",
+      "target_id": "D33",
+      "page": 2,
+      "clause": "п. 4",
+      "quote": "Действие ДЛГ № 2019-FATA-01020A-09 от 06.09.2019, № 2019-FATA-01020A-07 от 19.08.2019, № 2019-FATA-01020A-06 от 05.08.2019, № 2019-FATA-01020F-05 от 27.06.2019, отменяется"
+    },
+    {
+      "source_id": "D42",
+      "target_id": "D40",
+      "page": 1,
+      "clause": "п. 1",
+      "quote": "С выходом Директивы летной годности № 2020-FATA-02074-14 считать утратившей силу Директиву летной годности № 2018-322-04 от 08.10.2018."
+    }
+  ]
+}

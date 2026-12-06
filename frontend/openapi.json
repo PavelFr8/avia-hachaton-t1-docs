@@ -988,6 +988,45 @@
         }
       }
     },
+    "/api/admin/benchmark-sources/{name}": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Benchmark Source",
+        "operationId": "benchmark_source_api_admin_benchmark_sources__name__get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {},
+              "text/plain": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/help/topics": {
       "get": {
         "tags": [
@@ -1101,6 +1140,13 @@
                 "type": "null"
               }
             ]
+          },
+          "benchmarks": {
+            "items": {
+              "$ref": "#/components/schemas/PairBenchmark"
+            },
+            "type": "array",
+            "title": "Benchmarks"
           },
           "pipeline": {
             "$ref": "#/components/schemas/PipelineMetrics"
@@ -1264,6 +1310,93 @@
           "doc_ids"
         ],
         "title": "AnalysisRun"
+      },
+      "BenchmarkCase": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "tp",
+              "fp",
+              "fn"
+            ],
+            "title": "Outcome"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "left": {
+            "$ref": "#/components/schemas/BenchmarkSide"
+          },
+          "right": {
+            "$ref": "#/components/schemas/BenchmarkSide"
+          },
+          "expected": {
+            "type": "string",
+            "title": "Expected"
+          },
+          "observed": {
+            "type": "string",
+            "title": "Observed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "outcome",
+          "label",
+          "left",
+          "right",
+          "expected",
+          "observed"
+        ],
+        "title": "BenchmarkCase"
+      },
+      "BenchmarkSide": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "title": "File"
+          },
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "location",
+          "quote"
+        ],
+        "title": "BenchmarkSide"
       },
       "Body_upload_documents_api_documents_post": {
         "properties": {
@@ -2988,6 +3121,87 @@
           "force"
         ],
         "title": "Modality"
+      },
+      "PairBenchmark": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "source_kind": {
+            "type": "string",
+            "enum": [
+              "original_pdf",
+              "organizer_pack"
+            ],
+            "title": "Source Kind"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "revision": {
+            "type": "string",
+            "title": "Revision"
+          },
+          "evaluated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Evaluated At"
+          },
+          "gold_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Gold Sha256"
+          },
+          "documents": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Documents"
+          },
+          "tp": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Tp"
+          },
+          "fp": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Fp"
+          },
+          "fn": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Fn"
+          },
+          "cases": {
+            "items": {
+              "$ref": "#/components/schemas/BenchmarkCase"
+            },
+            "type": "array",
+            "title": "Cases"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "source_kind",
+          "scope",
+          "revision",
+          "evaluated_at",
+          "gold_sha256",
+          "documents",
+          "tp",
+          "fp",
+          "fn",
+          "cases"
+        ],
+        "title": "PairBenchmark"
       },
       "PipelineMetrics": {
         "properties": {

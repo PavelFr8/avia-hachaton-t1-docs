@@ -18,6 +18,7 @@ from sbornik.domain.models import (
     FindingFilters,
     LlmMetrics,
     LlmTaskStats,
+    PairBenchmark,
     PipelineMetrics,
     QualityEvidence,
     QualityReport,
@@ -55,6 +56,13 @@ def build_admin_metrics(
 ) -> AdminMetrics:
     runs = repository.list_runs()
     run = repository.get_run(run_id) if run_id else next(iter(runs), None)
+    benchmarks = []
+    for name in ("directive-pairs", "organizer-pairs"):
+        report = _checkpoint(
+            checkpoint_dir / f"{name}-quality.json", PairBenchmark
+        )
+        if report is not None:
+            benchmarks.append(report)
     return AdminMetrics(
         generated_at=clock.now(),
         run_id=run.run_id if run else None,
@@ -69,6 +77,7 @@ def build_admin_metrics(
         controlled=_checkpoint(
             checkpoint_dir / "controlled-quality.json", ControlledQuality
         ),
+        benchmarks=benchmarks,
         pipeline=_pipeline(repository, telemetry, runs, run),
         llm=_llm(telemetry),
         decisions=_decisions(repository, run.run_id if run else None),

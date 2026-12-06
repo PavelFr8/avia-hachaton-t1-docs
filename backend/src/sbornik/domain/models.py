@@ -528,12 +528,53 @@ class ControlledQuality(BaseModel):
         return self
 
 
+class BenchmarkSide(BaseModel):
+    file: str
+    location: str
+    quote: str
+    url: str | None = None
+    sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+
+
+class BenchmarkCase(BaseModel):
+    outcome: Literal["tp", "fp", "fn"]
+    label: str
+    left: BenchmarkSide
+    right: BenchmarkSide
+    expected: str
+    observed: str
+
+
+class PairBenchmark(BaseModel):
+    id: str
+    title: str
+    source_kind: Literal["original_pdf", "organizer_pack"]
+    scope: str
+    revision: str
+    evaluated_at: dt.datetime
+    gold_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    documents: int = Field(gt=0)
+    tp: int = Field(ge=0)
+    fp: int = Field(ge=0)
+    fn: int = Field(ge=0)
+    cases: list[BenchmarkCase]
+
+    @model_validator(mode="after")
+    def counts_match_cases(self):
+        for outcome in ("tp", "fp", "fn"):
+            observed = sum(row.outcome == outcome for row in self.cases)
+            if observed != getattr(self, outcome):
+                raise ValueError(f"{outcome} disagrees with scored cases")
+        return self
+
+
 class AdminMetrics(BaseModel):
     generated_at: dt.datetime
     run_id: str | None
     quality: list[QualityReport]
     evidence: QualityEvidence | None = None
     controlled: ControlledQuality | None = None
+    benchmarks: list[PairBenchmark] = Field(default_factory=list)
     pipeline: PipelineMetrics
     llm: LlmMetrics
     decisions: DecisionMetrics

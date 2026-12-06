@@ -280,6 +280,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/benchmark-sources/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Benchmark Source */
+        get: operations["benchmark_source_api_admin_benchmark_sources__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/help/topics": {
         parameters: {
             query?: never;
@@ -331,6 +348,8 @@ export interface components {
             quality: components["schemas"]["QualityReport"][];
             evidence?: components["schemas"]["QualityEvidence"] | null;
             controlled?: components["schemas"]["ControlledQuality"] | null;
+            /** Benchmarks */
+            benchmarks?: components["schemas"]["PairBenchmark"][];
             pipeline: components["schemas"]["PipelineMetrics"];
             llm: components["schemas"]["LlmMetrics"];
             decisions: components["schemas"]["DecisionMetrics"];
@@ -377,6 +396,35 @@ export interface components {
             llm_invariance?: boolean | null;
             /** Error */
             error?: string | null;
+        };
+        /** BenchmarkCase */
+        BenchmarkCase: {
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "tp" | "fp" | "fn";
+            /** Label */
+            label: string;
+            left: components["schemas"]["BenchmarkSide"];
+            right: components["schemas"]["BenchmarkSide"];
+            /** Expected */
+            expected: string;
+            /** Observed */
+            observed: string;
+        };
+        /** BenchmarkSide */
+        BenchmarkSide: {
+            /** File */
+            file: string;
+            /** Location */
+            location: string;
+            /** Quote */
+            quote: string;
+            /** Url */
+            url?: string | null;
+            /** Sha256 */
+            sha256?: string | null;
         };
         /** Body_upload_documents_api_documents_post */
         Body_upload_documents_api_documents_post: {
@@ -944,6 +992,39 @@ export interface components {
             explicit: boolean;
             /** Raw */
             raw?: string | null;
+        };
+        /** PairBenchmark */
+        PairBenchmark: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Source Kind
+             * @enum {string}
+             */
+            source_kind: "original_pdf" | "organizer_pack";
+            /** Scope */
+            scope: string;
+            /** Revision */
+            revision: string;
+            /**
+             * Evaluated At
+             * Format: date-time
+             */
+            evaluated_at: string;
+            /** Gold Sha256 */
+            gold_sha256: string;
+            /** Documents */
+            documents: number;
+            /** Tp */
+            tp: number;
+            /** Fp */
+            fp: number;
+            /** Fn */
+            fn: number;
+            /** Cases */
+            cases: components["schemas"]["BenchmarkCase"][];
         };
         /** PipelineMetrics */
         PipelineMetrics: {
@@ -1940,6 +2021,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminMetrics"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    benchmark_source_api_admin_benchmark_sources__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "text/plain": unknown;
                 };
             };
             /** @description Validation Error */

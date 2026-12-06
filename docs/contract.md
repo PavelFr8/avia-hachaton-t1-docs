@@ -683,6 +683,7 @@ class AdminMetrics(BaseModel):
     quality: list[QualityReport]        # карточки синтетических наборов A/B
     evidence: QualityEvidence | None   # выборочные проверки исходных PDF
     controlled: ControlledQuality | None  # бинарная оценка пар фрагментов
+    benchmarks: list[PairBenchmark]       # итоги и все TP/FP/FN двух размеченных корпусов
     pipeline: PipelineMetrics
     llm: LlmMetrics
     decisions: DecisionMetrics
@@ -693,6 +694,8 @@ class AdminMetrics(BaseModel):
 - `LLMCallRecord` — шлюз LLM (Пашок) через `TelemetrySink`, который ему передают в конструктор;
 - `QualityReport` — `eval/metrics.py` (Пашок);
 - API собирает `AdminMetrics` из SQLite (прогоны и решения), памяти процесса (этапы и обращения к LLM) и сохранённых замеров. Для `quality` используется `eval/results/latest.json`, при отсутствии файла — поставляемый `eval/checkpoint/regression-quality.json`. Поля `evidence` и `controlled` читаются из `real-quality.json` и `controlled-quality.json` в том же каталоге контрольных результатов. Копии событий пишутся в JSONL в `DATA_DIR/telemetry/`.
+
+В `benchmarks` каждый корпус содержит дату, ревизию, хеш ключа, объём данных и строки `cases` с исходом `tp`, `fp` или `fn`. Для каждой стороны доступны имя файла, место, цитата, контрольная сумма и ссылка на источник при наличии. Счётчики проверяются по строкам. Для двух задач действуют разные критерии зачёта, отдельно описанные в [методике](../eval/README.md).
 
 **Как eval считает совпадение.** Находка совпадает с записью `gold.json`, если:
 - совпала пара (файл, пункт) без учёта порядка;

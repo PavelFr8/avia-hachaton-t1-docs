@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { api, useMocks } from '../api/client'
 import { RULE_LABELS, SEVERITY_LABELS, TYPE_LABELS, VERDICT_LABELS } from '../api/labels'
 import type { components } from '../api/schema'
 import type { AdminMetrics } from '../api/types'
+import { QualityBenchmarks } from '../components/QualityBenchmarks'
 import { TimingChart } from '../components/TimingChart'
 import { PageFrame } from '../components/PageFrame'
 import './WorkspacePages.css'
@@ -51,13 +52,12 @@ const RUN_COUNT_LABELS: Record<keyof Schemas['RunCounts'], string> = {
   findings: 'Находки',
 }
 
-function ratio(value: number | null | undefined): string {
-  if (value == null) return '—'
-  return value.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
-
 function count(value: number | null | undefined): string {
   return value == null ? '—' : value.toLocaleString('ru-RU')
+}
+
+function duration(ms: number | null | undefined): string {
+  return ms === 0 ? '< 1' : count(ms)
 }
 
 function belowThreshold(value: number | null | undefined): boolean {
@@ -73,10 +73,10 @@ function Section({ id, title, children }: { id: string; title: string; children:
   )
 }
 
-function Tiles({ items }: { items: [string, string, boolean?][] }) {
+function Tiles({ items }: { items: ([string, string, boolean?] | null)[] }) {
   return (
     <dl className="tiles">
-      {items.map(([label, value, warn]) => (
+      {items.filter(item => item !== null).map(([label, value, warn]) => (
         <div key={label} className={warn ? 'tile tile--warn' : 'tile'}>
           <dt>{label}</dt>
           <dd>{value}</dd>
@@ -249,42 +249,38 @@ function Breakdown<K extends string>({ title, values, labels }: {
   labels: Record<K, string>
 }) {
   const entries = Object.entries(values).filter(([, value]) => value > 0)
-  return (
-    <div className="breakdown">
-      <h3>{title}</h3>
-      {entries.length === 0 ? (
-        <p className="muted">—</p>
-      ) : (
-        <ul>
-          {entries.map(([key, value]) => (
-            <li key={key}>
-              <span>{labels[key as K] ?? key}</span>
-              <b>{value}</b>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
+  if (!entries.length) return null
+  return <div className="breakdown">
+    <h3>{title}</h3>
+    <ul>{entries.map(([key, value]) => <li key={key}>
+      <span>{labels[key as K] ?? key}</span><b>{value}</b>
+    </li>)}</ul>
+  </div>
 }
 
 function PipelineSection({ pipeline }: { pipeline: AdminMetrics['pipeline'] }) {
   const lastRun = pipeline.last_run
+  const timings = pipeline.stage_timings.filter(timing => timing.last_ms != null || timing.p50_ms != null || timing.p95_ms != null)
+  if (!pipeline.runs_total && !lastRun && !timings.length) {
+    return <Section id="pipeline" title="Конвейер"><p>Проверок документов пока нет.</p></Section>
+  }
   return (
     <Section id="pipeline" title="Конвейер">
       <Tiles
         items={[
           ['Запусков всего', count(pipeline.runs_total)],
-          ['Покрытие извлечения', ratio(pipeline.extraction_coverage)],
-          ['Утверждения, извлечённые правилами', ratio(pipeline.rule_share)],
-          ['Доля утверждений через LLM', ratio(pipeline.llm_assist_share)],
+          pipeline.extraction_coverage == null ? null : ['Покрытие извлечения', percent(pipeline.extraction_coverage)],
+          pipeline.rule_share == null ? null : ['Утверждения, извлечённые правилами', percent(pipeline.rule_share)],
+          pipeline.llm_assist_share ? ['Доля утверждений через LLM', percent(pipeline.llm_assist_share)] : null,
         ]}
       />
       {lastRun && (
         <>
           <h3>Последний запуск</h3>
           <Tiles
-            items={(Object.keys(RUN_COUNT_LABELS) as (keyof typeof RUN_COUNT_LABELS)[]).map((key) => [
+            items={(Object.keys(RUN_COUNT_LABELS) as (keyof typeof RUN_COUNT_LABELS)[])
+              .filter(key => lastRun[key] != null && (key !== 'claims_llm_assist' || lastRun[key] > 0))
+              .map((key) => [
               RUN_COUNT_LABELS[key],
               count(lastRun[key]),
             ])}
@@ -296,7 +292,7 @@ function PipelineSection({ pipeline }: { pipeline: AdminMetrics['pipeline'] }) {
         <Breakdown title="По типам" values={pipeline.findings_by_type} labels={TYPE_LABELS} />
         <Breakdown title="По критичности" values={pipeline.findings_by_severity} labels={SEVERITY_LABELS} />
       </div>
-      {pipeline.stage_timings.length > 0 && (
+      {timings.length > 0 && (
         <div className="corpus-dashboard-scroll"><table className="metrics__table erp-grid">
           <caption className="muted">Время этапов, мс</caption>
           <thead>
@@ -308,12 +304,12 @@ function PipelineSection({ pipeline }: { pipeline: AdminMetrics['pipeline'] }) {
             </tr>
           </thead>
           <tbody>
-            {pipeline.stage_timings.map((timing) => (
+            {timings.map((timing) => (
               <tr key={timing.stage}>
                 <td>{STAGE_LABELS[timing.stage]}</td>
-                <td>{count(timing.last_ms)}</td>
-                <td>{count(timing.p50_ms)}</td>
-                <td>{count(timing.p95_ms)}</td>
+                <td>{duration(timing.last_ms)}</td>
+                <td>{duration(timing.p50_ms)}</td>
+                <td>{duration(timing.p95_ms)}</td>
               </tr>
             ))}
           </tbody>
@@ -324,6 +320,10 @@ function PipelineSection({ pipeline }: { pipeline: AdminMetrics['pipeline'] }) {
 }
 
 function LlmSection({ llm }: { llm: AdminMetrics['llm'] }) {
+  if (!llm.calls) {
+    return <Section id="llm" title="LLM"><p>В этом процессе обращений к модели пока не было.</p></Section>
+  }
+  const tasks = llm.by_task.filter(task => task.calls > 0)
   return (
     <Section id="llm" title="LLM">
       <p className="muted">
@@ -336,13 +336,13 @@ function LlmSection({ llm }: { llm: AdminMetrics['llm'] }) {
           ['Ошибки', count(llm.failures), llm.failures > 0],
           ['Повторы', count(llm.retries)],
           ['Из кэша', count(llm.cache_hits)],
-          ['Токены на вход / выход', `${count(llm.tokens_in)} / ${count(llm.tokens_out)}`],
-          ['Задержка p50 / p95, мс', `${count(llm.latency_ms_p50)} / ${count(llm.latency_ms_p95)}`],
-          ['Ответы по схеме', ratio(llm.schema_valid_rate)],
+          llm.tokens_in == null && llm.tokens_out == null ? null : ['Токены на вход / выход', `${count(llm.tokens_in)} / ${count(llm.tokens_out)}`],
+          llm.latency_ms_p50 == null && llm.latency_ms_p95 == null ? null : ['Задержка p50 / p95, мс', `${count(llm.latency_ms_p50)} / ${count(llm.latency_ms_p95)}`],
+          llm.schema_valid_rate == null ? null : ['Ответы по схеме', percent(llm.schema_valid_rate)],
           ['Отклонено проверкой кода', count(llm.rejected_by_verifier)],
         ]}
       />
-      {llm.by_task.length > 0 && (
+      {tasks.length > 0 && (
         <div className="corpus-dashboard-scroll"><table className="metrics__table erp-grid">
           <thead>
             <tr>
@@ -353,7 +353,7 @@ function LlmSection({ llm }: { llm: AdminMetrics['llm'] }) {
             </tr>
           </thead>
           <tbody>
-            {llm.by_task.map((task) => (
+            {tasks.map((task) => (
               <tr key={task.task}>
                 <td>{LLM_TASK_LABELS[task.task]}</td>
                 <td>{task.calls}</td>
@@ -369,6 +369,9 @@ function LlmSection({ llm }: { llm: AdminMetrics['llm'] }) {
 }
 
 function DecisionsSection({ decisions }: { decisions: AdminMetrics['decisions'] }) {
+  if (!(decisions.accepted + decisions.rejected + decisions.edited)) {
+    return <Section id="decisions" title="Решения эксперта"><p>В журнале пока нет решений.</p></Section>
+  }
   const rules = decisions.by_rule.filter((rule) => rule.accepted + rule.rejected + rule.edited > 0)
   return (
     <Section id="decisions" title="Решения эксперта">
@@ -408,7 +411,16 @@ function DecisionsSection({ decisions }: { decisions: AdminMetrics['decisions'] 
   )
 }
 
+const views = [
+  { href: '#benchmarks', label: 'Точность и полнота', sections: ['#benchmarks'] },
+  { href: '#document-evidence', label: 'Диагностика', sections: ['#document-evidence', '#regression', '#controlled-pairs'] },
+  { href: '#speed', label: 'Скорость', sections: ['#speed'] },
+  { href: '#pipeline', label: 'Работа сервиса', sections: ['#pipeline', '#llm', '#decisions'] },
+]
+
 export function AdminPage() {
+  const { hash, search } = useLocation()
+  const view = views.find(item => item.sections.includes(hash)) ?? views[0]
   const metrics = useQuery({ queryKey: ['admin-metrics'], queryFn: api.getAdminMetrics })
 
   return (
@@ -426,19 +438,22 @@ export function AdminPage() {
         <>
           {useMocks && <p className="quality-demo-note">Открыт демонстрационный режим. Показаны примеры данных для интерфейса.</p>}
           <nav className="quality-nav" aria-label="Разделы метрик">
-            <a href="#document-evidence">Реальные PDF</a>
-            {metrics.data.controlled && <a href="#controlled-pairs">Точность и полнота</a>}
-            <a href="#regression">Регрессионные тесты</a>
-            <a href="#speed">Скорость</a>
-            <a href="#pipeline">Конвейер</a>
+            {views.map(item => <Link key={item.href} to={{ search, hash: item.href }} aria-current={view === item ? 'page' : undefined}>
+              {item.label}
+            </Link>)}
           </nav>
-          <DocumentEvidence evidence={metrics.data.evidence}/>
-          <ControlledSection report={metrics.data.controlled}/>
-          <RegressionSection reports={metrics.data.quality}/>
-          <Section id="speed" title="Время обработки TXT"><TimingChart/></Section>
-          <PipelineSection pipeline={metrics.data.pipeline} />
-          <LlmSection llm={metrics.data.llm} />
-          <DecisionsSection decisions={metrics.data.decisions} />
+          {view.href === '#benchmarks' && <QualityBenchmarks reports={metrics.data.benchmarks}/>}
+          {view.href === '#document-evidence' && <>
+            <DocumentEvidence evidence={metrics.data.evidence}/>
+            <ControlledSection report={metrics.data.controlled}/>
+            <RegressionSection reports={metrics.data.quality}/>
+          </>}
+          {view.href === '#speed' && <Section id="speed" title="Время обработки TXT"><TimingChart/></Section>}
+          {view.href === '#pipeline' && <>
+            <PipelineSection pipeline={metrics.data.pipeline}/>
+            <LlmSection llm={metrics.data.llm}/>
+            <DecisionsSection decisions={metrics.data.decisions}/>
+          </>}
         </>
       )}
     </PageFrame>
