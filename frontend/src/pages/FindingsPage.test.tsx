@@ -150,7 +150,8 @@ it('в колонке «Решение» списка назван выбран�
     decision_id: finding.finding_id.replace('FND-', 'DEC-'), run_id: 'RUN-0001', finding_id: finding.finding_id,
     action, user: 'expert', original_text: null, at: '2026-12-06T10:00:00+03:00', ...(final_text ? { final_text } : {}),
   } })
-  const [ruleChoice, otherSource, custom, rejected, open] = mockFindings
+  const [ruleChoice, otherSource, custom, rejected] = mockFindings
+  const open = mockFindings.find(finding => finding.resolution.requires_expert)!
   const pickSecond = `Принять формулировку из doc4.txt, ${otherSource.claim_b.span.clause_label}: «${otherSource.claim_b.span.quote}».`
   mockFinishedRun([
     decide(ruleChoice, 'accept'),

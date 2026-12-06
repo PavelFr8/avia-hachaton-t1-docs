@@ -84,20 +84,56 @@ def test_level_number_is_used_when_the_type_is_unknown(tmp_path):
     assert doc.priority_level == 3
 
 
-def test_higher_level_wins_by_hierarchy(tmp_path, client):
+def test_compound_header_keeps_source_dates_and_dotted_level(tmp_path):
+    p = tmp_path / "source.md"
+    p.write_text(
+        "Редакция: 2025-03-14. Источник: https://example.org/i. "
+        "Дата получения: 2025-06-02. Уровень документа: 3. (инструкция).\n"
+        "\n## 1. Порядок\n\nДокумент применяется на участке.",
+        encoding="utf-8",
+    )
+    doc = parse_document(p, "DOC-001").document
+    assert doc.source_url == "https://example.org/i"
+    assert doc.retrieved_at == date(2025, 6, 2)
+    assert doc.version_date == date(2025, 3, 14)
+    assert (doc.doc_type, doc.priority_level) == ("instruction", 3)
+    assert doc.warnings == []
+
+
+def _hierarchy_run(client, tmp_path, sources):
     paths = []
-    for name, text in (
-        ("doc01.md", RULES),
-        ("doc02.md", STANDARD),
-        ("doc03.md", INSTRUCTION),
-    ):
+    for name, text in sources:
         path = tmp_path / name
         path.write_text(text, encoding="utf-8")
         paths.append(path)
     documents = upload(client, paths)
     doc_by_file = {doc["file_name"]: doc["doc_id"] for doc in documents}
     run = analyze(client)
-    findings = client.get(f"/api/analyses/{run['run_id']}/findings").json()
+    url = f"/api/analyses/{run['run_id']}"
+    return doc_by_file, url, client.get(f"{url}/findings").json()
+
+
+def test_higher_level_wins_by_hierarchy(tmp_path, client):
+    docs, _, findings = _hierarchy_run(
+        client, tmp_path, [("doc02.md", STANDARD), ("doc03.md", INSTRUCTION)]
+    )
+    (finding,) = findings
+    assert finding["resolution"]["rule"] == "hierarchy"
+    assert finding["resolution"]["winner_doc_id"] == docs["doc02.md"]
+    assert finding["proposal"]["target_doc_id"] == docs["doc03.md"]
+    assert finding["proposal"]["replace_to"] == "15 кг"
+
+
+def test_third_higher_source_supplies_both_target_values(tmp_path, client):
+    doc_by_file, url, findings = _hierarchy_run(
+        client,
+        tmp_path,
+        [
+            ("doc01.md", RULES),
+            ("doc02.md", STANDARD),
+            ("doc03.md", INSTRUCTION),
+        ],
+    )
 
     winners = {}
     for finding in findings:
@@ -118,6 +154,16 @@ def test_higher_level_wins_by_hierarchy(tmp_path, client):
         rules_id,
     )
     assert winners[frozenset((standard_id, instruction_id))] == (
-        "hierarchy",
-        standard_id,
+        "expert",
+        None,
     )
+    (group,) = client.get(f"{url}/groups").json()
+    assert group["actionable"]
+    assert [
+        m["doc_id"] for m in group["members"] if m["status"] == "source"
+    ] == [rules_id]
+    assert {
+        m["doc_id"]: (m["replace_from"], m["replace_to"])
+        for m in group["members"]
+        if m["status"] == "change"
+    } == {standard_id: ("15 кг", "12 кг"), instruction_id: ("18 кг", "12 кг")}

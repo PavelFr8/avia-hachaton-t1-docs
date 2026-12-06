@@ -44,6 +44,22 @@ describe('карточка находки', () => {
     expect(screen.getByText('Требуется решение эксперта')).toBeTruthy()
     expect(screen.getByText(finding.resolution.reason)).toBeTruthy()
     expect(screen.queryByText('Предложенная правка')).toBeNull()
+    expect(screen.queryByText('Источник выбранной формулировки')).toBeNull()
+  })
+
+  it('показывает точную замену, её адрес, источник формулировки и отдельное основание', () => {
+    const finding = { ...mockFindings[0], decision: null }
+    const proposal = finding.proposal!
+    const winner = [finding.claim_a, finding.claim_b].find(claim => claim.claim_id === finding.resolution.winner_claim_id)!
+    renderCard(finding)
+    const review = within(screen.getByRole('region', { name: 'Решение' }))
+    expect(review.getByText('Где изменить').nextElementSibling?.textContent)
+      .toBe(documents[proposal.target_doc_id].file_name + ' · п. ' + proposal.target_clause)
+    expect(review.getByText('Заменить').nextElementSibling?.textContent).toBe(proposal.replace_from)
+    expect(review.getByText('На').nextElementSibling?.textContent).toBe(proposal.replace_to)
+    expect(review.getByText('Источник выбранной формулировки').nextElementSibling?.textContent)
+      .toBe(documents[winner.doc_id].file_name + ' · ' + winner.span.clause_label)
+    expect(review.getByText('Основание выбора').nextElementSibling?.textContent).toBe(finding.resolution.reason)
   })
 
   it('показывает значение и дату редакции рядом с каждой цитатой', () => {
@@ -61,7 +77,7 @@ describe('карточка находки', () => {
   it('указывает источник варианта, выбранного анализатором', () => {
     const finding = mockFindings.find((f) => f.resolution.winner_claim_id)!
     renderCard(finding)
-    const source = screen.getByText('Выбранный вариант').closest('figure')!
+    const source = screen.getByText('Выбор по правилу').closest('figure')!
     const winning = [finding.claim_a, finding.claim_b].find(
       (claim) => claim.claim_id === finding.resolution.winner_claim_id,
     )!

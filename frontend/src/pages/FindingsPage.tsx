@@ -6,6 +6,7 @@ import { analysisFailureText, RUN_STATUS_LABELS, SEVERITY_LABELS, TYPE_LABELS, V
 import type { Document, Finding } from '../api/types'
 import { ExportDialog } from '../components/ExportDialog'
 import { FindingCard } from '../components/FindingCard'
+import { RequirementGroups } from '../components/RequirementGroups'
 import { FindingsTable } from '../components/FindingsTable'
 import { findingSubject } from '../components/reviewPresentation'
 import { DEFAULT_SORT, orderFindings, type Sort } from '../findings/sort'
@@ -77,6 +78,7 @@ export function FindingsPage() {
   const totals = summarize(list, byId)
   const canExport = status === 'done' && !useMocks
   const allDecided = list.length > 0 && list.every(f => f.decision)
+  const showGroups = params.get('view') === 'groups'
   const filtered = FILTER_KEYS.some(key => params.get(key))
 
   return <section className={'studio-review erp-page' + (selected ? ' erp-has-detail' : '')} aria-labelledby="findings-title">
@@ -89,14 +91,19 @@ export function FindingsPage() {
       <Link className="erp-btn erp-primary" to="/documents">＋ Новая проверка</Link>
       {canExport && <button type="button" className="erp-btn" onClick={() => setExportOpen(true)}>Выгрузить</button>}
       <button type="button" className="erp-btn" onClick={() => { void run.refetch(); void findings.refetch() }}>Обновить</button>
+      {status === 'done' && (run.data?.doc_ids.length ?? 0) >= 2 && <button type="button" className="erp-btn"
+        onClick={() => update({ view: showGroups ? null : 'groups', finding: null })}>
+        {showGroups ? 'К списку находок' : 'По требованиям'}
+      </button>}
       <p className="erp-note">Материал для проверки экспертом. Вердикт и приоритет рассчитаны по правилам, решение принимает эксперт.</p>
     </div>
     {status === 'failed' && <p role="alert" className="erp-alert">{analysisFailureText(run.data?.error)}</p>}
     {(!status || !['done', 'failed'].includes(status)) && <p role="status" className="erp-alert">Идёт анализ{run.data?.stage && ` · ${run.data.stage}`}</p>}
     {status === 'done' && findings.isLoading && <p role="status" className="erp-alert">Загружаем находки…</p>}
-    {status === 'done' && findings.isSuccess && list.length === 0 && <div className="rv-empty"><h2>Расхождений не найдено</h2>
+    {status === 'done' && !showGroups && findings.isSuccess && list.length === 0 && <div className="rv-empty"><h2>Расхождений не найдено</h2>
       <p>Правила не нашли противоречий между документами.</p><Link className="rv-btn" to="/documents">К документам</Link></div>}
-    {status === 'done' && list.length > 0 && <>
+    {status === 'done' && showGroups && <RequirementGroups key={runId} runId={runId} documents={byId} findings={list} />}
+    {status === 'done' && !showGroups && list.length > 0 && <>
       {allDecided && canExport && <div className="rv-finish" role="status" aria-label="Разбор завершён">
         <p><strong>Все находки разобраны.</strong> Выгрузите отчёт вместе с согласованными копиями документов.</p>
         <button type="button" className="erp-btn erp-primary" onClick={() => setExportOpen(true)}>Выгрузить отчёт</button>

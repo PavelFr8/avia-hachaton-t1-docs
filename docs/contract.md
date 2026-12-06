@@ -46,7 +46,7 @@
 |---|---|---|
 | `DocType` | `normative`, `standard`, `regulation`, `instruction`, `notice`, `drawing`, `other` | норматив/ФАП, ГОСТ/стандарт/СТО, регламент, инструкция, извещение, чертёж |
 | `DocStatus` | `active`, `superseded`, `cancelled`, `unknown` | по шапке или по правке человека |
-| `FileFormat` | `txt`, `docx`, `pdf`, `xlsx`, `md` | `md` читается как текст: цитаты дословные, `#` перед номером пункта допустим |
+| `FileFormat` | `txt`, `md`, `docx`, `pdf`, `xlsx` | В Markdown распознаются нумерованные заголовки с `#`. Цитаты сохраняют исходную разметку. |
 | `ClaimKind` | `quantity`, `requirement`, `definition`, `reference`, `metadata` | количество; требование к действию; определение термина; ссылка на документ; поле шапки |
 | `Dimension` | `length`, `mass`, `pressure`, `temperature`, `torque`, `speed`, `ratio`, `calendar_time`, `flight_hours`, `flight_cycles`, `landings`, `count`, `date`, `none` | наработка (`flight_hours`, `flight_cycles`, `landings`) в календарное время не переводится |
 | `ValueKind` | `exact`, `range`, `date`, `text` | `exact`: `low == high`; `range`: любая граница может быть `null` (= бесконечность) |
@@ -420,11 +420,14 @@ def analyze(
     claims: list[Claim],
     settings: AnalysisSettings,
     llm: LLMGateway | None,
+    *,
+    source_documents: Iterable[ParsedDocument] = (),
 ) -> list[Finding]:
-    """Пары → условия → проверки → выбор варианта R1–R6 → критичность и
-    уверенность. Тексты explanation/proposal — по шаблону. LLM — только
-    задачи same_subject и definition_equivalence как вспомогательный
-    сигнал. Вердикт, правило и победитель не зависят от ответа LLM."""
+    """Сравнивает утверждения с учётом условий и правил R1–R6.
+    По разобранным источникам проверяет точный пункт в другой редакции
+    и внутренние расхождения. В одном документе проверяются отдельные
+    нумерованные пункты с общим родителем и явно совпадающим предметом.
+    При расхождении такого рода обе цитаты передаются эксперту."""
 
 def explain(
     findings: list[Finding],
@@ -500,6 +503,8 @@ class TelemetrySink(Protocol):
 | `GET /api/analyses/{run_id}` | — | `AnalysisRun`; фронт опрашивает раз в 1 с до `done`/`failed` | 200, 404 |
 | `GET /api/analyses/{run_id}/findings` | query: `verdict`, `type`, `severity`, `doc_id` | `list[Finding]` | 200, 404 |
 | `GET /api/analyses/{run_id}/findings/{finding_id}` | — | `Finding` | 200, 404 |
+| `GET /api/analyses/{run_id}/groups` | — | Сводки по требованиям из снимка завершённого прогона. Для каждого пункта указаны источник, уровень, значение и предложенная замена | 200, 404, 409 |
+| `POST /api/analyses/{run_id}/groups/{group_id}/accept` | — | Сводка с `accepted=true`. Одной операцией записываются решения по целевым пунктам. Повторный запрос возвращает тот же результат. При разногласии старших источников или с предыдущим решением редактора возвращается 409 | 201, 404, 409 |
 | `GET /api/analyses/{run_id}/findings/{finding_id}/cascade` | — | `list[CascadeItem]` | 200, 404; пока 501 |
 | `POST /api/analyses/{run_id}/findings/{finding_id}/decisions` | `DecisionIn` | `Decision` | 201, 404, 422 (edit без `final_text`) |
 | `GET /api/decisions` | query: `run_id` | `list[Decision]` — журнал | 200 |
@@ -532,7 +537,7 @@ class TelemetrySink(Protocol):
      "source_url": null, "file_name": "doc1_normy_to.txt"}
   ],
   "claims": [
-    {"claim_id": "CLM-0002", "doc_id": "DOC-001", "location": "п. 5.1, стр. —",
+    {"claim_id": "CLM-0002", "doc_id": "DOC-001", "location": "п. 5.1, строка 20",
      "entity": "кронштейн КК-7", "attribute": "зазор в шарнирном соединении",
      "value": "не более 0,5", "unit": "мм", "modality": null,
      "quote": "Зазор в шарнирном соединении кронштейна КК-7 — не более 0,5 мм."}
@@ -549,7 +554,8 @@ class TelemetrySink(Protocol):
 ```
 
 - В `conflicts` попадают **все** находки, вердикт — в поле `verdict`.
-- `location` собирается из `clause_label` и `page`, например «п. 4.2, стр. 7». Если страницы нет — «стр. —».
+- Полный отчёт сохраняет снимок карточки документа на дату прогона, включая `source_url`, `retrieved_at` и `sha256`. В `claims` сохраняются `term`, `action`, `dimension` и `modality_details` с полярностью и исходной формулировкой. В `conflicts` поля `resolution`, `proposal_details` и `confidence_parts` содержат основание решения и идентификаторы источников, точную замену и составляющие оценки уверенности соответственно.
+- В `location` выводятся пункт и страница, например «п. 4.2, стр. 7». В текстах без деления на страницы выводится номер строки из исходника.
 - `modality` — значение `force`; `may` + `negative` выгружается как `may_not`.
 
 ## 7. Телеметрия и метрики

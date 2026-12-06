@@ -3,10 +3,13 @@ import { chosenVariant } from './reviewPresentation'
 
 const VARIANT_ICONS: Record<string, string> = { 'Новый вариант': '✎', 'Отклонено': '✕' }
 
-/** Статус находки: какой вариант выбрал эксперт, или «Требует решения». */
 export function FindingStatus({ finding }: { finding: Finding }) {
   const variant = chosenVariant(finding)
-  return <span className="rv-badge" data-done={Boolean(variant)} data-action={finding.decision?.action}>
-    <span aria-hidden="true">{variant ? VARIANT_ICONS[variant] ?? '✓' : '⚠'}</span> <span>{variant ?? 'Требует решения'}</span>
+  const pending = finding.resolution.requires_expert ? 'Нужен эксперт'
+    : finding.proposal ? 'Есть рекомендация' : 'Ожидает подтверждения'
+  return <span className="rv-badge" data-expert={!variant && finding.resolution.requires_expert} data-action={finding.decision?.action}>
+    {variant && <span aria-hidden="true">{VARIANT_ICONS[variant] ?? '✓'} </span>}
+    {!variant && finding.resolution.requires_expert && <span aria-hidden="true">⚠ </span>}
+    <span>{variant ?? pending}</span>
   </span>
 }

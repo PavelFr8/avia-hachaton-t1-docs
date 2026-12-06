@@ -85,6 +85,20 @@ _TEMPLATE = """<!DOCTYPE html>
   {% endfor %}
 </table>
 
+{% if report.groups %}
+<h2>Сводка по требованиям</h2>
+{% for group in report.groups %}
+<h3>{{ group.subject }}</h3>
+<p>{{ group.reason }}</p>
+<table>
+  <tr><th>Файл и пункт</th><th>Уровень</th>
+      <th>Значение</th><th>Действие</th></tr>
+  {% for row in group.rows %}
+    <tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+  {% endfor %}
+</table>
+{% endfor %}
+{% endif %}
 <h2>Находки</h2>
 {% for f in report.findings %}
 <article data-verdict="{{ f.verdict_code }}">

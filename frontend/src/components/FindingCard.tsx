@@ -64,6 +64,8 @@ export function FindingCard({ finding, documents }: CardProps) {
       const key = ['findings', decision.run_id]
       queryClient.setQueriesData<Finding[]>({ queryKey: key }, current => current?.map(row => row.finding_id === decision.finding_id ? { ...row, decision } : row))
       void queryClient.invalidateQueries({ queryKey: key })
+      void queryClient.invalidateQueries({ queryKey: ['requirement-groups', decision.run_id] })
+      void queryClient.invalidateQueries({ queryKey: ['decisions'] })
       void queryClient.invalidateQueries({ queryKey: ['admin-metrics'] })
     },
   })
@@ -99,6 +101,10 @@ export function FindingCard({ finding, documents }: CardProps) {
     : proposal?.text ?? resolution.reason
   const manual = resolution.requires_expert
   const canChooseSource = Boolean(proposal || (manual && finding.verdict === 'conflict'))
+  const winningDocId = winner?.doc_id ?? resolution.winner_doc_id
+  const winningSpan = winner?.span ?? finding.supporting_spans.find(span => span.doc_id === winningDocId)
+  const targetSpan = proposal && [claim_a.span, claim_b.span].find(span =>
+    span.doc_id === proposal.target_doc_id && span.clause === proposal.target_clause)
   const save = (action: DecisionIn['action']) => {
     if (decide.isPending) return
     decide.mutate({ action, user: 'expert', ...(comment.trim() ? { comment: comment.trim() } : {}), ...(action === 'edit' ? { final_text: preview.trim() } : {}) })
@@ -115,6 +121,30 @@ export function FindingCard({ finding, documents }: CardProps) {
       </div>
     </div>
     <div className="rv-board">
+      <section className="rv-proposal" aria-label="Решение">
+        <h3>{manual ? 'Требуется решение эксперта' : proposal ? 'Предложенная правка' : 'Вывод проверки'}</h3>
+        {proposal && !manual && <>
+          <dl className="rv-replacement">
+            <dt>Где изменить</dt>
+            <dd>{documents[proposal.target_doc_id]?.file_name ?? proposal.target_doc_id}{proposal.target_clause && ` · ${targetSpan?.clause_label ?? 'п. ' + proposal.target_clause}`}</dd>
+            {proposal.replace_from && proposal.replace_to && <>
+              <dt>Заменить</dt><dd><del>{proposal.replace_from}</del></dd>
+              <dt>На</dt><dd><ins>{proposal.replace_to}</ins></dd>
+            </>}
+            {winningDocId && <>
+              <dt>Источник выбранной формулировки</dt>
+              <dd>{documents[winningDocId]?.file_name ?? winningDocId}{winningSpan && ` · ${winningSpan.clause_label}`}</dd>
+            </>}
+            {resolution.reason && <><dt>Основание выбора</dt><dd>{resolution.reason}</dd></>}
+          </dl>
+          {proposal.replace_from && proposal.replace_to
+            ? <details><summary>Текст предложения</summary><p>{proposal.text}</p></details>
+            : <p>{proposal.text}</p>}
+        </>}
+        {(manual || !proposal) && resolution.reason && <p>{resolution.reason}</p>}
+        {manual && resolution.missing_data.length > 0 && <p>{resolution.missing_data.join('; ')}</p>}
+        {manual && resolution.hints.length > 0 && <ul>{resolution.hints.map(hint => <li key={hint}>{hint}</li>)}</ul>}
+      </section>
       <div className="rv-sources">{[claim_a, claim_b].map((claim, index) => {
         const span = claim.span
         const value = evidenceValue(claim)
@@ -151,14 +181,7 @@ export function FindingCard({ finding, documents }: CardProps) {
           {editing && <label className="rv-field">Текст решения<textarea value={text} onChange={e => setText(e.target.value)} rows={3}/></label>}
           <details className="rv-comment"><summary>＋ &nbsp; Комментарий</summary><label className="rv-field">Комментарий к решению<textarea rows={2} value={comment} onChange={e => setComment(e.target.value)}/></label></details>
         </>}
-        <section className="rv-proposal" aria-label="Решение">
-          <h3>{manual ? 'Требуется решение эксперта' : proposal ? 'Предложенная правка' : 'Правка не предложена'}</h3>
-          <p>{manual ? resolution.reason : saved?.final_text ?? preview}</p>
-          {manual && resolution.missing_data.length > 0 && <p>{resolution.missing_data.join('; ')}</p>}
-          {manual && resolution.hints.length > 0 && <ul>{resolution.hints.map(hint => <li key={hint}>{hint}</li>)}</ul>}
-          {manual && (editing || alternative) && <p>{preview}</p>}
-          {proposal && !editing && !alternative && <small>{documents[proposal.target_doc_id]?.file_name ?? proposal.target_doc_id}{proposal.target_clause && ` · п. ${proposal.target_clause}`}</small>}
-        </section>
+        {!saved && alternative && !editing && <p className="rv-choice-preview">{preview}</p>}
         {!saved && <div className="rv-actions">
           {(!manual || editing || alternative) && <button ref={saveButton} aria-keyshortcuts="Control+Enter Meta+Enter" type="button" className="rv-btn rv-primary" disabled={decide.isPending || ((editing || alternative) && !preview.trim())} onClick={() => save(editing || alternative ? 'edit' : 'accept')}>
             {editing || alternative ? 'Сохранить решение' : proposal ? 'Принять' : 'Подтвердить вывод'} <kbd aria-hidden="true">Ctrl ↵</kbd>
