@@ -53,7 +53,7 @@ def directive_identity(text, document):
     if (
         not raw
         or not re.fullmatch(
-            r"директива\s+л[её]тной\s+годности",
+            r"директива\s+л[её]тной\s+год[ни]ости",
             document.get("title") or "",
             re.I,
         )
@@ -73,6 +73,7 @@ def revoked_directive(text, patterns):
     for pattern in (
         patterns["revoke_directive"],
         patterns["directive_revoked"],
+        patterns["directive_works_stopped"],
         _ENDS,
     ):
         match = pattern.search(text)

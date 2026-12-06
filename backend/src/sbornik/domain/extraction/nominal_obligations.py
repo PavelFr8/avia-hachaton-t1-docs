@@ -132,6 +132,24 @@ _UNINTERPRETED_HEADING = re.compile(
     re.I,
 )
 _EVENT_PREFIX = re.compile(r"(?:после|перед|при)\s+.+", re.I)
+# «В случае» with a verbal noun names the same event as «при».
+_IN_CASE = re.compile(
+    r"в\s+случае\s+(?P<noun>[а-яё]+)(?P<rest>(?:\s+\S+)*)", re.I
+)
+# Light words that only introduce the named procedure.
+_LIGHT_LEADS = {
+    "",
+    "выполнить",
+    "провести",
+    "выполнять",
+    "проводить",
+    "произвести",
+    "осуществить",
+    "выполнение",
+    "проведение",
+    "осуществление",
+    "производство",
+}
 _VERBAL_TRANSFER = re.compile(
     r"когда\s+(?P<object>[а-яё -]+?)\s+"
     r"(?P<verb>передают|возвращают|выдают)\s+(?P<recipient>[а-яё]+)",
@@ -178,9 +196,25 @@ def _genitive_argument(words):
     return " ".join(result) if head_read else None
 
 
+def _in_case_event(event):
+    """«в случае обнаружения заеданий» → «при обнаружении заеданий»."""
+    match = _IN_CASE.fullmatch(event.strip())
+    if match is None:
+        return None
+    for form in _forms(match["noun"]):
+        if form.tag.POS == "NOUN" and form.tag.case == "gent":
+            located = form.inflect({"loct"})
+            if located:
+                return f"при {located.word} {match['rest']}".strip()
+    return None
+
+
 def _event_key(event):
+    # A wrapped PDF line does not change the event.
+    event = " ".join(event.split())
     if mode := _MODE.fullmatch(event):
         return mode["name"].casefold()
+    event = _in_case_event(event) or event
     if _EVENT_PREFIX.fullmatch(event) and all(
         _WORD.fullmatch(word) for word in event.split()
     ):
@@ -209,11 +243,7 @@ def _actor_event(prefix, modal):
     event = prefix.strip(" ,")
     # A dative in an event can denote the recipient. Accept a dative actor
     # only in its own clause or immediately before an unqualified modal.
-    personal = (
-        modal.raw.lower()
-        .removeprefix("не ")
-        .startswith(("обязан", "не обязан", "долж", "вправе", "может"))
-    )
+    personal = _personal(modal)
     chunk, comma, remaining = prefix.rpartition(",")
     before, _, last = remaining.strip().rpartition(" ")
     case = "nomn" if personal else "datv"
@@ -226,6 +256,88 @@ def _actor_event(prefix, modal):
                     return None, None
                 break
     return actor, event
+
+
+def _personal(modal):
+    return (
+        modal.raw.lower()
+        .removeprefix("не ")
+        .startswith(("обязан", "не обязан", "долж", "вправе", "может"))
+    )
+
+
+def _split_modifiers(lead, head_form):
+    """«выполнение детального» → («выполнение», [«детального»]).
+
+    Only adjectives in the case of a nominal action head are taken. They
+    stay in the action name: a detailed inspection is a different task.
+    """
+    lead = lead.strip()
+    modifiers = []
+    if head_form.tag.POS != "NOUN":
+        return lead, modifiers
+    while True:
+        last = re.search(r"(?:^|\s)(\S+)$", lead)
+        if last is None or not any(
+            p.tag.POS in {"ADJF", "PRTF"} and p.tag.case == head_form.tag.case
+            for p in _forms(last[1])
+        ):
+            return lead, modifiers
+        modifiers.insert(0, last[1])
+        lead = lead[: last.start()].strip()
+
+
+def _named_action(name, modifiers):
+    """Agree the modifiers with the canonical action noun."""
+    gender = _forms(name)[0].tag.gender
+    words = []
+    for word in modifiers:
+        form = next(
+            (p for p in _forms(word) if p.tag.POS in {"ADJF", "PRTF"}), None
+        )
+        grammemes = {"nomn", "sing", gender} if gender else {"nomn"}
+        agreed = form.inflect(grammemes) if form else None
+        if agreed is None:
+            return None
+        words.append(agreed.word)
+    return " ".join([*words, name])
+
+
+def _preceding_object(prefix):
+    """«При обнаружении заеданий подшипник» → event and object words.
+
+    An inanimate noun in the nominative or accusative case, with agreeing
+    adjectives, directly before the modal and infinitive is its object.
+    """
+    tokens = list(_WORD.finditer(prefix))
+    taken = 0
+    for token in reversed(tokens):
+        forms = _forms(token[0])
+        if taken == 0:
+            fits = any(
+                p.tag.POS == "NOUN"
+                and p.tag.case in {"nomn", "accs"}
+                and "anim" not in p.tag
+                for p in forms
+            )
+        else:
+            fits = any(
+                p.tag.POS in {"ADJF", "PRTF"}
+                and p.tag.case in {"nomn", "accs"}
+                for p in forms
+            )
+        if not fits:
+            break
+        taken += 1
+    if taken == 0:
+        return prefix, []
+    first = tokens[len(tokens) - taken]
+    if prefix[first.start() :].strip() != " ".join(
+        t[0] for t in tokens[len(tokens) - taken :]
+    ):
+        return prefix, []
+    words = [t[0] for t in tokens[len(tokens) - taken :]]
+    return prefix[: first.start()].strip(" ,"), words
 
 
 def _procedure_parts(text, modal, heads):
@@ -257,27 +369,31 @@ def _procedure_parts(text, modal, heads):
         )
         if form is None:
             continue
-        lead = side[: head.start()].strip()
-        if after and lead.casefold() not in {
-            "",
-            "выполнить",
-            "провести",
-            "выполнять",
-            "проводить",
-            "произвести",
-            "осуществить",
-        }:
+        lead, modifiers = _split_modifiers(side[: head.start()], form)
+        if after and lead.casefold() not in _LIGHT_LEADS:
             continue
         prefix = before if after else lead
+        tail = side[head.end() :].strip()
+        object_words = []
+        if form.tag.POS == "INFN" and not tail and not _personal(modal):
+            # «Панель разрешается снимать»: the object precedes the verb.
+            prefix, object_words = _preceding_object(prefix)
         actor, event = _actor_event(prefix, modal)
+        condition = None
+        if event and not _event_key(event) and prefix.rstrip().endswith(","):
+            # «На двигателях, имеющих …, снятие панелей допускается не
+            # выполнять»: the action is read, the condition stays open.
+            condition, actor, event = prefix.strip(" ,"), None, ""
         if event is None or (event and not _event_key(event)):
             continue
         if trailing_event:
             if event:
                 continue
             event = trailing_event
-        tail = side[head.end() :].strip()
-        trailing = re.search(r"\s+((?:после|перед|при)\s+.+)$", tail, re.I)
+        # PDF lines wrap inside a condition, so «.» must cross newlines.
+        trailing = re.search(
+            r"\s+((?:после|перед|при|в\s+случае)\s+.+)$", tail, re.I | re.S
+        )
         if trailing:
             if event or not _event_key(trailing[1]):
                 continue
@@ -286,7 +402,7 @@ def _procedure_parts(text, modal, heads):
             tail = re.sub(
                 r"\s+(?:выполняется|проводится)$", "", tail, flags=re.I
             )
-        words = tail.split()
+        words = object_words or tail.split()
         if not words or not all(_WORD.fullmatch(w) for w in words):
             continue
         if not all(
@@ -301,9 +417,11 @@ def _procedure_parts(text, modal, heads):
             if form.tag.POS == "INFN"
             else tail.casefold()
         )
-        if obj:
-            name = heads[form.normal_form.replace("ё", "е")]
-            return f"{name} {obj}", obj, actor, event
+        name = _named_action(
+            heads[form.normal_form.replace("ё", "е")], modifiers
+        )
+        if obj and name:
+            return f"{name} {obj}", obj, actor, event, condition
     return None
 
 
@@ -314,8 +432,12 @@ def identify_procedure(text, base, modal, parents, heads):
     parts = _procedure_parts(text, modal, heads)
     if not parts:
         return False
-    action, obj, actor, event = parts
+    action, obj, actor, event, condition = parts
     scope = base["scope"]
+    if condition:
+        for field in ("unresolved", "raw"):
+            if condition not in scope.setdefault(field, []):
+                scope[field].append(condition)
     events = [event] if event else []
     for parent in parents:
         inherited = parent_event(parent)
@@ -335,6 +457,13 @@ def identify_procedure(text, base, modal, parents, heads):
         for field, value in ((kind, phase), ("raw", raw)):
             if value not in scope.setdefault(field, []):
                 scope[field].append(value)
+    if event and scope.get("unresolved"):
+        # «в случае …» is now a read event, not an open condition.
+        scope["unresolved"] = [
+            raw
+            for raw in scope["unresolved"]
+            if raw.casefold().split() != event.casefold().split()
+        ]
     entity = actor or base["entity"] or obj
     base.update(
         entity=entity,
@@ -383,3 +512,44 @@ def attach_named_delegations(source, pieces):
                 continue
         result.append((left, right, fields))
     return result
+
+
+# The object phrase ends at punctuation or at a condition or reference.
+_ACTION_END = re.compile(
+    r"[,;:.!?()]|\s(?:после|перед|при|если|согласно|в\s+случае|"
+    r"в\s+соответствии|см)\b",
+    re.I,
+)
+_MAX_OBJECT_WORDS = 8
+
+
+def verb_action(text, modal):
+    """Name an action outside the procedure dictionary by its verb.
+
+    «необходимо отсоединить соседнюю линию» → «отсоединить соседнюю линию»,
+    «должны быть убраны все предметы» → «убрать все предметы». The phrase
+    is kept as written, so only identical actions share a key.
+    """
+    if modal.raw.casefold() in {"может", "могут"}:
+        # «может привести к травмированию» states a risk, not a duty.
+        return None
+    after = text[modal.end :]
+    end = _ACTION_END.search(after)
+    words = after[: end.start() if end else len(after)].split()
+    if len(words) > 1 and words[0].casefold() == "быть":
+        part = "PRTS"
+        verb_word, rest = words[1], words[2:]
+    elif words:
+        part = "INFN"
+        verb_word, rest = words[0], words[1:]
+    else:
+        return None
+    verb = next((p for p in _forms(verb_word) if p.tag.POS == part), None)
+    if (
+        verb is None
+        or not rest
+        or len(rest) > _MAX_OBJECT_WORDS
+        or not all(_WORD.fullmatch(word) for word in rest)
+    ):
+        return None
+    return " ".join([verb.normal_form, *(w.casefold() for w in rest)])

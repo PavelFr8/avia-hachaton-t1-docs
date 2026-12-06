@@ -161,12 +161,16 @@ def analyze(
         settings.analysis_date,
         sources,
     )
-    evaluations.extend(
+    revocations = list(
         directive_evaluations(documents_by_id, claims, settings.analysis_date)
     )
+    evaluations.extend(revocations)
     evaluations.extend(
         _renamed_documents(documents_by_id, claims, settings.analysis_date)
     )
+    # A directive revoked by an uploaded directive is no longer in force.
+    # Its requirements are reported once, as the revocation, not compared.
+    revoked = {evaluation.stale_edition_of for _, _, evaluation in revocations}
     evaluations.extend(schedule_reviews(claims))
     keys = {
         claim.claim_id: _claim_key(
@@ -174,7 +178,11 @@ def analyze(
         )
         for claim in claims
     }
-    pairs = _candidate_pairs(claims, covered_refs, keys)
+    pairs = [
+        (claim_a, claim_b)
+        for claim_a, claim_b in _candidate_pairs(claims, covered_refs, keys)
+        if not {claim_a.doc_id, claim_b.doc_id} & revoked
+    ]
     paired = {frozenset((a.claim_id, b.claim_id)) for a, b in pairs}
     for claim_a, claim_b in slot_pairs(
         claims,
@@ -184,6 +192,8 @@ def analyze(
             for doc_id, document in documents_by_id.items()
         },
     ):
+        if {claim_a.doc_id, claim_b.doc_id} & revoked:
+            continue
         if frozenset((claim_a.claim_id, claim_b.claim_id)) not in paired:
             pairs.append(_ordered_pair(claim_a, claim_b))
 
@@ -230,6 +240,8 @@ def analyze(
         sources.values(), claims, keys, comparison_quote
     ):
         if frozenset((a.claim_id, b.claim_id)) in known:
+            continue
+        if {a.doc_id, b.doc_id} & revoked:
             continue
         doc = documents_by_id[a.doc_id]
         if not doc.operative_on(settings.analysis_date):

@@ -61,6 +61,7 @@ from sbornik.domain.extraction.nominal_obligations import (
     event_evidence,
     identify_procedure,
     PROCEDURE_METHOD,
+    verb_action,
 )
 from sbornik.domain.extraction.numeric import (
     compile_numeric_rules,
@@ -110,7 +111,12 @@ def load_lexicons(path: Path) -> Lexicons:
 
     patterns = read("claims.yaml")
     reader = read("txt_reader.yaml")["patterns"]
-    for key in ("body_supersedes", "revoke_directive", "directive_revoked"):
+    for key in (
+        "body_supersedes",
+        "revoke_directive",
+        "directive_revoked",
+        "directive_works_stopped",
+    ):
         patterns[key] = reader[key]
     modality = read("modality.yaml")
     return Lexicons(
@@ -436,6 +442,8 @@ def _requirement_fields(
             text, base, modality, parents, lexicons.procedure_heads
         ):
             method = PROCEDURE_METHOD
+        elif not base["action"]:
+            base["action"] = verb_action(text, modality)
         return [
             dict(
                 base,
