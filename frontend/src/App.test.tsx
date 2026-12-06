@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
 import { App } from './App'
@@ -21,21 +21,10 @@ function open(path: string) {
 it('opens the studio home and links to real uploads even before the first run', async () => {
   open('/')
   expect(await screen.findByRole('heading', { name: /Проверка документов/i })).toBeTruthy()
-  expect(screen.getByRole('link', { name: 'Новая проверка' }).getAttribute('href')).toBe('/documents')
-  expect(screen.getByRole('heading', { name: 'Команда CLODEX' })).toBeTruthy()
-  expect(screen.getAllByRole('listitem').map(item => item.textContent)).toEqual([
-    'Киселев Егор Александрович',
-    'Копылов Александр Андреевич',
-    'Кудинов Павел Дмитриевич',
-    'Столповский Максим Сергеевич',
-  ])
-  expect(screen.queryByRole('heading', { name: 'Пример сравнения' })).toBeNull()
+  expect(within(screen.getByRole('main')).getByRole('link', { name: '＋ Новая проверка' }).getAttribute('href')).toBe('/documents')
+  expect(screen.getByRole('heading', { name: 'Последние проверки' })).toBeTruthy()
   expect(screen.queryByText('Claude')).toBeNull()
   expect(screen.queryByText('Codex')).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Приостановить анимацию' }))
-  const resume = screen.getByRole('button', { name: 'Возобновить анимацию' })
-  fireEvent.click(resume)
-  expect(screen.getByRole('button', { name: 'Приостановить анимацию' })).toBeTruthy()
 })
 
 it('shows an honest empty history for a new workspace', async () => {
@@ -51,11 +40,10 @@ it('кнопка помощника есть на каждой странице,
   expect(screen.getByRole('dialog', { name: 'Помощник' })).toBeTruthy()
 })
 
-it('футер с «Помощью» только на главной', async () => {
+it('на главной нет подвала, кнопка помощника на месте', async () => {
   open('/')
-  expect(await screen.findByRole('contentinfo')).toBeTruthy()
-  cleanup()
-  open('/history')
-  await screen.findByText('Проверок пока нет')
+  await screen.findByRole('heading', { name: /Проверка документов/i })
   expect(screen.queryByRole('contentinfo')).toBeNull()
+  expect(screen.queryByText(/Команда CLODEX/)).toBeNull()
+  expect(screen.getByRole('button', { name: 'Открыть помощника' })).toBeTruthy()
 })

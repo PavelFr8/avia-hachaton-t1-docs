@@ -649,6 +649,11 @@ export interface components {
              * @default []
              */
             warnings: string[];
+            /**
+             * Ocr Pages
+             * @default []
+             */
+            ocr_pages: number[];
         };
         /** DocumentPatch */
         DocumentPatch: {
@@ -742,6 +747,7 @@ export interface components {
             llm_used: boolean;
             /** Stale Edition Of */
             stale_edition_of?: string | null;
+            recommendation?: components["schemas"]["Recommendation"] | null;
             decision?: components["schemas"]["Decision"] | null;
         };
         /**
@@ -947,6 +953,28 @@ export interface components {
             citation_exactness: number | null;
             /** Verdict Invariance */
             verdict_invariance: boolean | null;
+        };
+        /**
+         * Recommendation
+         * @description Подсказка эксперту при requires_expert: вариант выбирает код.
+         */
+        Recommendation: {
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "stricter" | "earliest_of_both";
+            /** Claim Ids */
+            claim_ids: string[];
+            /** Text */
+            text: string;
+            /**
+             * Text Source
+             * @default template
+             * @enum {string}
+             */
+            text_source: "template" | "llm";
+            proposal?: components["schemas"]["Proposal"] | null;
         };
         /** Reference */
         Reference: {

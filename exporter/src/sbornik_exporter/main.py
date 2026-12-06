@@ -50,11 +50,11 @@ def create_app(
     @app.get("/api/exports/{run_id}")
     def export_archive(
         run_id: str,
-        report: str = "html",
+        report: list[str] = Query(default=["html"]),
         include: list[str] = Query(default=[]),
         service: ExportService = Depends(get_service),
     ) -> Response:
-        _check_choice("report", [report], REPORT_FORMATS)
+        _check_choice("report", report, REPORT_FORMATS)
         _check_choice("include", include, PARTS)
         try:
             result = service.build(run_id, report, include)

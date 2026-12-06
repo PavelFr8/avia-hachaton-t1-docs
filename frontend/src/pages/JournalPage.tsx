@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import { DECISION_LABELS } from '../api/labels'
+import { PageFrame } from '../components/PageFrame'
 
 function formatTime(value: string): string {
   return new Date(value).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })
@@ -12,20 +13,14 @@ export function JournalPage() {
   const rows = [...(decisions.data ?? [])].reverse()
 
   return (
-    <section className="journal studio-container studio-section">
-      <header className="page-header">
-        <div>
-          <h1>Журнал решений</h1>
-          <p className="muted">Кто, когда и что решил по находке; исходное предложение и итоговый текст.</p>
-        </div>
-      </header>
+    <PageFrame title="Журнал решений" className="journal" meta="Кто, когда и что решил по находке; исходное предложение и итоговый текст.">
       {decisions.isPending && <p role="status">Загружаем журнал…</p>}
       {decisions.error && <p role="alert">Не удалось загрузить журнал. {decisions.error.message}</p>}
       {decisions.data && rows.length === 0 && (
         <p className="empty">Решений пока нет. Примите, отклоните или измените правку в карточке находки.</p>
       )}
       {rows.length > 0 && (
-        <div className="journal-scroll"><table className="table journal__table">
+        <div className="erp-list journal-scroll"><table className="table journal__table erp-grid">
           <thead>
             <tr>
               <th>Когда</th>
@@ -63,6 +58,6 @@ export function JournalPage() {
           </tbody>
         </table></div>
       )}
-    </section>
+    </PageFrame>
   )
 }

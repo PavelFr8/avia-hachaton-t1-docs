@@ -1,18 +1,31 @@
 import { useQuery } from '@tanstack/react-query'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, useMocks } from '../api/client'
 import { analysisFailureText, RUN_STATUS_LABELS, SEVERITY_LABELS, TYPE_LABELS, VERDICT_LABELS } from '../api/labels'
-import type { Document } from '../api/types'
+import type { Document, Finding } from '../api/types'
 import { ExportDialog } from '../components/ExportDialog'
 import { FindingCard } from '../components/FindingCard'
-import { FindingList, FindingStatus } from '../components/FindingList'
 import { RequirementGroups } from '../components/RequirementGroups'
+import { FindingsTable } from '../components/FindingsTable'
 import { findingSubject } from '../components/reviewPresentation'
+import { DEFAULT_SORT, orderFindings, type Sort } from '../findings/sort'
 import { scopeFindings, summarize } from '../findings/summary'
 import '../styles/review-studio.css'
 
-const RunDashboard = lazy(() => import('../components/RunDashboard').then(m => ({ default: m.RunDashboard })))
+const FILTER_KEYS = ['status', 'verdict', 'type', 'severity', 'doc', 'q'] as const
+const STATUS_OPTIONS = { open: 'Требуют решения', done: 'Решённые' }
+
+function Select({ name, label, value, options, onChange }: {
+  name: string; label: string; value: string; options: Record<string, string>; onChange: (key: string, value: string) => void
+}) {
+  return <label className="erp-filter">{label}
+    <select value={value} onChange={event => onChange(name, event.target.value)}>
+      <option value="">Все</option>
+      {Object.entries(options).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
+    </select>
+  </label>
+}
 
 export function FindingsPage() {
   const [params, setParams] = useSearchParams()
@@ -26,119 +39,111 @@ export function FindingsPage() {
   const findings = useQuery({
     queryKey: ['findings', runId], queryFn: () => api.listFindings(runId!), enabled: run.data?.status === 'done',
   })
-  const list = findings.data ?? []
-  const byId: Record<string, Document> = Object.fromEntries((documents.data ?? []).map(d => [d.doc_id, d]))
-  const locationFor = (id?: string) => {
+  const [sort, setSort] = useState<Sort>(DEFAULT_SORT)
+  const [exportOpen, setExportOpen] = useState(false)
+  const detailPanel = useRef<HTMLElement>(null)
+  const detail = params.get('finding')
+
+  useEffect(() => {
+    // На узком экране карточка заменяет таблицу: поднимаемся к её началу.
+    if (detail && window.matchMedia?.('(max-width: 720px)').matches) detailPanel.current?.scrollIntoView?.()
+  }, [detail])
+
+  function update(changes: Record<string, string | null>) {
     const next = new URLSearchParams(params)
     if (runId) next.set('run', runId)
-    if (id) next.set('finding', id)
-    else next.delete('finding')
-    return '/findings?' + next
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) next.set(key, value)
+      else next.delete(key)
+    }
+    setParams(next, { replace: true })
   }
-  const showGroups = params.get('view') === 'groups'
-  const showList = Boolean(params.get('type')) || params.get('view') === 'all'
-  function change(key: string, value: string) {
-    const next = new URLSearchParams(params)
-    if (value) next.set(key, value)
-    else next.delete(key)
-    if (showList && !next.get('type')) next.set('view', 'all')
-    next.delete('finding')
-    setParams(next, { replace: key === 'q' })
-  }
-  const queue = useRef<HTMLElement>(null)
-  const [exportOpen, setExportOpen] = useState(false)
-  const detail = params.get('finding')
-  useEffect(() => {
-    const nav = queue.current
-    const active = nav?.querySelector('[aria-current="page"]')
-    if (!nav || !active) return
-    const area = nav.getBoundingClientRect()
-    const item = active.getBoundingClientRect()
-    if (item.left < area.left) nav.scrollLeft += item.left - area.left
-    if (item.right > area.right) nav.scrollLeft += item.right - area.right
-    if (item.top < area.top) nav.scrollTop += item.top - area.top
-    if (item.bottom > area.bottom) nav.scrollTop += item.bottom - area.bottom
-  }, [detail, findings.data])
+  const changeFilter = (key: string, value: string) => update({ [key]: value, finding: null })
+  const resetFilters = () => update(Object.fromEntries([...FILTER_KEYS, 'finding'].map(key => [key, null])))
+  const select = (finding?: Finding) => update({ finding: finding?.finding_id ?? null })
+
   const status = run.data?.status
   const error = runs.error ?? run.error ?? documents.error ?? findings.error
-  if (error) return <section className="studio-review"><p role="alert">Не удалось загрузить данные. {error.message}</p><Link to="/history">Мои проверки</Link></section>
-  if (runs.isLoading) return <section className="studio-review"><p role="status">Загружаем результаты…</p></section>
-  if (!runId) return <section className="studio-review"><div className="rv-empty"><h1>Проверка документов</h1><p>Загрузите документы и запустите первый анализ.</p><Link className="rv-btn rv-primary" to="/documents">Загрузить документы</Link> <Link className="rv-btn" to="/documents">Попробовать на примере</Link></div></section>
+  if (error) return <section className="studio-review erp-page"><p role="alert">Не удалось загрузить данные. {error.message}</p><Link to="/history">Мои проверки</Link></section>
+  if (runs.isLoading) return <section className="studio-review erp-page"><p role="status">Загружаем результаты…</p></section>
+  if (!runId) return <section className="studio-review erp-page"><div className="rv-empty"><h1>Проверка документов</h1><p>Загрузите документы и запустите первый анализ.</p><Link className="rv-btn rv-primary" to="/documents">Загрузить документы</Link> <Link className="rv-btn" to="/documents">Попробовать на примере</Link></div></section>
 
-  // Охват: фильтры из адреса без статуса — по нему очередь студии, вкладки и «Разобрать».
-  const scopeParams = new URLSearchParams(params)
-  scopeParams.delete('status')
-  const scope = scopeFindings(list, scopeParams, byId)
-  const picked = list.find(f => f.finding_id === detail)
-  const queueList = picked && !scope.includes(picked) ? list : scope
-  const index = queueList.findIndex(f => f.finding_id === detail)
-  const selected = queueList[index]
-  const done = queueList.filter(f => f.decision).length
-  const progress = <progress className="rv-progress" value={done} max={Math.max(1, queueList.length)} aria-label={`Решено ${done} из ${queueList.length}`} />
+  const list = findings.data ?? []
+  const byId: Record<string, Document> = Object.fromEntries((documents.data ?? []).map(d => [d.doc_id, d]))
+  const runDocuments = (run.data?.doc_ids ?? []).map(id => byId[id]).filter(Boolean)
+  const numberOf = (finding: Finding) => list.indexOf(finding) + 1
+  const visible = orderFindings(scopeFindings(list, params, byId), numberOf, sort).map(row => row.finding)
+  const selected = list.find(f => f.finding_id === detail)
+  const position = selected ? visible.indexOf(selected) : -1
+  const totals = summarize(list, byId)
   const canExport = status === 'done' && !useMocks
   const allDecided = list.length > 0 && list.every(f => f.decision)
-  const exportDialog = exportOpen && runId && <ExportDialog runId={runId} hasDecisions={list.some(f => f.decision)} onClose={() => setExportOpen(false)} />
-  if (detail && selected) return <section className="studio-review">
-    <nav className="rv-crumb" aria-label="Навигация по проверке"><Link to={locationFor()}>‹ &nbsp; К результатам</Link><span>Проверка {runId}</span></nav>
-    <h1>{findingSubject(selected)}</h1>
-    <div className="rv-meta"><FindingStatus finding={selected}/><span>Находка {index + 1} из {queueList.length}</span><span>{VERDICT_LABELS[selected.verdict]}</span>{selected.claim_a.entity && <span>{selected.claim_a.entity}</span>}</div>
-    {allDecided && canExport && <div className="rv-finish" role="status" aria-label="Разбор завершён">
-      <p><strong>Все находки разобраны.</strong> Выгрузите отчёт вместе с согласованными копиями документов.</p>
-      <button type="button" className="rv-btn rv-primary" onClick={() => setExportOpen(true)}>Выгрузить отчёт</button>
-    </div>}
-    <div className="rv-workspace">
-      <aside className="rv-queue" aria-label="Находки проверки">
-        <div className="rv-queue-heading"><h2>Находки</h2><p>Решено {done} из {queueList.length}</p>{progress}</div>
-        <nav ref={queue} aria-label="Переход к находке">{queueList.map((f, i) => <Link key={f.finding_id} to={locationFor(f.finding_id)} aria-current={f === selected ? 'page' : undefined}>
-          <span>{i + 1}</span><strong>{findingSubject(f)}</strong>{f.decision && <b aria-label="Решено">✓</b>}
-        </Link>)}</nav>
-      </aside>
-      <div className="rv-inspect">
-        <FindingCard key={runId + selected.finding_id} finding={selected} documents={byId} />
-        <nav className="rv-pagination" aria-label="Порядок разбора">
-          {index > 0 ? <Link to={locationFor(queueList[index - 1].finding_id)}>‹ &nbsp; Предыдущее</Link> : <span/>}
-          {index < queueList.length - 1 ? <Link to={locationFor(queueList[index + 1].finding_id)}>Следующее &nbsp; ›</Link> : <Link to={locationFor()}>К результатам &nbsp; ›</Link>}
-        </nav>
-      </div>
-    </div>
-    {exportDialog}
-  </section>
+  const showGroups = params.get('view') === 'groups'
+  const filtered = FILTER_KEYS.some(key => params.get(key))
 
-  const tab = params.get('status') ?? 'all'
-  const facets = [['verdict', 'Вердикт', VERDICT_LABELS], ['type', 'Тип', TYPE_LABELS], ['severity', 'Критичность', SEVERITY_LABELS]] as const
-  const next = scope.find(f => !f.decision) ?? scope[0]
-  const runUrl = (extra: Record<string, string> = {}) => '/findings?' + new URLSearchParams({ run: runId, ...extra })
-  const typeUrl = (type: string) => runUrl({ type })
-  const firstForReview = list.find(f => !f.decision) ?? list[0]
-  const reviewHref = runUrl(firstForReview ? { finding: firstForReview.finding_id } : {})
-  return <section className="studio-review">
-    <nav className="rv-crumb" aria-label="Навигация по проверке">{showList || showGroups ? <Link to={runUrl()}>‹ &nbsp; К сводке</Link> : <Link to="/history">‹ &nbsp; Мои проверки</Link>}</nav>
-    <header className="rv-heading">
-      <div><h1>Результаты проверки</h1><div className="rv-meta"><span>{runId}</span>{run.data && <span>Документов в анализе: {run.data.doc_ids.length}</span>}{status && <span>{RUN_STATUS_LABELS[status]}</span>}</div></div>
-      {status === 'done' && <div className="rv-heading-actions">{showList && next && <Link className="rv-btn rv-primary" to={locationFor(next.finding_id)}>{done ? 'Продолжить разбор' : 'Разобрать'} &nbsp; ›</Link>}
-        {!showGroups && run.data && run.data.doc_ids.length >= 2 && <Link className="rv-btn" to={runUrl({ view: 'groups' })}>По требованиям</Link>}
-        {canExport && <button type="button" className="rv-btn" onClick={() => setExportOpen(true)}>Выгрузить</button>}</div>}
-    </header>
-    <p className="rv-disclaimer">Материал для проверки экспертом. Вердикт и приоритет рассчитаны по правилам. Окончательное решение принимает эксперт.</p>
-    {status === 'failed' && <p role="alert">{analysisFailureText(run.data?.error)}</p>}
-    {(!status || !['done', 'failed'].includes(status)) && <p role="status">Идёт анализ{run.data?.stage && ` · ${run.data.stage}`}</p>}
-    {status === 'done' && (findings.isLoading ? <p role="status">Загружаем находки…</p> : <>
-      {detail && !selected && <p role="alert">Запрошенная находка отсутствует в этой проверке.</p>}
-      {showGroups ? <RequirementGroups key={runId} runId={runId} documents={byId} findings={list}/> : showList ? <>
-      <div className="rv-overview"><span>Решено {done} из {scope.length}</span>{progress}</div>
-      <div className="rv-filterbar">
-        <div className="rv-tabs" role="group" aria-label="Статус решения">{([['all','Все',scope.length],['open','Открытые',scope.length-done],['done','Решённые',done]] as const).map(([v,l,n]) =>
-          <button type="button" key={v} aria-pressed={tab === v} onClick={() => change('status',v)}>{l} <span>{n}</span></button>)}</div>
-        <input type="search" aria-label="Найти находку" placeholder="Найти находку" value={params.get('q') ?? ''} onChange={e => change('q',e.target.value)}/>
+  return <section className={'studio-review erp-page' + (selected ? ' erp-has-detail' : '')} aria-labelledby="findings-title">
+    <div className="erp-titlebar">
+      <Link to="/history" className="erp-back" aria-label="Мои проверки">‹</Link>
+      <h1 id="findings-title">Результаты проверки {runId}</h1>
+      <span className="erp-meta">{run.data && `Документов: ${run.data.doc_ids.length}`}{status && ` · ${RUN_STATUS_LABELS[status]}`}</span>
+    </div>
+    <div className="erp-toolbar" role="toolbar" aria-label="Действия с проверкой">
+      <Link className="erp-btn erp-primary" to="/documents">＋ Новая проверка</Link>
+      {canExport && <button type="button" className="erp-btn" onClick={() => setExportOpen(true)}>Выгрузить</button>}
+      <button type="button" className="erp-btn" onClick={() => { void run.refetch(); void findings.refetch() }}>Обновить</button>
+      {status === 'done' && (run.data?.doc_ids.length ?? 0) >= 2 && <Link className="erp-btn"
+        to={`/findings?run=${encodeURIComponent(runId)}&view=${showGroups ? 'all' : 'groups'}`}>
+        {showGroups ? 'К списку находок' : 'По требованиям'}
+      </Link>}
+      <p className="erp-note">Материал для проверки экспертом. Вердикт и приоритет рассчитаны по правилам, решение принимает эксперт.</p>
+    </div>
+    {status === 'failed' && <p role="alert" className="erp-alert">{analysisFailureText(run.data?.error)}</p>}
+    {(!status || !['done', 'failed'].includes(status)) && <p role="status" className="erp-alert">Идёт анализ{run.data?.stage && ` · ${run.data.stage}`}</p>}
+    {status === 'done' && findings.isLoading && <p role="status" className="erp-alert">Загружаем находки…</p>}
+    {status === 'done' && !showGroups && findings.isSuccess && list.length === 0 && <div className="rv-empty"><h2>Расхождений не найдено</h2>
+      <p>Правила не нашли противоречий между документами.</p><Link className="rv-btn" to="/documents">К документам</Link></div>}
+    {status === 'done' && showGroups && <RequirementGroups key={runId} runId={runId} documents={byId} findings={list} />}
+    {status === 'done' && !showGroups && list.length > 0 && <>
+      {allDecided && canExport && <div className="rv-finish" role="status" aria-label="Разбор завершён">
+        <p><strong>Все находки разобраны.</strong> Выгрузите отчёт вместе с согласованными копиями документов.</p>
+        <button type="button" className="erp-btn erp-primary" onClick={() => setExportOpen(true)}>Выгрузить отчёт</button>
+      </div>}
+      <div className="erp-list">
+        <div className="erp-filters" role="group" aria-label="Фильтры">
+          <Select name="status" label="Статус" value={params.get('status') ?? ''} options={STATUS_OPTIONS} onChange={changeFilter} />
+          <Select name="verdict" label="Вердикт" value={params.get('verdict') ?? ''} options={VERDICT_LABELS} onChange={changeFilter} />
+          <Select name="type" label="Тип" value={params.get('type') ?? ''} options={TYPE_LABELS} onChange={changeFilter} />
+          <Select name="severity" label="Критичность" value={params.get('severity') ?? ''} options={SEVERITY_LABELS} onChange={changeFilter} />
+          <Select name="doc" label="Документ" value={params.get('doc') ?? ''} onChange={changeFilter}
+            options={Object.fromEntries(runDocuments.map(d => [d.doc_id, d.file_name]))} />
+          <label className="erp-filter erp-filter-search">Поиск
+            <input type="search" placeholder="Объект, цитата, файл" value={params.get('q') ?? ''} onChange={event => changeFilter('q', event.target.value)} />
+          </label>
+          <button type="button" className="erp-btn" disabled={!filtered} onClick={resetFilters}>Сбросить фильтры</button>
+        </div>
+        {visible.length ? <div className="erp-grid-wrap">
+          <FindingsTable findings={visible} numberOf={numberOf} documents={byId} selectedId={selected?.finding_id}
+            onSelect={select} sort={sort} onSortChange={setSort} />
+        </div> : <p className="erp-empty">По выбранным условиям находок нет.</p>}
+        <footer className="erp-statusbar">
+          <span>Показано {visible.length} из {list.length}</span>
+          <span>Решено {totals.decided} из {totals.total}</span>
+          <span>Противоречий: {totals.conflicts}, высокой критичности: {totals.highConflicts}</span>
+        </footer>
       </div>
-      <details className="rv-morefilters"><summary>Фильтры{facets.some(([key]) => params.get(key)) ? ' · включены' : ''}</summary>
-        <div>{facets.map(([key,label,options]) => <label key={key}>{label}<select value={params.get(key) ?? ''} onChange={e => change(key,e.target.value)}><option value="">Все</option>{Object.entries(options).map(([v,l]) => <option key={v} value={v}>{l}</option>)}</select></label>)}</div>
-      </details>
-      <FindingList findings={scopeFindings(list, params, byId)} documents={byId} detailUrl={locationFor}/>
-      </> : <Suspense fallback={<p role="status">Загружаем сводку…</p>}>
-        <RunDashboard summary={summarize(list, byId)} typeUrl={typeUrl} reviewHref={reviewHref} />
-      </Suspense>}
-    </>)}
-    {exportDialog}
+      {selected && <section ref={detailPanel} className="erp-detail" aria-label="Карточка находки">
+        <header className="erp-detail-head">
+          <button type="button" className="erp-btn erp-to-list" onClick={() => select()}>‹ К списку</button>
+          <h2>{findingSubject(selected)}</h2>
+          <span className="erp-meta">{position >= 0 ? `Находка ${position + 1} из ${visible.length}` : 'Находка вне фильтра'}</span>
+          <div className="erp-detail-nav">
+            <button type="button" className="erp-btn" disabled={position <= 0} onClick={() => select(visible[position - 1])}>‹ Предыдущая</button>
+            <button type="button" className="erp-btn" disabled={position < 0 || position >= visible.length - 1} onClick={() => select(visible[position + 1])}>Следующая ›</button>
+          </div>
+        </header>
+        <FindingCard key={runId + selected.finding_id} finding={selected} documents={byId} />
+      </section>}
+    </>}
+    {exportOpen && runId && <ExportDialog runId={runId} hasDecisions={list.some(f => f.decision)} onClose={() => setExportOpen(false)} />}
   </section>
 }

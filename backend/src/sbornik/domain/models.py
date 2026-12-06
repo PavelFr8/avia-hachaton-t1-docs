@@ -66,6 +66,8 @@ class Document(BaseModel):
     header_span: Span | None = None
     metadata_edited: bool = False
     warnings: list[str] = []
+    # страницы, текст которых получен OCR: копию с правками не собираем
+    ocr_pages: list[int] = []
 
 
 class DocumentPatch(BaseModel):
@@ -215,6 +217,16 @@ class Proposal(BaseModel):
     source: Literal["template", "llm"] = "template"
 
 
+class Recommendation(BaseModel):
+    """Подсказка эксперту при requires_expert: вариант выбирает код."""
+
+    basis: Literal["stricter", "earliest_of_both"]
+    claim_ids: list[str]
+    text: str
+    text_source: Literal["template", "llm"] = "template"
+    proposal: Proposal | None = None
+
+
 class ConfidenceParts(BaseModel):
     extraction: float = Field(ge=0, le=1)
     scope: float = Field(ge=0, le=1)
@@ -262,6 +274,7 @@ class Finding(BaseModel):
     explanation_source: Literal["template", "llm"] = "template"
     llm_used: bool = False
     stale_edition_of: str | None = None
+    recommendation: Recommendation | None = None
     decision: Decision | None = None
 
     @model_validator(mode="after")

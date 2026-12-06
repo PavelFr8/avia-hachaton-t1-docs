@@ -30,6 +30,14 @@ class RunInfo:
 
 
 @dataclass(frozen=True)
+class DocumentInfo:
+    doc_id: str
+    file_name: str
+    # страницы, текст которых получен OCR; пусто — текст из файла
+    ocr_pages: list[int]
+
+
+@dataclass(frozen=True)
 class DraftFile:
     doc_id: str
     path: str
@@ -49,11 +57,18 @@ class BackendClient:
             doc_ids=data["doc_ids"],
         )
 
-    def file_names(self, doc_ids: list[str]) -> list[str]:
-        """Имена файлов в порядке doc_ids; без имени — сам doc_id."""
-        documents = self._send("GET", "/api/documents").json()
-        names = {item["doc_id"]: item["file_name"] for item in documents}
-        return [names.get(doc_id, doc_id) for doc_id in doc_ids]
+    def documents(self, doc_ids: list[str]) -> list[DocumentInfo]:
+        """Документы запуска в порядке doc_ids; неизвестный — по doc_id."""
+        items = self._send("GET", "/api/documents").json()
+        known = {item["doc_id"]: item for item in items}
+        return [
+            DocumentInfo(
+                doc_id=doc_id,
+                file_name=known.get(doc_id, {}).get("file_name", doc_id),
+                ocr_pages=known.get(doc_id, {}).get("ocr_pages", []),
+            )
+            for doc_id in doc_ids
+        ]
 
     def report(self, run_id: str, report_format: str) -> bytes:
         path = f"/api/analyses/{run_id}/export"

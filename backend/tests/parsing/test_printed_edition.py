@@ -20,7 +20,7 @@ def read(tmp_path, monkeypatch, container, texts):
     monkeypatch.setattr(
         office,
         "_page_text",
-        lambda page, warnings: texts[page.page_number - 1],
+        lambda page, warnings, ocr_pages: texts[page.page_number - 1],
     )
     parsed = parse_document(path, "DOC-007")
     # Stored parsed documents are reloaded before the analysis starts.

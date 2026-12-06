@@ -5,6 +5,7 @@ import { api } from '../api/client'
 import { RULE_LABELS, SEVERITY_LABELS, TYPE_LABELS, VERDICT_LABELS } from '../api/labels'
 import type { components } from '../api/schema'
 import type { AdminMetrics } from '../api/types'
+import { PageFrame } from '../components/PageFrame'
 import './WorkspacePages.css'
 
 type Schemas = components['schemas']
@@ -113,7 +114,7 @@ function QualitySection({ report }: { report: QualityReport }) {
           ['Вердикты с LLM и без', invariance, report.verdict_invariance === false],
         ]}
       />
-      <div className="corpus-dashboard-scroll"><table className="metrics__table">
+      <div className="corpus-dashboard-scroll"><table className="metrics__table erp-grid">
         <caption className="muted">По типам; строки ниже порога 0,8 выделены</caption>
         <thead>
           <tr>
@@ -191,7 +192,7 @@ function PipelineSection({ pipeline }: { pipeline: AdminMetrics['pipeline'] }) {
         <Breakdown title="По критичности" values={pipeline.findings_by_severity} labels={SEVERITY_LABELS} />
       </div>
       {pipeline.stage_timings.length > 0 && (
-        <div className="corpus-dashboard-scroll"><table className="metrics__table">
+        <div className="corpus-dashboard-scroll"><table className="metrics__table erp-grid">
           <caption className="muted">Время этапов, мс</caption>
           <thead>
             <tr>
@@ -237,7 +238,7 @@ function LlmSection({ llm }: { llm: AdminMetrics['llm'] }) {
         ]}
       />
       {llm.by_task.length > 0 && (
-        <div className="corpus-dashboard-scroll"><table className="metrics__table">
+        <div className="corpus-dashboard-scroll"><table className="metrics__table erp-grid">
           <thead>
             <tr>
               <th>Задача</th>
@@ -274,7 +275,7 @@ function DecisionsSection({ decisions }: { decisions: AdminMetrics['decisions'] 
         ]}
       />
       {rules.length > 0 && (
-        <div className="corpus-dashboard-scroll"><table className="metrics__table">
+        <div className="corpus-dashboard-scroll"><table className="metrics__table erp-grid">
           <thead>
             <tr>
               <th>Правило</th>
@@ -306,16 +307,11 @@ export function AdminPage() {
   const metrics = useQuery({ queryKey: ['admin-metrics'], queryFn: api.getAdminMetrics })
 
   return (
-    <section className="corpus-ui-page corpus-ui-metrics">
-      <Link to="/history" className="corpus-ui-back">Мои проверки</Link>
-      <header className="corpus-ui-heading">
-        <h1>Метрики</h1>
-        {metrics.data?.run_id && (
-          <Link className="corpus-ui-btn corpus-ui-secondary" to={'/findings?run=' + encodeURIComponent(metrics.data.run_id)}>
-            Открыть результаты {metrics.data.run_id}
-          </Link>
-        )}
-      </header>
+    <PageFrame title="Метрики" className="corpus-ui-metrics" actions={metrics.data?.run_id && (
+      <Link className="erp-btn" to={'/findings?run=' + encodeURIComponent(metrics.data.run_id)}>
+        Открыть результаты {metrics.data.run_id}
+      </Link>
+    )}>
       {metrics.isPending && <p role="status">Загружаем метрики…</p>}
       {metrics.error && <div className="corpus-ui-feedback" role="alert">
         <p>Не удалось загрузить метрики. {metrics.error.message}</p>
@@ -334,6 +330,6 @@ export function AdminPage() {
           <DecisionsSection decisions={metrics.data.decisions} />
         </>
       )}
-    </section>
+    </PageFrame>
   )
 }

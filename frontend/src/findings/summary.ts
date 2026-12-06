@@ -65,6 +65,8 @@ export function scopeFindings(findings: Finding[], params: URLSearchParams, docu
   return findings.filter(f => {
     if (tab === 'open' && f.decision || tab === 'done' && !f.decision) return false
     if (facets.some(key => params.get(key) && f[key] !== params.get(key))) return false
+    const doc = params.get('doc')
+    if (doc && f.claim_a.doc_id !== doc && f.claim_b.doc_id !== doc) return false
     return !search || [
       findingSubject(f), f.finding_id, VERDICT_LABELS[f.verdict],
       ...[f.claim_a, f.claim_b].flatMap(c => [c.span.quote, c.span.clause_label, documents[c.doc_id]?.file_name]),
