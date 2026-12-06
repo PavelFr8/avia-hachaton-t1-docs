@@ -229,6 +229,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/analyses/{run_id}/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Requirement Groups */
+        get: operations["list_requirement_groups_api_analyses__run_id__groups_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analyses/{run_id}/groups/{group_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Requirement Group */
+        post: operations["accept_requirement_group_api_analyses__run_id__groups__group_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/metrics": {
         parameters: {
             query?: never;
@@ -671,7 +705,7 @@ export interface components {
          * FileFormat
          * @enum {string}
          */
-        FileFormat: "txt" | "docx" | "pdf" | "xlsx" | "md";
+        FileFormat: "txt" | "md" | "docx" | "pdf" | "xlsx";
         /** Finding */
         Finding: {
             /** Finding Id */
@@ -931,6 +965,51 @@ export interface components {
             raw: string;
             /** Target Doc Id */
             target_doc_id?: string | null;
+        };
+        /** RequirementGroup */
+        RequirementGroup: {
+            /** Group Id */
+            group_id: string;
+            /** Subject */
+            subject: string;
+            /** Reason */
+            reason: string;
+            /** Members */
+            members: components["schemas"]["RequirementMember"][];
+            /** Finding Ids */
+            finding_ids: string[];
+            /** Actionable */
+            actionable: boolean;
+            /**
+             * Accepted
+             * @default false
+             */
+            accepted: boolean;
+        };
+        /** RequirementMember */
+        RequirementMember: {
+            /** Claim Id */
+            claim_id: string;
+            /** Doc Id */
+            doc_id: string;
+            /** File Name */
+            file_name: string;
+            span: components["schemas"]["Span"];
+            /** Priority Level */
+            priority_level: number | null;
+            /** Value */
+            value: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "source" | "agrees" | "change" | "review";
+            /** Finding Id */
+            finding_id?: string | null;
+            /** Replace From */
+            replace_from?: string | null;
+            /** Replace To */
+            replace_to?: string | null;
         };
         /** Resolution */
         Resolution: {
@@ -1651,6 +1730,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DraftResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_requirement_groups_api_analyses__run_id__groups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequirementGroup"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_requirement_group_api_analyses__run_id__groups__group_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                group_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequirementGroup"];
                 };
             };
             /** @description Validation Error */

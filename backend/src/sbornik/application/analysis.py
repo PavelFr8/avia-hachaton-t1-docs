@@ -120,12 +120,24 @@ class AnalysisService:
         findings = self._timed(
             run,
             Stage.CHECK,
-            lambda: analyze(documents, claims, settings, gateway),
+            lambda: analyze(
+                documents,
+                claims,
+                settings,
+                gateway,
+                source_documents=parsed_documents,
+            ),
             items_in=len(claims),
         )
         llm_invariance = None
         if gateway is not None:
-            baseline = analyze(documents, claims, settings, None)
+            baseline = analyze(
+                documents,
+                claims,
+                settings,
+                None,
+                source_documents=parsed_documents,
+            )
             llm_invariance = invariance_key(findings) == invariance_key(
                 baseline
             )
@@ -136,7 +148,9 @@ class AnalysisService:
             lambda: explain(findings, documents, gateway),
             items_in=len(findings),
         )
-        self.repository.save_results(run.run_id, documents, claims, findings)
+        self.repository.save_results(
+            run.run_id, documents, claims, findings, parsed_documents
+        )
         return run.model_copy(
             update={
                 "status": RunStatus.DONE,

@@ -46,53 +46,30 @@ def export_json(
         "analysis_date": run.analysis_date.isoformat(),
         "run_id": run.run_id,
         "llm_invariance": run.llm_invariance,
-        "documents": [_document(d) for d in documents],
+        "documents": [d.model_dump(mode="json") for d in documents],
         "claims": [_claim(c) for c in claims],
         "conflicts": [_finding(f) for f in findings],
         "decisions": [d.model_dump(mode="json") for d in decisions],
     }
 
 
-def _document(document: Document) -> dict:
-    return {
-        "doc_id": document.doc_id,
-        "title": document.title,
-        "doc_type": document.doc_type,
-        "version_date": (
-            document.version_date.isoformat()
-            if document.version_date
-            else None
-        ),
-        "priority_level": document.priority_level,
-        "source_url": document.source_url,
-        "file_name": document.file_name,
-        "edition": document.edition,
-        "designation": document.designation,
-        "effective_date": (
-            document.effective_date.isoformat()
-            if document.effective_date
-            else None
-        ),
-        "supersedes": document.supersedes,
-        "created_for_testing": document.created_for_testing,
-        "warnings": document.warnings,
-    }
-
-
 def location(claim: Claim) -> str:
-    page = claim.span.page if claim.span.page is not None else "—"
-    return ", ".join(filter(None, (claim.span.clause_label, f"стр. {page}")))
+    span = claim.span
+    coordinate = ""
+    if span.page is not None:
+        coordinate = f"стр. {span.page}"
+    elif span.line is not None:
+        coordinate = f"строка {span.line}"
+    return ", ".join(filter(None, (span.clause_label, coordinate)))
 
 
 def _claim(claim: Claim) -> dict:
+    record = claim.model_dump(mode="json")
     value = claim.value.raw if claim.value else None
     unit = claim.value.unit if claim.value else None
     return {
-        "claim_id": claim.claim_id,
-        "doc_id": claim.doc_id,
+        **record,
         "location": location(claim),
-        "entity": claim.entity,
-        "attribute": claim.attribute,
         "value": value,
         "unit": unit,
         "normalized": (
@@ -107,15 +84,9 @@ def _claim(claim: Claim) -> dict:
             else None
         ),
         "modality": _modality(claim),
+        "modality_details": record["modality"],
         "quote": claim.span.quote,
-        "span": claim.span.model_dump(mode="json"),
-        "kind": claim.kind,
-        "constraint": (
-            claim.value.model_dump(mode="json") if claim.value else None
-        ),
-        "references": [
-            ref.model_dump(mode="json") for ref in claim.references
-        ],
+        "constraint": record["value"],
         "scope": claim.scope.model_dump(mode="json", exclude_defaults=True),
     }
 
@@ -141,9 +112,16 @@ def _finding(finding: Finding) -> dict:
         "type": finding.type,
         "severity": finding.severity,
         "rule_applied": finding.resolution.rule,
+        "resolution": finding.resolution.model_dump(mode="json"),
         "requires_expert": finding.resolution.requires_expert,
         "proposal": finding.proposal.text if finding.proposal else None,
+        "proposal_details": (
+            finding.proposal.model_dump(mode="json")
+            if finding.proposal
+            else None
+        ),
         "confidence": finding.confidence,
+        "confidence_parts": finding.confidence_parts.model_dump(mode="json"),
         "decisive_condition": finding.decisive_condition,
         "explanation": finding.explanation,
         "rule_trace": [s.model_dump(mode="json") for s in finding.rule_trace],
@@ -212,6 +190,30 @@ def _source_type(doc, *, genitive=False):
     return labels.get(doc.doc_type, doc.file_name)
 
 
+def _judge_condition(finding):
+    # In a short field assignment the compact row already spells out the
+    # subject in "object" and prints both quantities in the adjacent quotes.
+    # For prose, keep the full explanation of what was actually compared.
+    if finding.subtype == Subtype.EQUAL_AFTER_CONVERSION:
+        a, b = finding.claim_a, finding.claim_b
+        subject = re.escape(_judge_subject(a, b))
+        if all(
+            c.value
+            and c.value.raw
+            and re.fullmatch(
+                rf"{subject}\s*[:—–=]\s*{re.escape(c.value.raw)}[.]?",
+                c.span.quote.strip(),
+                re.I,
+            )
+            for c in (a, b)
+        ) and (a.value.base_low, a.value.base_high) == (
+            b.value.base_low,
+            b.value.base_high,
+        ):
+            return "Значения равны после приведения к общей единице"
+    return finding.decisive_condition or SUBTYPE_LABELS[finding.subtype]
+
+
 def _judge_rule(finding, docs):
     resolution = finding.resolution
     rule = resolution.rule
@@ -223,6 +225,15 @@ def _judge_rule(finding, docs):
             else finding.claim_a.doc_id
         )
         other = docs[other_id]
+        if (
+            winner.doc_type == other.doc_type
+            or winner.priority_level == other.priority_level
+            or any(
+                span.doc_id not in (winner.doc_id, other.doc_id)
+                for span in finding.supporting_spans
+            )
+        ):
+            return resolution.reason
         higher = _source_type(winner)
         lower = _source_type(other, genitive=True)
         return f"иерархия: {higher} выше {lower}"
@@ -230,7 +241,7 @@ def _judge_rule(finding, docs):
         return resolution.reason
     if rule:
         return RULE_LABELS[rule].split(" · ")[-1]
-    return finding.decisive_condition or SUBTYPE_LABELS[finding.subtype]
+    return _judge_condition(finding)
 
 
 def _judge_unification(finding):
@@ -239,7 +250,7 @@ def _judge_unification(finding):
     if finding.resolution.requires_expert:
         return f"Требуется решение эксперта. {finding.resolution.reason}"
     if finding.verdict == Verdict.COMPATIBLE:
-        return f"Правка не требуется. {finding.decisive_condition}"
+        return f"Правка не требуется. {_judge_condition(finding)}"
     return finding.decisive_condition
 
 

@@ -10,6 +10,7 @@ from razdel import sentenize
 import yaml
 
 from sbornik.adapters.parsers.headers import (
+    cover_identity,
     DAY_HEADER,
     printed_fields,
     PROVENANCE,
@@ -17,6 +18,9 @@ from sbornik.adapters.parsers.headers import (
 from sbornik.domain.extraction.dates import written_date
 from sbornik.domain.extraction.directives import revoked_directive
 from sbornik.domain.extraction.surnames import surname_errors
+from sbornik.domain.text import first_line, SOURCE_LINE
+
+_ATX_PREFIX = re.compile(r"^ {0,3}#{1,6}(?=[ \t])")
 
 
 @cache
@@ -28,6 +32,10 @@ def _lexicon() -> dict[str, Any]:
         name: re.compile(value, re.IGNORECASE)
         for name, value in lexicon["patterns"].items()
     }
+    labels = "|".join(re.escape(label) for label in lexicon["header_fields"])
+    lexicon["patterns"]["header_separator"] = re.compile(
+        rf"[.;|]\s*(?=(?:{labels})\s*:)", re.IGNORECASE
+    )
     return lexicon
 
 
@@ -41,15 +49,17 @@ class _Marker:
 
 
 def read_txt(path: Path, doc_id: str) -> dict[str, Any]:
-    """Prepare a UTF-8/CP1251 TXT payload for the shared ParsedDocument."""
+    """Decode a text or Markdown file for the shared document contract."""
     data = path.read_bytes()
     warnings = []
+    markdown = path.suffix.lower() == ".md"
     try:
-        source = data.decode("utf-8-sig")
+        source = data.decode("utf-8" if markdown else "utf-8-sig")
     except UnicodeDecodeError:
         source = data.decode("cp1251")
         warnings.append("Использована кодировка Windows-1251")
-    source = source.replace("\r\n", "\n").replace("\r", "\n")
+    if not markdown:
+        source = source.replace("\r\n", "\n").replace("\r", "\n")
     return parse_text(path, doc_id, data, source, warnings)
 
 
@@ -86,18 +96,24 @@ def _parse_lines(
     blocks: list[dict[str, Any]] = []
     clauses: list[dict[str, Any]] = []
     seen: set[str] = set()
-    offset = 0
     next_note_number = None
     hierarchy = _ClauseHierarchy()
     parent_for_item = None
     title_pending = True
     block = clause = first_header = last_header = None
-    for line_no, row in enumerate(source.split("\n"), start=1):
-        start, end = offset, offset + len(row)
-        offset = end + 1
+    markdown = metadata["format"] == "md"
+    for line_no, match in enumerate(SOURCE_LINE.finditer(source), start=1):
+        start, end = match.span(1)
+        row = match[1]
         if not row.strip():
             block = None
             continue
+        # Mask ATX heading markers only in the parsing view. Positions and
+        # evidence continue to reference the uploaded Markdown.
+        if markdown:
+            if line_no == 1 and row.startswith("\ufeff"):
+                row = " " + row[1:]
+            row = _ATX_PREFIX.sub(lambda m: " " * len(m[0]), row)
 
         note_heading = re.fullmatch(r"\s*примечани[ея]\s*:\s*", row, re.I)
         if note_heading:
@@ -115,18 +131,49 @@ def _parse_lines(
         ):
             next_note_number = None
         fields = (
-            _header_fields(row, lexicon, metadata)
+            _header_items(row, lexicon, metadata)
             if marker is None and line_no <= 30 and not clauses
-            else {}
+            else []
         )
         # Only the title line can establish priority from an unlabelled type.
         if title_pending:
-            title_pending = not blocks and "created_for_testing" in fields
             title = lexicon["patterns"]["typed_title"].fullmatch(row)
             if title:
-                fields.update(title.groupdict())
+                fields.extend(title.groupdict().items())
+            else:
+                title = lexicon["patterns"]["designation_title"].fullmatch(row)
+                if title:
+                    fields.extend(title.groupdict().items())
+                    if any(
+                        title["title"].casefold() in names
+                        for names in lexicon["document_types"].values()
+                    ):
+                        fields.append(("doc_type", title["title"]))
+                elif heading := lexicon["patterns"]["class_heading"].fullmatch(
+                    row
+                ):
+                    fields.extend(
+                        [
+                            ("title", row.strip()),
+                            ("doc_type", heading["doc_type"]),
+                        ]
+                    )
+            cover = cover_identity(row, source, end, lexicon["patterns"])
+            fields.extend(cover.items())
+            title_pending = (
+                line_no < 5
+                and not clauses
+                and (
+                    any(name == "created_for_testing" for name, _ in fields)
+                    or bool(
+                        lexicon["patterns"]["cover_issuer"].fullmatch(
+                            row.strip()
+                        )
+                    )
+                )
+            )
         if fields:
-            for name, value in fields.items():
+            for name, value in fields:
                 _set_metadata(metadata, name, value, lexicon)
             header = _add_block(
                 blocks, metadata["doc_id"], "header_field", start, end, line_no
@@ -190,6 +237,11 @@ def _parse_lines(
                 and revoked["designation"] not in metadata["supersedes"]
             ):
                 metadata["supersedes"].append(revoked["designation"])
+    if "doc_type" in metadata:
+        metadata.setdefault(
+            "priority_level",
+            lexicon["priority_levels"].get(metadata["doc_type"]),
+        )
     _mark_headings(source, clauses, blocks)
     if first_header is not None and last_header is not None:
         start, end = first_header["start"], last_header["end"]
@@ -400,26 +452,39 @@ def _mark_headings(
     by_start = {block["start"]: block for block in blocks}
     for clause in clauses:
         block = by_start[clause["start"]]
-        first_line = source[clause["start"] : clause["end"]].split("\n", 1)[0]
+        title = first_line(source, clause["start"], clause["end"])
         is_heading = (
             clause["clause_id"] in has_children
-            or first_line.rstrip().endswith(":")
+            or title.rstrip().endswith(":")
             or block["kind"] == "heading"
         )
         if is_heading:
-            clause["title"] = first_line
+            clause["title"] = title
             if block["kind"] != "list_item":
                 block["kind"] = "heading"
 
 
+def _header_items(row, lexicon, metadata) -> list[tuple[str, str]]:
+    patterns = lexicon["patterns"]
+    label = patterns["header"].match(row)
+    name = (
+        lexicon["header_fields"].get(label["field"].strip().casefold())
+        if label
+        else None
+    )
+    parts = patterns["header_separator"].split(row) if name else [row]
+    return [
+        item
+        for part in parts
+        for item in _header_fields(part, lexicon, metadata).items()
+    ]
+
+
 def _header_fields(row, lexicon, metadata) -> dict[str, str]:
     patterns = lexicon["patterns"]
-    parts = patterns["next_field"].split(row.strip())
-    if len(parts) > 1:
-        fields: dict[str, str] = {}
-        for part in parts:
-            fields.update(_header_fields(part, lexicon, metadata))
-        return fields
+    date_only = patterns["revision_date_only"].fullmatch(row)
+    if date_only:
+        return date_only.groupdict()
     revision = patterns["dated_revision"].fullmatch(row.strip())
     if revision:
         return {k: v for k, v in revision.groupdict().items() if v}
@@ -434,9 +499,6 @@ def _header_fields(row, lexicon, metadata) -> dict[str, str]:
         key = lexicon["header_fields"].get(match["field"].strip().casefold())
         if key:
             return {key: match["value"].strip()}
-    titled = patterns["dash_title"].fullmatch(row)
-    if titled:
-        return titled.groupdict()
     printed = printed_fields(row, metadata)
     if printed:
         return printed
@@ -470,7 +532,8 @@ def _set_metadata(
             metadata["warnings"].append(f"Неизвестный тип документа: {value}")
         else:
             metadata[name] = mapped
-            metadata["priority_level"] = lexicon["priority_levels"].get(mapped)
+    elif name == "priority_level":
+        _set_printed_level(metadata, value, lexicon)
     elif name == "status":
         mapped = _lookup(value, lexicon["document_statuses"])
         if mapped is None:
@@ -481,34 +544,10 @@ def _set_metadata(
     elif name == "source_url":
         if value.startswith(("http://", "https://")):
             metadata[name] = value
-    elif name == "priority_level":
-        _set_level(metadata, value, lexicon)
-    elif name == "edition" and _parse_date(value.rstrip(".")):
-        # «Редакция: 2023-04-11» — это дата редакции, а не её номер
-        _set_metadata(metadata, "version_date", value.rstrip("."), lexicon)
     elif name in {"title", "designation", "edition"} and value:
         metadata[name] = value
     else:
         metadata["warnings"].append(f"Некорректное поле шапки: {name}")
-
-
-def _set_level(
-    metadata: dict[str, Any], value: str, lexicon: dict[str, Any]
-) -> None:
-    """«1 (федеральные авиационные правила)»: тип важнее номера.
-
-    Номер уровня у каждого автора свой, поэтому по известному типу
-    уровень берётся из общей шкалы, а номер — только если тип не назван.
-    """
-    level = re.match(r"\s*(\d+)\.?\s*(?:\((?P<kind>[^)]+)\))?", value)
-    if level is None:
-        metadata["warnings"].append(f"Некорректный уровень документа: {value}")
-        return
-    kind = level["kind"]
-    if kind and _lookup(kind, lexicon["document_types"]):
-        _set_metadata(metadata, "doc_type", kind, lexicon)
-        return
-    metadata["priority_level"] = int(level[1])
 
 
 def _parse_date(value: str) -> date | None:
@@ -518,6 +557,22 @@ def _parse_date(value: str) -> date | None:
         except ValueError:
             continue
     return written_date(value)
+
+
+def _set_printed_level(metadata, value, lexicon) -> None:
+    match = lexicon["patterns"]["printed_level"].fullmatch(value)
+    try:
+        level = int(match["number"]) if match else None
+    except ValueError:
+        level = None
+    if level is None:
+        metadata["warnings"].append(f"Не удалось разобрать уровень: {value}")
+    elif level != metadata.get("priority_level", level):
+        metadata["warnings"].append("В шапке указаны разные уровни документа")
+        level = None
+    metadata["priority_level"] = level
+    if match and match["category"] and "doc_type" not in metadata:
+        _set_metadata(metadata, "doc_type", match["category"], lexicon)
 
 
 def _lookup(value: str, aliases: dict[str, list[str]]) -> str | None:

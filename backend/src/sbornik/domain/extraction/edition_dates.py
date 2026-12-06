@@ -10,33 +10,64 @@ from sbornik.domain.extraction.dates import DATE, source_date
 from sbornik.domain.models import Claim, Document
 
 # A designation must be printed as a code. Never infer it from a filename.
-CODE = r"(?-i:[А-ЯЁA-Z]{1,12}[-‑–]\d+[А-ЯЁA-Z0-9]*(?:[-‑–][А-ЯЁA-Z0-9]+)*)"
+CODE = (
+    r"(?-i:[А-ЯЁA-Z]{1,12}(?:[-‑–]\d+[А-ЯЁA-Z0-9]*(?:[-‑–][А-ЯЁA-Z0-9]+)*"
+    r"|(?:\.\d+){1,6}))(?![\w‑–-]|\.\w)"
+)
 _DOC_TYPE = (
     r"(?:стандарт|инструкци|регламент|руководств|норматив|документ)[а-яё]*"
 )
 _DATE = rf"(?:{DATE}|\d{{4}}-\d{{2}}-\d{{2}})"
+_NUMBER = r"\s+(?:№\s*)?"
 _DECLARATION = re.compile(
     rf"(?:с\s+(?P<leading>{_DATE})(?:\s+года)?\s+)?"
-    rf"(?P<issue>редакция\s+(?P<edition>\d+)\s+{_DOC_TYPE}\s+"
+    rf"(?P<issue>редакция{_NUMBER}(?P<edition>\d+)\s+{_DOC_TYPE}\s+"
     rf"(?P<code>{CODE}))\s+"
-    r"(?:введена\s+в\s+действие|вступает\s+в\s+силу)"
+    r"(?:введена\s+в\s+действие|вступает\s+в\s+силу|применяется)"
     rf"(?:\s+(?:с\s+)?(?P<trailing>{_DATE})(?:\s+года)?)?"
-    r"(?:\s+(?P<replacement>взамен\s+редакции\s+(?P<old>\d+)))?\.?",
+    rf"(?:\s+(?P<replacement>(?:взамен|и с этого дня заменяет)\s+"
+    rf"редакци[ию]{_NUMBER}(?P<old>\d+)))?\.?",
     re.I,
 )
-PINNED_EDITION = re.compile(
-    rf"\b(?:по|согласно|применя(?:ют|ть|ется)|руководствоваться)\s+"
-    rf"(?:{_DOC_TYPE}\s+)?(?P<raw>(?P<designation>{CODE})"
-    r"\s+(?:в\s+)?редакци[ия]\s+(?P<edition>\d+))\b",
+_TRANSITION = re.compile(
+    rf"(?P<replacement>редакция{_NUMBER}(?P<old>\d+)\s+{_DOC_TYPE}\s+"
+    rf"(?P<code>{CODE}))\s+(?:прекращает действие|утрачивает силу)\s+"
+    rf"(?:с\s+)?(?P<date>{_DATE})(?:\s+года)?\.\s+"
+    r"С этой даты применяется "
+    rf"(?P<issue>редакция{_NUMBER}(?P<edition>\d+))\.?",
     re.I,
 )
+_OPERATIVE = r"\b(?:по|согласно|применя(?:ют|ть|ется)|руководствоваться)\s+"
+_POINT = r"пункт[уыеа]?\s+\d+(?:\.\d+)*\s+"
+_CODE_THEN_EDITION = (
+    rf"(?P<designation>{CODE}),?\s+(?:в\s+)?редакци[ия]{_NUMBER}"
+    r"(?P<edition>\d+)\b"
+)
+_PINNED = [
+    re.compile(
+        rf"{_OPERATIVE}(?P<raw>{_POINT}(?:{_DOC_TYPE}\s+)?"
+        rf"{_CODE_THEN_EDITION})",
+        re.I,
+    ),
+    re.compile(
+        rf"{_OPERATIVE}(?:{_DOC_TYPE}\s+)?(?P<raw>{_CODE_THEN_EDITION})",
+        re.I,
+    ),
+    re.compile(
+        rf"{_OPERATIVE}(?P<raw>редакции{_NUMBER}(?P<edition>\d+)\s+"
+        rf"{_DOC_TYPE}\s+(?P<designation>{CODE}))",
+        re.I,
+    ),
+]
+EDITION_NUMBER = re.compile(rf"\bредакци[яию]{_NUMBER}(\d+)\b", re.I)
 
 
-def edition_declaration(text):
-    match = _DECLARATION.fullmatch(text)
-    if not match or bool(match["leading"]) == bool(match["trailing"]):
-        return []
-    raw = match["leading"] or match["trailing"]
+def pinned_editions(text):
+    for pattern in _PINNED:
+        yield from pattern.finditer(text)
+
+
+def _declaration_fields(match, raw):
     when = source_date(raw)
     if not when or match["old"] == match["edition"]:
         return []
@@ -64,6 +95,19 @@ def edition_declaration(text):
             extraction_method="rule:edition_declaration",
         )
     ]
+
+
+def edition_transition(text):
+    """Keep both sentences when the second explicitly dates the successor."""
+    match = _TRANSITION.fullmatch(text)
+    return _declaration_fields(match, match["date"]) if match else []
+
+
+def edition_declaration(text):
+    match = _DECLARATION.fullmatch(text)
+    if not match or bool(match["leading"]) == bool(match["trailing"]):
+        return []
+    return _declaration_fields(match, match["leading"] or match["trailing"])
 
 
 def effective_order_ids(

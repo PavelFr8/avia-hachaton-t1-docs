@@ -1,11 +1,21 @@
 """Explain a comparison when two clauses differ only in one measured value."""
 
 from dataclasses import replace
-import re
 
 from sbornik.domain.enums import Subtype, ValueKind
 
-_SI_SYMBOLS = {"mm": "мм", "kg": "кг", "Pa": "Па", "N*m": "Н·м"}
+_DISPLAY_BASE = {
+    "mm": "мм",
+    "kg": "кг",
+    "Pa": "Па",
+    "N*m": "Н·м",
+    "m/s": "м/с",
+    "month": "мес.",
+    "day": "сут.",
+}
+# Calendar durations are stored in days. For sub-day comparisons use the
+# finer of the two source units, so 1 h and 60 min are shown in minutes.
+_PER_DAY = {"с": (86400, "с"), "мин": (1440, "мин"), "час": (24, "ч")}
 
 
 def _exact_frame(claim):
@@ -22,6 +32,27 @@ def _exact_frame(claim):
         return None
     before, _, after = claim.span.quote.partition(value.raw)
     return before.strip(), after.strip()
+
+
+def _amounts(left, right):
+    source = f"В пунктах указаны «{left.raw}» и «{right.raw}»"
+    if left.unit and left.unit == right.unit:
+        return source
+    base = left.base_unit
+    unit = _DISPLAY_BASE.get(base)
+    multiplier = 1
+    if base == "day":
+        multiplier, unit = max(
+            (_PER_DAY.get(s, (1, "сут.")) for s in (left.unit, right.unit))
+        )
+    if not unit:
+        return source
+    a = format(left.base_low * multiplier, ".15g").replace(".", ",")
+    b = format(right.base_low * multiplier, ".15g").replace(".", ",")
+    return (
+        f"После пересчёта получаем {a} {unit} для «{left.raw}»"
+        f" и {b} {unit} для «{right.raw}»"
+    )
 
 
 def explain_exact_values(result, left, right):
@@ -42,19 +73,22 @@ def explain_exact_values(result, left, right):
 
     # Use original slices on either side of the value. Their order matters,
     # for example when measuring from one edge to another.
-    fragments = [part for part in frame if any(c.isalpha() for c in part)]
-    if len(re.findall(r"[^\W\d_]{3,}", " ".join(fragments))) < 3:
+    before, after = frame
+    for marker in ("**", "__", "*", "_", "`"):
+        if before.endswith(marker) and after.startswith(marker):
+            before, after = before[: -len(marker)], after[len(marker) :]
+            break
+    fragments = [
+        part.strip()
+        for part in (before, after)
+        if any(c.isalpha() for c in part)
+    ]
+    if not fragments:
         return result
     wording = " и ".join(f"«{part}»" for part in fragments)
     subject = f"В обоих пунктах величину задаёт формулировка {wording}"
     left_value, right_value = left.value, right.value
-    unit = _SI_SYMBOLS.get(left_value.base_unit, left_value.base_unit)
-    left_amount = format(left_value.base_low, ".15g").replace(".", ",")
-    right_amount = format(right_value.base_low, ".15g").replace(".", ",")
-    conversion = (
-        f"После пересчёта получаем {left_amount} {unit} для «{left_value.raw}»"
-        f" и {right_amount} {unit} для «{right_value.raw}»"
-    )
+    conversion = _amounts(left_value, right_value)
     if result.subtype == Subtype.INCOMPATIBLE:
         outcome = "Требования задают разные точные значения"
     elif left_value.base_low == right_value.base_low:

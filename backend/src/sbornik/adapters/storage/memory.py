@@ -3,9 +3,10 @@
 Для шага 0 и тестов. Дальше — SQLite с тем же интерфейсом Repository.
 """
 
+from datetime import datetime
 import threading
 
-from sbornik.domain.enums import Severity, Verdict
+from sbornik.domain.enums import DecisionAction, Severity, Verdict
 from sbornik.domain.models import (
     AnalysisRun,
     Claim,
@@ -43,6 +44,7 @@ class InMemoryRepository:
         self._lock = threading.Lock()
         self._parsed: dict[str, ParsedDocument] = {}
         self._sources: dict[str, tuple[list[Document], list[Claim]]] = {}
+        self._run_parsed: dict[str, dict[str, ParsedDocument]] = {}
         self._runs: dict[str, AnalysisRun] = {}
         self._findings: dict[str, dict[str, Finding]] = {}
         self._decisions: list[Decision] = []
@@ -123,16 +125,32 @@ class InMemoryRepository:
         documents: list[Document],
         claims: list[Claim],
         findings: list[Finding],
+        parsed_documents: list[ParsedDocument] | None = None,
     ) -> None:
         with self._lock:
             self._sources[run_id] = (documents, claims)
+            if parsed_documents is None:
+                parsed_documents = [
+                    self._parsed[d.doc_id]
+                    for d in documents
+                    if d.doc_id in self._parsed
+                ]
+            self._run_parsed[run_id] = {
+                p.document.doc_id: p for p in parsed_documents
+            }
             self._findings[run_id] = {f.finding_id: f for f in findings}
+
+    def get_run_parsed(
+        self, run_id: str, doc_id: str
+    ) -> ParsedDocument | None:
+        return self._run_parsed.get(run_id, {}).get(doc_id)
 
     def list_findings(
         self, run_id: str, filters: FindingFilters
     ) -> list[Finding]:
-        findings = self._findings.get(run_id, {}).values()
-        selected = [f for f in findings if _matches(f, filters)]
+        with self._lock:
+            findings = self._findings.get(run_id, {}).values()
+            selected = [f for f in findings if _matches(f, filters)]
         return sorted(selected, key=finding_sort_key)
 
     def get_finding(self, run_id: str, finding_id: str) -> Finding | None:
@@ -140,18 +158,59 @@ class InMemoryRepository:
 
     def save_decision(self, decision: Decision) -> None:
         with self._lock:
-            self._decisions.append(decision)
-            run_findings = self._findings.get(decision.run_id, {})
-            finding = run_findings.get(decision.finding_id)
-            if finding is not None:
-                run_findings[decision.finding_id] = finding.model_copy(
-                    update={"decision": decision}
+            self._record_decision(decision)
+
+    def _record_decision(self, decision: Decision) -> None:
+        self._decisions.append(decision)
+        run_findings = self._findings.get(decision.run_id, {})
+        finding = run_findings.get(decision.finding_id)
+        if finding is not None:
+            run_findings[decision.finding_id] = finding.model_copy(
+                update={"decision": decision}
+            )
+
+    def accept_group(
+        self,
+        run_id: str,
+        group_findings: list[str],
+        target_findings: list[str],
+        at: datetime,
+    ) -> bool:
+        """Accept outstanding replacements in one transaction."""
+        with self._lock:
+            rows = self._findings[run_id]
+            if any(
+                rows[f].decision
+                and rows[f].decision.action != DecisionAction.ACCEPT
+                for f in group_findings
+            ):
+                return False
+            pending = [
+                rows[f]
+                for f in dict.fromkeys(target_findings)
+                if rows[f].decision is None
+            ]
+            decisions = [
+                Decision(
+                    run_id=run_id,
+                    finding_id=f.finding_id,
+                    decision_id=f"DEC-{self._decision_counter + index:04d}",
+                    action=DecisionAction.ACCEPT,
+                    at=at,
+                    original_text=f.proposal.text,
                 )
+                for index, f in enumerate(pending, 1)
+            ]
+            self._decision_counter += len(decisions)
+            for decision in decisions:
+                self._record_decision(decision)
+            return True
 
     def list_decisions(self, run_id: str | None) -> list[Decision]:
-        if run_id is None:
-            return list(self._decisions)
-        return [d for d in self._decisions if d.run_id == run_id]
+        with self._lock:
+            if run_id is None:
+                return list(self._decisions)
+            return [d for d in self._decisions if d.run_id == run_id]
 
     def next_decision_id(self) -> str:
         with self._lock:

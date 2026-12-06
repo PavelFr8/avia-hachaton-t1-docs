@@ -110,16 +110,49 @@ def _parse_as(word, pos, case):
     )
 
 
+# A genus plus a restrictive relative clause distinguishes a definition
+# from a status report such as «Итог дня — бланк получен вчера».
+_GENUS_CLAUSE = re.compile(
+    r"^(?:бланк|запись|карточка|форма|документ|знак|событие|состояние|"
+    r"обозначение|показатель|величина|устройство|средство),\s+"
+    r"(?:котор[а-яё]+|предназначенн[а-яё]+|содержащ[а-яё]+)\b",
+    re.I,
+)
+
+
+_EXPLICIT_TERM = re.compile(
+    r"(?:(?P<scope>(?:для|при|в рамках|в целях)\s+[^.;!?«»]+?)\s+)?"
+    r"термин\s+«(?P<term>[^«»\n]{1,100})»\s+"
+    r"(?:означает|обозначает)\s+(?P<body>.+?)\.?$",
+    re.I,
+)
+
+
 def term_definition(text, patterns, in_glossary):
+    explicit = _EXPLICIT_TERM.fullmatch(text.strip())
+    if explicit:
+        return (
+            explicit["term"].casefold(),
+            explicit["body"],
+            explicit["scope"],
+            "rule:explicit_definition",
+        )
     dash = patterns["definition_dash"].fullmatch(text.strip())
     if dash:
         term = dash["term"].strip().casefold()
         if in_glossary:
-            return term, dash["value"]
+            return term, dash["value"], None, "rule:definition_dash"
         # Outside a glossary require an adjective-noun term and a noun
         # definition, so dashes before dates and parameter values stay values.
         words = term.split()
         right = _WORD.findall(dash["value"])[:4]
+        if (
+            len(words) == 2
+            and _GENUS_CLAUSE.match(dash["value"])
+            and _parse_as(words[0], "NOUN", "nomn")
+            and _parse_as(words[1], "NOUN", "gent")
+        ):
+            return term, dash["value"], None, "rule:definition"
         if (
             len(words) == 2
             and _parse_as(words[0], "ADJF", "nomn")
@@ -128,7 +161,7 @@ def term_definition(text, patterns, in_glossary):
             and dash["value"][0].isalpha()
             and any(_parse_as(word, "NOUN", "nomn") for word in right)
         ):
-            return term, dash["value"]
+            return term, dash["value"], None, "rule:definition"
     statement = _CLASSIFICATION.search(text)
     if statement:
         noun = _parse_as(statement["noun"], "NOUN", "nomn")
@@ -136,5 +169,10 @@ def term_definition(text, patterns, in_glossary):
         if noun and adjective and noun.tag.gender:
             agreed = adjective.inflect({"nomn", "sing", noun.tag.gender})
             if agreed:
-                return agreed.word + " " + noun.normal_form, text.rstrip(".")
+                return (
+                    agreed.word + " " + noun.normal_form,
+                    text.rstrip("."),
+                    None,
+                    "rule:definition",
+                )
     return None

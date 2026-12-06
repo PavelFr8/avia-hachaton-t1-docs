@@ -112,6 +112,16 @@ def test_edit_outside_its_span_is_skipped():
     assert [item.finding_id for item in skipped] == ["FND-0002"]
 
 
+def test_two_sources_recommending_the_same_edit_apply_it_once():
+    text = "Зазор 5 мм."
+    edits = [
+        DraftEdit("FND-0001", 0, len(text), "5 мм", "3 мм"),
+        DraftEdit("FND-0002", 0, len(text), "5 мм", "3 мм"),
+    ]
+
+    assert apply_edits(text, edits) == ("Зазор 3 мм.", [])
+
+
 def test_edited_reference_replaces_the_stale_reference(set_a_run):
     client, run, findings, _ = set_a_run
     finding = next(

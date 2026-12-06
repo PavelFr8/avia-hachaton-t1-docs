@@ -2,8 +2,10 @@
 
 import re
 
+from sbornik.domain.extraction.context import _morphology
 from sbornik.domain.extraction.dates import DATE, MONTH
 from sbornik.domain.extraction.directives import canonical_directive_id
+from sbornik.domain.extraction.edition_dates import CODE
 from sbornik.domain.extraction.printed_edition import confirmed_edition
 
 DIRECTIVE = re.compile(r"директива\s+л[её]тной\s+годности", re.I)
@@ -38,10 +40,10 @@ CODE_TITLE = re.compile(
 TYPED_CODE_TITLE = re.compile(
     r"^(?i:(?:внутренний\s+)?(?:стандарт|инструкция|регламент|"
     r"руководство|норматив))"
-    r"\s+(?P<code>[А-ЯЁA-Z]{1,12}[-‑–]\d+[А-ЯЁA-Z0-9]*(?:[-‑–][А-ЯЁA-Z0-9]+)*)"
+    rf"\s+(?P<code>{CODE})"
     r"\.\s+[А-ЯЁA-Z«]"
 )
-EDITION = re.compile(r"(?:^|[.,/]\s*)редакция\s+(\d+|[A-Z])\b", re.I)
+EDITION = re.compile(r"(?:^|[.,/]\s*)редакция\s+(?:№\s*)?(\d+|[A-Z])\b", re.I)
 SOURCE_DATE = re.compile(
     rf"\b(?:дата\s+(?:выпуска|редакции)|выпуск(?:\s+от)?|"
     rf"выпущен[ао]?\s+для\s+тиражирования)\s+({DATE})",
@@ -53,6 +55,24 @@ EFFECTIVE = re.compile(
     re.I,
 )
 DAY_HEADER = re.compile(rf"^{MONTH}\s+\d{{4}}\b", re.I)
+
+
+def cover_identity(row, source, end, patterns):
+    """Recognize the document's own heading before the first provision."""
+    title = row.strip()
+    coded = patterns["coded_cover"].fullmatch(title)
+    if coded:
+        return coded.groupdict()
+    named = patterns["named_cover"].fullmatch(title)
+    if named and patterns["designation_follows"].match(source, end):
+        # A following identifier confirms a heading; a sentence about
+        # applying some other standard can also start with «Стандарт».
+        if not any(
+            _morphology().parse(word)[0].tag.POS in {"VERB", "PRTS"}
+            for word in title.split()
+        ):
+            return {"title": title, "doc_type": named["doc_type"]}
+    return {}
 
 
 def printed_fields(row, metadata):

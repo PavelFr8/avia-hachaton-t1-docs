@@ -22,10 +22,10 @@ class DocStatus(StrEnum):
 
 class FileFormat(StrEnum):
     TXT = "txt"
+    MD = "md"
     DOCX = "docx"
     PDF = "pdf"
     XLSX = "xlsx"
-    MD = "md"
 
 
 class ClaimKind(StrEnum):

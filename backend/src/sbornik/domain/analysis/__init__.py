@@ -13,18 +13,25 @@ from pydantic import BaseModel
 from sbornik.domain.analysis import filing
 from sbornik.domain.analysis.dated_references import (
     dated_reference_evaluations,
+    nonoperative_reference,
 )
+from sbornik.domain.analysis.definitions import definition_difference
 from sbornik.domain.analysis.directives import directive_evaluations
 from sbornik.domain.analysis.flight_schedules import schedule_reviews
 from sbornik.domain.analysis.numeric_evidence import explain_exact_values
 from sbornik.domain.analysis.observations import observation_evaluation
 from sbornik.domain.analysis.proposals import proposal_for
-from sbornik.domain.analysis.source_authority import apply_source_instructions
+from sbornik.domain.analysis.source_authority import (
+    apply_source_instructions,
+    review_disputed_priorities,
+)
+from sbornik.domain.analysis.within_document import sibling_pairs
 from sbornik.domain.enums import (
     ClaimKind,
     ContradictionType,
     Dimension,
     DocStatus,
+    FileFormat,
     Force,
     LlmTask,
     Polarity,
@@ -36,18 +43,24 @@ from sbornik.domain.enums import (
     Verdict,
 )
 from sbornik.domain.extraction import measurements
+from sbornik.domain.extraction.edition_dates import EDITION_NUMBER
+from sbornik.domain.extraction.named_quantities import variant_relation
 from sbornik.domain.extraction.nominal_obligations import (
+    named_delegation,
     obligation_key,
     parent_event,
+    PROCEDURE_METHOD,
 )
 from sbornik.domain.extraction.observations import OBSERVED
 from sbornik.domain.extraction.passenger_terms import UNSPECIFIED_THRESHOLD
+from sbornik.domain.extraction.subject_phrases import has_subject
 from sbornik.domain.models import (
     AnalysisSettings,
     Claim,
     Constraint,
     Document,
     Finding,
+    ParsedDocument,
     Proposal,
     Resolution,
     Span,
@@ -137,21 +150,35 @@ def analyze(
     claims: list[Claim],
     settings: AnalysisSettings,
     llm: LLMGateway | None,
+    *,
+    source_documents: Iterable[ParsedDocument] = (),
 ) -> list[Finding]:
     """Сравнивает пары утверждений без чтения sample-файлов и без LLM."""
     del llm
-    documents_by_id = _enrich_documents_from_claims(documents, claims)
+    documents_by_id = _enrich_documents_from_claims(
+        documents, claims, settings.analysis_date
+    )
     filing_authorities = filing.authority_evidence(
         claims, documents_by_id, settings.analysis_date
     )
+    sources = {p.document.doc_id: p for p in source_documents}
     evaluations, covered_refs = dated_reference_evaluations(
-        documents_by_id, claims, settings.analysis_date
+        documents_by_id,
+        claims,
+        settings.analysis_date,
+        sources,
     )
     evaluations.extend(
         directive_evaluations(documents_by_id, claims, settings.analysis_date)
     )
     evaluations.extend(schedule_reviews(claims))
-    pairs = _candidate_pairs(claims, covered_refs)
+    keys = {
+        claim.claim_id: _claim_key(
+            claim, comparison_quote(claim, documents_by_id.get(claim.doc_id))
+        )
+        for claim in claims
+    }
+    pairs = _candidate_pairs(claims, covered_refs, keys)
 
     issue_spans = {}
     for claim in claims:
@@ -184,6 +211,27 @@ def analyze(
         settings.analysis_date,
         proposal_for,
     )
+    evaluations = review_disputed_priorities(
+        evaluations,
+        documents_by_id,
+        settings.analysis_date,
+        lambda claim: keys.get(claim.claim_id),
+        proposal_for,
+    )
+    known = {frozenset((a.claim_id, b.claim_id)) for a, b, _ in evaluations}
+    for a, b in sibling_pairs(
+        sources.values(), claims, keys, comparison_quote
+    ):
+        if frozenset((a.claim_id, b.claim_id)) in known:
+            continue
+        doc = documents_by_id[a.doc_id]
+        if not _operative_document(doc, settings.analysis_date):
+            continue
+        result = _evaluate_pair(
+            a, b, documents_by_id, settings, filing_authorities, issue_spans
+        )
+        if result is not None and result.verdict == Verdict.CONFLICT:
+            evaluations.append((a, b, result))
     evaluations.sort(
         key=lambda item: (
             item[2].proposal is None,
@@ -242,7 +290,13 @@ def explain(
             continue
 
         proposal = finding.proposal
-        if proposal is not None and response.proposal_text:
+        # A draft applies the structured replacement. Keep the same direction
+        # and wording on screen even if the model swaps two genuine quotes.
+        if (
+            proposal is not None
+            and proposal.replace_from is None
+            and response.proposal_text
+        ):
             proposal = proposal.model_copy(
                 update={
                     "text": response.proposal_text,
@@ -263,7 +317,7 @@ def explain(
 
 
 def _candidate_pairs(
-    claims: list[Claim], covered_refs
+    claims: list[Claim], covered_refs, keys
 ) -> list[tuple[Claim, Claim]]:
     """Build deterministic pairs using canonical claim fields."""
     ordered = sorted(
@@ -276,7 +330,7 @@ def _candidate_pairs(
     )
     groups: dict[tuple[str, ...], list[Claim]] = {}
     for claim in ordered:
-        key = _claim_key(claim)
+        key = keys[claim.claim_id]
         if key is not None:
             groups.setdefault(key, []).append(claim)
         if not claim.entity_key and not claim.entity:
@@ -319,7 +373,7 @@ def _candidate_pairs(
     return sorted(
         pairs.values(),
         key=lambda pair: (
-            _claim_key(pair[0]) or (),
+            keys[pair[0].claim_id] or (),
             pair[0].doc_id,
             pair[0].span.start,
             pair[1].doc_id,
@@ -347,7 +401,30 @@ def _repeated_generic_modality(left: Claim, right: Claim) -> bool:
     )
 
 
-def _claim_key(claim: Claim) -> tuple[str, ...] | None:
+_INLINE_MARKUP = re.compile(
+    r"(?<![\w\\])(?P<mark>\*\*|__|\*|_|`)(?=\S)"
+    r"(?P<body>[^\r\n]+?)(?<=\S)(?P=mark)(?!\w)"
+)
+
+
+def comparison_quote(claim: Claim, document: Document | None) -> str:
+    """Ignore paired Markdown emphasis in matching, keeping evidence exact."""
+    quote = claim.span.quote
+    if document and document.format == FileFormat.MD:
+        return _INLINE_MARKUP.sub(r"\g<body>", quote)
+    return quote
+
+
+def _claim_key(claim: Claim, quote: str) -> tuple[str, ...] | None:
+    if claim.extraction_method == PROCEDURE_METHOD:
+        # Keep a qualified request separate from an unqualified one. These
+        # phases contain the full event arguments, including equipment IDs.
+        return (
+            "procedure",
+            claim.entity_key,
+            claim.attribute_key,
+            *claim.scope.phase,
+        )
     if claim.extraction_method == "rule:operating_time_schedule":
         return None
     if claim.kind == ClaimKind.DEFINITION:
@@ -366,12 +443,20 @@ def _claim_key(claim: Claim) -> tuple[str, ...] | None:
         raw = claim.value.raw if claim.value else None
         if claim.modality and claim.modality.explicit:
             raw = claim.modality.raw
-        quote = _normalise(claim.span.quote)
+        quote = _normalise(quote)
         slot = _normalise(raw or "")
         if slot and quote.count(slot) == 1:
             before, after = quote.split(slot)
-            if len(re.findall(r"[а-яёa-z]{3,}", before + after)) >= 3:
-                return ("wording", claim.kind, claim.dimension, before, after)
+            if has_subject(before + " " + after, entity, attribute):
+                return (
+                    "wording",
+                    claim.kind,
+                    claim.dimension,
+                    entity,
+                    attribute,
+                    before,
+                    after,
+                )
         return None
     return ("claim", entity, attribute)
 
@@ -391,9 +476,13 @@ def _evaluate_pair(
     issue_spans: dict[str, Span | None],
 ) -> _Evaluation | None:
     if claim_a.kind == ClaimKind.REFERENCE:
-        return _evaluate_reference(claim_a, claim_b, documents)
+        return _evaluate_reference(
+            claim_a, claim_b, documents, settings.analysis_date
+        )
     if claim_b.kind == ClaimKind.REFERENCE:
-        return _evaluate_reference(claim_b, claim_a, documents)
+        return _evaluate_reference(
+            claim_b, claim_a, documents, settings.analysis_date
+        )
 
     document_a = documents.get(claim_a.doc_id)
     document_b = documents.get(claim_b.doc_id)
@@ -418,9 +507,25 @@ def _evaluate_pair(
             claim_a, claim_b, documents, settings
         )
 
-    scope_relation = _scope_relation(claim_a, claim_b)
+    variant = variant_relation(claim_a, claim_b)
+    if variant == "disjoint":
+        evidence = [*claim_a.scope.evidence, *claim_b.scope.evidence]
+        condition = " ".join(s.quote for s in evidence)
+        result = _compatible_evaluation(
+            claim_a,
+            claim_b,
+            ContradictionType.NUMERIC,
+            Subtype.DISJOINT_SCOPE,
+            condition,
+            f"Условия требуют наличия и отсутствия признака. {condition}",
+        )
+        return replace(result, supporting_spans=evidence)
+    scope_relation = variant or _scope_relation(claim_a, claim_b)
     if _special_scope(claim_a, claim_b, document_a, document_b):
         return _special_scope_evaluation(claim_a, claim_b)
+    excluding_claim = _claim_excluding_other(claim_a, claim_b)
+    if excluding_claim is not None:
+        return _excluded_scope_evaluation(claim_a, claim_b, excluding_claim)
     if scope_relation == "disjoint":
         return _compatible_evaluation(
             claim_a,
@@ -737,7 +842,7 @@ def _declares_replacement(claim: Claim) -> bool:
 
 
 def _enrich_documents_from_claims(
-    documents: list[Document], claims: list[Claim]
+    documents: list[Document], claims: list[Claim], day: dt.date
 ) -> dict[str, Document]:
     """Восстанавливает минимум метаданных из разобранной шапки документа."""
     result = {document.doc_id: document for document in documents}
@@ -745,7 +850,7 @@ def _enrich_documents_from_claims(
         if not _declares_replacement(metadata):
             continue
         successor = result.get(metadata.doc_id)
-        if successor is None:
+        if successor is None or not _operative_document(successor, day):
             continue
         for reference in metadata.references:
             previous = result.get(reference.target_doc_id or "")
@@ -773,11 +878,6 @@ def _enrich_documents_from_claims(
                     else DocStatus.ACTIVE
                 ),
             }
-            if (
-                successor.edition is None
-                and (reference.edition or "").isdigit()
-            ):
-                successor_updates["edition"] = str(int(reference.edition) + 1)
             result[successor.doc_id] = successor.model_copy(
                 update=successor_updates
             )
@@ -807,14 +907,30 @@ def _evaluate_definition(
     text_b = _normalise(claim_b.value.text if claim_b.value else "")
     if not text_a or not text_b or text_a == text_b:
         return None
+    difference = definition_difference(text_a, text_b)
+    if difference == "":
+        return None
+    if not difference or claim_a.scope.raw != claim_b.scope.raw:
+        reason = (
+            "Требуется установить, различаются ли критерии определения "
+            "в одинаковых условиях."
+        )
+        result = _insufficient_evaluation(
+            claim_a,
+            claim_b,
+            Subtype.INCOMPARABLE_BASIS,
+            reason,
+            ["подтвердить смысл и область применения определений"],
+        )
+        return replace(result, finding_type=ContradictionType.TERMINOLOGY)
     result = _base_evaluation(
         claim_a,
         claim_b,
         Verdict.CONFLICT,
         Subtype.DEFINITION_DIFFERS,
         ContradictionType.TERMINOLOGY,
-        "Определения одного термина различаются",
-        f"Определения термина «{claim_a.term or claim_b.term}» различаются",
+        difference,
+        f"Определения термина «{claim_a.term}» различаются. {difference}",
         TraceOutcome.FAIL,
     )
     return _with_resolution(
@@ -860,6 +976,7 @@ def _evaluate_modality(
     decisive = "Одинаковое действие одновременно предписано и запрещено"
     explanation = "Одинаковое действие имеет несовместимую модальность"
     evidence = []
+    conditions = []
     if (
         modality_a.polarity == Polarity.NEGATIVE
         or modality_b.polarity == Polarity.NEGATIVE
@@ -869,18 +986,28 @@ def _evaluate_modality(
             "другой разрешает его пропустить"
         )
         explanation = decisive
-        key = obligation_key(claim_a)
-        if key and key == obligation_key(claim_b):
+        if (
+            claim_a.extraction_method
+            == claim_b.extraction_method
+            == PROCEDURE_METHOD
+        ):
+            key = claim_a.action
+            conditions = [v[:1].lower() + v[1:] for v in claim_a.scope.raw]
+        else:
+            key = obligation_key(claim_a)
+            if key and key != obligation_key(claim_b):
+                key = None
+        if key:
             evidence = [*claim_a.scope.evidence, *claim_b.scope.evidence]
-            conditions = list(
-                dict.fromkeys(parent_event(s.quote) for s in evidence)
-            )
+            if not conditions:
+                conditions = [parent_event(s.quote) for s in evidence]
             if conditions:
-                decisive += ". Общее условие — " + ", ".join(conditions)
+                decisive += ". Общее условие — " + ", ".join(
+                    dict.fromkeys(conditions)
+                )
             explanation = (
                 f"Обе формулировки описывают одно действие «{key}». "
-                "Один пункт требует его выполнить, "
-                "другой разрешает пропустить"
+                "Один пункт требует его выполнить, другой разрешает пропустить"
             )
     result = _base_evaluation(
         claim_a,
@@ -900,7 +1027,7 @@ def _evaluate_modality(
         document_b,
         settings,
     )
-    if evidence and result.verdict == Verdict.CONFLICT:
+    if conditions and result.verdict == Verdict.CONFLICT:
         trace = [
             (
                 step.model_copy(
@@ -1059,12 +1186,23 @@ def _compare_values(
     )
 
 
+def _operative_document(document: Document, day: dt.date) -> bool:
+    start = document.effective_date or document.version_date
+    return document.status not in {
+        DocStatus.SUPERSEDED,
+        DocStatus.CANCELLED,
+    } and (start is None or start <= day)
+
+
 def _evaluate_reference(
     reference: Claim,
     metadata: Claim,
     documents: dict[str, Document],
+    day: dt.date,
 ) -> _Evaluation | None:
-    if metadata.kind != ClaimKind.METADATA:
+    if metadata.kind != ClaimKind.METADATA or nonoperative_reference(
+        reference.span.quote
+    ):
         return None
     reference_data = _matching_reference(reference, metadata)
     if reference_data is None:
@@ -1082,11 +1220,41 @@ def _evaluate_reference(
             None,
         )
     successor = documents.get(metadata.doc_id)
-    if target_doc is None or successor is None:
+    citing = documents.get(reference.doc_id)
+    if target_doc is None or successor is None or citing is None:
+        return None
+    if not _operative_document(citing, day) or not _operative_document(
+        successor, day
+    ):
         return None
     if not _is_successor(successor, target_doc):
         return None
 
+    if not successor.edition:
+        reason = (
+            "Замена редакции указана явно. Номер действующей редакции "
+            "отсутствует."
+        )
+        result = _base_evaluation(
+            reference,
+            metadata,
+            Verdict.VERSION,
+            Subtype.OUTDATED_REFERENCE,
+            ContradictionType.REFERENCE,
+            reason,
+            reason,
+            TraceOutcome.INFO,
+        )
+        return replace(
+            result,
+            stale_edition_of=target_doc.doc_id,
+            resolution=Resolution(
+                rule=RuleId.EXPERT,
+                requires_expert=True,
+                reason=reason,
+                missing_data=["номер редакции документа, введённого взамен"],
+            ),
+        )
     return _replacement_evaluation(
         reference, reference_data, target_doc, successor
     )
@@ -1147,7 +1315,13 @@ def _replacement_evaluation(
     if effective_date is not None:
         condition += f" с {effective_date:%d.%m.%Y}"
         resolution = resolution.model_copy(update={"reason": condition})
-        replace_to = re.sub(r"\d+$", target_edition, replace_from)
+        match = EDITION_NUMBER.search(replace_from)
+        if match:
+            replace_to = (
+                replace_from[: match.start(1)]
+                + target_edition
+                + replace_from[match.end(1) :]
+            )
 
     proposal = Proposal(
         text=(
@@ -1192,6 +1366,22 @@ def _with_resolution(
         Verdict.INSUFFICIENT_DATA,
     }:
         return evaluation
+
+    if document_a.doc_id == document_b.doc_id:
+        reason = (
+            "Оба пункта относятся к одной редакции одного документа. "
+            "Эксперту нужно выбрать согласованную формулировку."
+        )
+        resolution = Resolution(
+            rule=RuleId.EXPERT, requires_expert=True, reason=reason
+        )
+        return replace(
+            evaluation,
+            resolution=resolution,
+            proposal=None,
+            explanation=f"{evaluation.explanation} {reason}",
+            rule_trace=evaluation.rule_trace + _resolution_trace(resolution),
+        )
 
     same_family = _same_family(document_a, document_b)
     content_differs = _claim_content_differs(claim_a, claim_b)
@@ -1329,7 +1519,7 @@ def _version_evaluation(
         verdict=Verdict.VERSION,
         subtype=Subtype.EDITION_CHANGE,
         finding_type=ContradictionType.REFERENCE,
-        severity=Severity.MEDIUM,
+        severity=None,
         decisive_condition=(
             f"{winner.designation or winner.file_name} ред. "
             f"{winner.edition or '?'} действует на дату анализа"
@@ -1378,6 +1568,17 @@ def _special_scope(
         ):
             continue
         specific = claim_b if general is claim_a else claim_a
+        named = named_delegation(delegation.raw)
+        if named:
+            kind, title, mode = named
+            if (
+                specific.scope.unresolved
+                or general.scope.unresolved
+                or specific_document.doc_type != kind
+                or (specific_document.title or "").casefold() != title
+                or specific.scope.mode != [mode]
+            ):
+                continue
         if _scope_has_condition(specific.scope):
             return True
     return False
@@ -1385,13 +1586,30 @@ def _special_scope(
 
 def _special_scope_evaluation(claim_a: Claim, claim_b: Claim) -> _Evaluation:
     detail = "Частное требование действует в делегированной области"
+    explanation = (
+        "Общий документ разрешает регламенту установить отдельное условие"
+    )
+    finding_type = _value_type(claim_a)
+    if claim_a.kind == claim_b.kind == ClaimKind.REQUIREMENT:
+        finding_type = ContradictionType.MODALITY
+        for claim in (claim_a, claim_b):
+            delegation = claim.scope.delegation
+            named = named_delegation(delegation.raw) if delegation else None
+            if named:
+                _, title, mode = named
+                detail = f"Установлено исключение для режима {mode}"
+                explanation = (
+                    f"В режиме {mode} действует исключение, которое вводит "
+                    f"«{title}» по прямому разрешению общего документа. "
+                    "В остальных случаях действует общее требование."
+                )
     result = _compatible_evaluation(
         claim_a,
         claim_b,
-        _value_type(claim_a),
+        finding_type,
         Subtype.SPECIAL_SCOPE,
         detail,
-        "Общий документ разрешает регламенту установить отдельное условие",
+        explanation,
     )
     return _Evaluation(
         verdict=result.verdict,
@@ -1407,6 +1625,61 @@ def _special_scope_evaluation(claim_a: Claim, claim_b: Claim) -> _Evaluation:
         proposal=result.proposal,
         explanation=result.explanation,
         supporting_spans=result.supporting_spans,
+    )
+
+
+def _claim_excluding_other(claim_a: Claim, claim_b: Claim) -> Claim | None:
+    """Return the claim whose «кроме …» names the other claim's condition."""
+    for general, specific in ((claim_a, claim_b), (claim_b, claim_a)):
+        exception_text = general.scope.exception
+        if not exception_text:
+            continue
+        specific_conditions = (
+            specific.scope.aircraft
+            + specific.scope.engine
+            + specific.scope.mode
+            + specific.scope.environment
+            + specific.scope.phase
+        )
+        if any(
+            _mentions(exception_text, condition)
+            for condition in specific_conditions
+        ):
+            return general
+    return None
+
+
+def _mentions(text: str, value: str) -> bool:
+    # «RRJ-95» must not match inside «RRJ-95LR».
+    pattern = rf"(?<![\w-]){re.escape(_normalise(value))}(?![\w-])"
+    return re.search(pattern, _normalise(text)) is not None
+
+
+def _excluded_scope_evaluation(
+    claim_a: Claim,
+    claim_b: Claim,
+    excluding_claim: Claim,
+) -> _Evaluation:
+    exception_text = excluding_claim.scope.exception
+    detail = (
+        f"Общее требование содержит оговорку «{exception_text}»"
+        " — частный случай из него исключён"
+    )
+    result = _compatible_evaluation(
+        claim_a,
+        claim_b,
+        _value_type(claim_a),
+        Subtype.SPECIAL_SCOPE,
+        detail,
+        "Частное требование действует в исключённой из общего правила "
+        "области",
+    )
+    return replace(
+        result,
+        resolution=Resolution(
+            rule=RuleId.SPECIAL_SCOPE,
+            reason="Документ сам устанавливает исключение для этого случая",
+        ),
     )
 
 
@@ -1540,13 +1813,24 @@ def _limits_detail(
 
 
 def _value_type(claim: Claim) -> ContradictionType:
-    if claim.dimension in {
-        Dimension.CALENDAR_TIME,
+    # An interval between maintenance actions can be expressed in accumulated
+    # hours/cycles or by reference to a table. A component's service life
+    # expressed in the very same unit is a numeric limit.
+    schedule = (
+        (claim.attribute or "")
+        .casefold()
+        .startswith(("интервал ", "периодичность "))
+    )
+    if schedule and claim.dimension in {
+        Dimension.NONE,
         Dimension.FLIGHT_HOURS,
         Dimension.FLIGHT_CYCLES,
         Dimension.LANDINGS,
-        Dimension.DATE,
     }:
+        return ContradictionType.DATES
+    if claim.dimension in {Dimension.CALENDAR_TIME, Dimension.DATE} or (
+        claim.value and claim.value.periodic
+    ):
         return ContradictionType.DATES
     return ContradictionType.NUMERIC
 
@@ -1595,10 +1879,8 @@ def _resolve_priority(
             missing_data=unknown_levels,
         )
     if document_a.priority_level != document_b.priority_level:
-        winner = (
-            document_a
-            if document_a.priority_level < document_b.priority_level
-            else document_b
+        winner, lower = sorted(
+            (document_a, document_b), key=lambda doc: doc.priority_level
         )
         winner_claim = (
             claim_a if winner.doc_id == document_a.doc_id else claim_b
@@ -1607,7 +1889,11 @@ def _resolve_priority(
             rule=RuleId.HIERARCHY,
             winner_doc_id=winner.doc_id,
             winner_claim_id=winner_claim.claim_id,
-            reason="Побеждает документ более высокого уровня",
+            reason=(
+                f"«{_doc_label(winner)}» (уровень {winner.priority_level}) "
+                f"имеет приоритет перед «{_doc_label(lower)}» "
+                f"(уровень {lower.priority_level})"
+            ),
         )
 
     if (
@@ -1834,13 +2120,29 @@ def _to_finding(
         claim_a.extraction_confidence,
         claim_b.extraction_confidence,
     )
-    scope = 1.0 if evaluation.subtype == Subtype.DISJOINT_SCOPE else 0.9
+    if evaluation.subtype == Subtype.UNRESOLVED_SCOPE or (
+        claim_a.scope.unresolved or claim_b.scope.unresolved
+    ):
+        scope = 0.7
+    elif evaluation.subtype in {
+        Subtype.DISJOINT_SCOPE,
+        Subtype.SPECIAL_SCOPE,
+    } or (
+        _scope_has_condition(claim_a.scope)
+        and _scope_has_condition(claim_b.scope)
+    ):
+        scope = 1.0
+    else:
+        scope = 0.9
+    check = evaluation.check_confidence
+    if evaluation.finding_type == ContradictionType.TERMINOLOGY:
+        check = min(check, 0.8)
     confidence_parts = {
         "extraction": extraction,
         "scope": scope,
-        "check": evaluation.check_confidence,
+        "check": check,
     }
-    confidence = round(extraction * scope * evaluation.check_confidence, 4)
+    confidence = round(extraction * scope * check, 4)
     return Finding(
         finding_id=f"FND-{index:04d}",
         run_id=settings.run_id,
@@ -1887,15 +2189,21 @@ def _severity(
             ContradictionType.REFERENCE: Severity.MEDIUM,
         }[finding_type]
     text = " ".join(
-        value
-        for value in (
-            claim_a.attribute,
-            claim_b.attribute,
-            claim_a.value.raw if claim_a.value else None,
-            claim_b.value.raw if claim_b.value else None,
+        (
+            claim.span.quote
+            if claim.extraction_method == "rule:period_from_action"
+            else claim.attribute or ""
         )
-        if value
-    ).lower()
+        + " "
+        + (claim.value.raw if claim.value else "")
+        for claim in (claim_a, claim_b)
+    ).casefold()
+    # Pressure is normally medium. A brake circuit is safety critical.
+    if "давлени" in text and any(
+        "тормозной систем" in claim.span.quote.casefold()
+        for claim in (claim_a, claim_b)
+    ):
+        return Severity.HIGH
     if any(word in text for word in _HIGH_WORDS):
         return Severity.HIGH
     if any(word in text for word in _MEDIUM_WORDS):

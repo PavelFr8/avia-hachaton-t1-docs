@@ -102,8 +102,9 @@ day_ordinals:
   десятого: 10
   десятый: 10
 prefixes:
-  period_upper: 'не\s+реже\s+(?:(?:одного|один|1)\s+)?раз(?:а)?\s+в|at\s+least\s+once\s+every'
-  period_each: '(?:в\s+(?:конце|начале)\s+)?кажд(?:ые|ый|ое|ую|ого)\b|(?:every|each)\b'
+  period_upper: 'не\s+реже(?:,?\s+чем)?\s+(?:(?:одного|один|1)\s+)?раз(?:а)?\s+в|at\s+least\s+once\s+every'
+  period_lower: 'не\s+чаще(?:,?\s+чем)?\s+(?:(?:одного|один|1)\s+)?раз(?:а)?\s+в|at\s+most\s+once\s+every'
+  period_each: '(?:(?:один|1)\s+)?раз\s+в\b|(?:в\s+(?:конце|начале)\s+)?кажд(?:ые|ый|ое|ую|ого)\b|(?:every|each)\b'
   period_exact: 'с\s+периодичностью\b'
   upper: 'не\s+позднее\b|не\s+(?:более|выше|больше|превышает)\b|не\s+долж(?:ен|на|но|ны)\s+превышать\b|at\s+most\b|(?:shall\s+)?not\s+(?:exceed|more\s+than)\b|<=|≤'
   lower: 'не\s+ранее\b|не\s+(?:менее|ниже|меньше)\b|at\s+least\b|not\s+less\s+than\b|>=|≥|от\b'
@@ -113,6 +114,14 @@ prefixes:
 attribute_limits:
   qty_min_allowed: 'минимально\s+допустим(?:ая|ый|ое|ые)\b[^.!?;\n]{0,80}(?:[—–:]|\bсоставляет)\s*$'
   qty_max_allowed: '\bограничени[ея]\s+ресурса\s*[—–:-]?\s*$|\bпредельный\s+срок\b[^.!?;\n]{0,80}[—–:]\s*$|\bотводится\s*$|(?:максимально\s+допустим(?:ая|ый|ое|ые)|предельная\s+масса)\b[^.!?;\n]{0,80}(?:[—–:]|\bсоставляет)\s*$'
+named_limit_attributes:
+  length: [толщина, длина, ширина, высота, глубина, зазор, диаметр, расстояние, износ, отклонение]
+  mass: [масса]
+  speed: [скорость]
+  pressure: [давление]
+  temperature: [температура]
+  calendar_time: [срок, время, длительность, продолжительность, интервал]
+  count: [число, количество]
 protected:
   # A printed tolerance may lose its ± in OCR. Its right operand alone is not a reading.
   - '(?<!\d)\d+(?:[,.]\d+)?\s*[+:]\s*\d+(?:[,.]\d+)?(?!\d)'
@@ -209,6 +218,10 @@ units:
     dimension: calendar_time
     base_unit: day
     aliases: [календарного дня, календарный день, календарных дня, календарных дней, календарные дни, дн., дн, день, дня, дней, сутки, суток, сут., сут, day, days]
+  - symbol: раз
+    dimension: count
+    base_unit: occurrence
+    aliases: [раз, раза]
   - symbol: канал
     dimension: count
     base_unit: channel
