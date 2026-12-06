@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
 import { mockDocuments } from '../api/mocks'
@@ -170,4 +170,40 @@ it('«Выбрать все» в шапке таблицы снимает и с�
   expect(all.checked).toBe(true)
   expect(all.indeterminate).toBe(false)
   expect(screen.getByRole('button', { name: 'Запустить анализ (3)' })).toBeTruthy()
+})
+
+it('оператор указывает тип нераспознанного документа, и уровень подставляется по иерархии', async () => {
+  const unknown = {
+    ...mockDocuments[0], doc_id: 'DOC-007', file_name: 'АП-25.pdf', format: 'pdf',
+    doc_type: null, priority_level: null, designation: null, metadata_edited: false,
+  } as unknown as typeof mockDocuments[number]
+  let documents = [unknown]
+  let patch: unknown
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === '/api/health') return Response.json({ llm_mode: 'off' })
+    if (url === '/api/documents') return Response.json(documents)
+    if (url === '/api/documents/DOC-007/text') return Response.json({ doc_id: 'DOC-007', source_text: 'АВИАЦИОННЫЕ ПРАВИЛА', clauses: [] })
+    if (url === '/api/documents/DOC-007' && init?.method === 'PATCH') {
+      patch = JSON.parse(String(init.body))
+      documents = [{ ...unknown, doc_type: 'normative', priority_level: 1, designation: 'АП-25', metadata_edited: true }]
+      return Response.json(documents[0])
+    }
+    throw new Error(`Неожиданный запрос ${url}`)
+  }))
+  showPage()
+  fireEvent.click(await screen.findByRole('button', { name: 'Открыть текст АП-25.pdf' }))
+  const form = await screen.findByRole('form', { name: 'Сведения для иерархии' })
+  const level = within(form).getByLabelText('Уровень') as HTMLInputElement
+  expect(level.value).toBe('')
+
+  fireEvent.change(within(form).getByLabelText('Тип'), { target: { value: 'normative' } })
+  expect(level.value).toBe('1')
+  fireEvent.change(within(form).getByLabelText('Обозначение'), { target: { value: ' АП-25 ' } })
+  fireEvent.click(within(form).getByRole('button', { name: 'Сохранить' }))
+
+  expect(await within(form).findByText('Сохранено. Запустите анализ заново.')).toBeTruthy()
+  expect(patch).toEqual({ doc_type: 'normative', priority_level: 1, designation: 'АП-25' })
+  const row = screen.getByRole('button', { name: 'Открыть текст АП-25.pdf' }).closest('tr')!
+  await waitFor(() => expect(within(row).getByText('Норматив')).toBeTruthy())
+  expect(row.querySelector('[data-label="Уровень"]')!.textContent).toBe('1')
 })

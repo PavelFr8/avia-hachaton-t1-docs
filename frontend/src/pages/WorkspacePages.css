@@ -70,6 +70,11 @@
 .corpus-ui-details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px 16px; font-size: 1rem; }
 .corpus-ui-details dt, .corpus-ui-details dd { margin: 0; overflow-wrap: anywhere; }
 .corpus-ui-details dt { color: #526674; }
+.corpus-ui-meta-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; margin-top: 16px; padding-top: 16px; border-top: 1px solid #dce5eb; }
+.corpus-ui-meta-form label { display: grid; gap: 4px; color: #526674; }
+.corpus-ui-meta-form select, .corpus-ui-meta-form input { min-height: 32px; padding: 4px 8px; font: inherit; color: #1f2d36; border: 1px solid #b8c7d1; border-radius: 4px; background: white; }
+.corpus-ui-meta-actions { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 12px; color: #526674; }
+.corpus-ui-meta-form [role="alert"] { grid-column: 1 / -1; margin: 0; }
 .corpus-ui-panel-head { padding: 20px 24px; border-bottom: 1px solid #dce5eb; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 @media (max-width: 700px) {
   .corpus-ui-page { padding: 24px 16px 40px; }
@@ -80,6 +85,7 @@
   .corpus-ui-files li { gap: 8px; }
   .corpus-ui-dialog-head { padding: 16px; }
   .corpus-ui-paper { padding: 20px; margin: 12px; }
+  .corpus-ui-meta-form { grid-template-columns: 1fr; }
 }
 
 .corpus-dashboard-panel { margin-bottom: 20px; }

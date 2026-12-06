@@ -8,6 +8,7 @@ import type {
   Decision,
   DecisionIn,
   Document,
+  DocumentPatch,
   DocumentText,
   DraftResult,
   Finding,
@@ -94,6 +95,16 @@ export const api = {
     if (useMocks) throw new Error('Документы демонстрационного набора доступны для просмотра')
     const response = await fetch(`/api/documents/${docId}`, { method: 'DELETE' })
     if (!response.ok) throw new Error(`${response.status} ${response.statusText}`)
+  },
+
+  /** Ручная правка сведений документа, если шапку не удалось распознать. */
+  updateDocument: (docId: string, patch: DocumentPatch): Promise<Document> => {
+    if (useMocks) return Promise.reject(new Error('Сведения можно изменить при подключении к API'))
+    return request(`/documents/${encodeURIComponent(docId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    })
   },
 
   startAnalysis: (body: AnalysisRequest): Promise<AnalysisRun> =>

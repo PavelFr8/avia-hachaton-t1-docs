@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, useMocks } from '../api/client'
 import { analysisFailureText, RUN_STATUS_LABELS } from '../api/labels'
+import { DocumentMetadataForm } from '../components/DocumentMetadataForm'
 import { PageFrame } from '../components/PageFrame'
 import { runDemo } from '../demo/demoSet'
 import './WorkspacePages.css'
@@ -59,6 +60,7 @@ export function DocumentsPage() {
   const navigate = useNavigate()
   const [runId, setRunId] = useState<string>()
   const [previewId, setPreviewId] = useState<string>()
+  const [detailsOpen, setDetailsOpen] = useState(false)
   const [selection, setSelection] = useState<string[] | null>(null)
   const [fileError, setFileError] = useState('')
   const [dragging, setDragging] = useState(false)
@@ -226,7 +228,12 @@ export function DocumentsPage() {
                   <button className="corpus-ui-filename"
                     aria-label={`Открыть текст ${doc.file_name}`}
                     aria-haspopup="dialog" type="button"
-                    onClick={event => { previewTrigger.current = event.currentTarget; setPreviewId(doc.doc_id) }}
+                    onClick={event => {
+                      previewTrigger.current = event.currentTarget
+                      // Сведения раскрыты сразу, если тип или уровень не распознаны.
+                      setDetailsOpen(!doc.doc_type || doc.priority_level == null)
+                      setPreviewId(doc.doc_id)
+                    }}
                   >{doc.file_name}</button>
                 </td>
                 <td data-label="Обозначение">{doc.designation ?? '—'}</td>
@@ -268,7 +275,7 @@ export function DocumentsPage() {
             <button className="corpus-ui-icon-btn" type="button" aria-label="Закрыть текст" onClick={closePreview}><FileIcon kind="close" /></button>
           </header>
           <div className="corpus-ui-paper">
-            <details>
+            <details open={detailsOpen} onToggle={event => setDetailsOpen(event.currentTarget.open)}>
               <summary>Сведения о документе</summary>
               <dl className="corpus-ui-details">
                 <dt>ID</dt><dd>{previewDoc.doc_id}</dd>
@@ -277,6 +284,7 @@ export function DocumentsPage() {
                 <dt>Статус редакции</dt><dd>{editionLabels[previewDoc.status]}</dd>
                 <dt>SHA-256</dt><dd>{previewDoc.sha256}</dd>
               </dl>
+              {!useMocks && <DocumentMetadataForm key={previewDoc.doc_id} document={previewDoc} typeLabels={documentTypeLabels} />}
             </details>
             {text.isPending && <p role="status">Загружаем исходный текст…</p>}
             {text.error && (

@@ -4,6 +4,8 @@ import type { components } from './schema'
 type Schemas = components['schemas']
 
 export type Document = Schemas['Document']
+export type DocumentPatch = Schemas['DocumentPatch']
+export type DocType = Schemas['DocType']
 export type Claim = Schemas['Claim']
 export type Span = Schemas['Span']
 export type Finding = Schemas['Finding']
