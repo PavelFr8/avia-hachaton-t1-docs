@@ -10,7 +10,10 @@ from sbornik.adapters.parsers.headers import restore_directive_header
 from sbornik.application.clock import Clock
 from sbornik.application.config import RulesConfig
 from sbornik.application.data_policy import check_upload_text
-from sbornik.application.legacy_directive_scan import refresh_scanned_header
+from sbornik.application.legacy_directive_scan import (
+    refresh_cited_scans,
+    refresh_scanned_header,
+)
 from sbornik.domain.analysis import analyze, explain
 from sbornik.domain.analysis.phrasing import effective_mode
 from sbornik.domain.enums import LlmMode, RunStatus, Stage
@@ -213,7 +216,7 @@ class AnalysisService:
         parsed_documents: list[ParsedDocument],
     ) -> list[Claim]:
         claims = []
-        for parsed in parsed_documents:
+        for index, parsed in enumerate(parsed_documents):
             document = parsed.document
             cached = self._claims_cache.get(document.sha256)
             # Identity claims depend on the upload ID and its current metadata.
@@ -226,6 +229,14 @@ class AnalysisService:
                 )
             else:
                 document_claims = cached[1]
+            refreshed = refresh_cited_scans(
+                parsed, document_claims, self.uploads_dir
+            )
+            if refreshed is not parsed:
+                parsed_documents[index] = refreshed
+                document_claims = extract_claims(
+                    refreshed, self.lexicons, None
+                )
             claims.extend(document_claims)
         return claims
 

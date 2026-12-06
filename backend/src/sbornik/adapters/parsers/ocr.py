@@ -41,32 +41,87 @@ def _verify_header_number(lines, image, read_word):
         expected = ocr_number_candidate(word["text"])
         if not expected:
             return
-        x, y, width, height = (
-            int(word[k]) for k in ("left", "top", "width", "height")
+        confirmed = _read_word_box(
+            word, image, read_word, lambda text: text == expected
         )
-        crop = image.crop(
-            (
-                max(x - 8, 0),
-                max(y - 8, 0),
-                min(x + width + 8, image.width),
-                min(y + height + 8, image.height),
-            )
-        )
-        # A sideways word needs a quarter turn. The two segmentation
-        # modes must agree on every character of the identifier.
-        try:
-            for angle in ((90, 270) if height > width else (0,)):
-                upright = crop.rotate(angle, expand=True) if angle else crop
-                if read_word(upright, "eng", "7") == expected:
-                    if read_word(upright, "eng", "13") == expected:
-                        word["text"] = expected
-                    return
-        except (OcrError, OSError, subprocess.SubprocessError):
-            return
+        if confirmed:
+            word["text"] = confirmed
         return
 
 
-def _read_lines(tsv, image, captions_only=False, read_word=None):
+def _read_word_box(word, image, read_word, accepts):
+    x, y, width, height = (
+        int(word[k]) for k in ("left", "top", "width", "height")
+    )
+    crop = image.crop(
+        (
+            max(x - 8, 0),
+            max(y - 8, 0),
+            min(x + width + 8, image.width),
+            min(y + height + 8, image.height),
+        )
+    )
+    try:
+        for angle in ((90, 270) if height > width else (0,)):
+            upright = crop.rotate(angle, expand=True) if angle else crop
+            first = read_word(upright, "eng", "7")
+            if accepts(first):
+                return (
+                    first if first == read_word(upright, "eng", "13") else None
+                )
+    except (OcrError, OSError, subprocess.SubprocessError):
+        pass
+    return None
+
+
+def _same_reference(suspect, reading):
+    candidate = ocr_number_candidate(suspect)
+    if (
+        not candidate
+        or len(reading) != len(candidate)
+        or "-FATA-" not in reading
+    ):
+        return False
+    # In some scans the OCR reads a printed F as Cyrillic Е even in the
+    # series after FATA. Only rereading the image can establish its value.
+    return all(
+        old == new or (old == "E" and new == "F")
+        for old, new in zip(candidate, reading)
+    )
+
+
+def verify_citations(lines, image, read_word, targets):
+    """Verify one unambiguous numbered and dated reference on this page."""
+    words = [row for line in lines for row in line]
+    tokens = [word["text"].strip(".,;:()") for word in words]
+    for key in targets:
+        suspect, issued = key
+        matches = [
+            i
+            for i, token in enumerate(tokens)
+            if token == suspect or _same_reference(suspect, token)
+        ]
+        if len(matches) != 1:
+            continue
+        i = matches[0]
+        if i < 1 or tokens[i - 1] not in {"№", "No", "Ne"}:
+            continue
+        date = issued.strftime("%d.%m.%Y")
+        if not (
+            (i >= 2 and tokens[i - 2] == date)
+            or tokens[i + 1 : i + 3] == ["от", date]
+        ):
+            continue
+
+        def accepts(text):
+            return _same_reference(suspect, text)
+
+        targets[key] = _read_word_box(words[i], image, read_word, accepts)
+
+
+def _read_lines(
+    tsv, image, captions_only=False, read_word=None, citations=None
+):
     lines = []
     words = []
     last = None
@@ -96,6 +151,8 @@ def _read_lines(tsv, image, captions_only=False, read_word=None):
         return "\n".join(captions)
     if read_word is not None:
         _verify_header_number(lines, image, read_word)
+        if citations:
+            verify_citations(lines, image, read_word, citations)
     resolve_list_letters(lines, image)
     # A low-confidence line is kept out of the evidence stream as a whole;
     # deleting individual words can reverse a requirement or change a number.
@@ -106,7 +163,7 @@ def _read_lines(tsv, image, captions_only=False, read_word=None):
     )
 
 
-def recognize_page(page):
+def recognize_page(page, *, citations=None):
     executable = shutil.which(os.environ.get("TESSERACT_CMD", "tesseract"))
     if not executable:
         raise OcrError("Tesseract недоступен")
@@ -125,6 +182,7 @@ def recognize_page(page):
             layout,
             image,
             read_word=read if layout == "3" else None,
+            citations=citations if layout == "3" else None,
         )
 
     text = read(image, "rus+eng", "3")
@@ -159,7 +217,14 @@ def recognize_page(page):
 
 
 def _recognize(
-    executable, raster, dpi, languages, layout, image, read_word=None
+    executable,
+    raster,
+    dpi,
+    languages,
+    layout,
+    image,
+    read_word=None,
+    citations=None,
 ):
     process = subprocess.run(
         [
@@ -192,4 +257,5 @@ def _recognize(
         image,
         captions_only=layout == "11",
         read_word=read_word,
+        citations=citations,
     )
