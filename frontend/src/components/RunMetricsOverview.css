@@ -12,8 +12,10 @@
 .run-metric a { justify-self: start; color: var(--cyan-dark); }
 .run-quality-unavailable { margin: 0; }
 @media (max-width: 720px) {
+  .run-overview { gap: 12px; }
+  .corpus-dashboard-body.run-overview > * + * { margin-top: 0; }
   .run-metrics { grid-template-columns: 1fr; }
-  .run-metric { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 4px 12px; padding: 10px 0; }
+  .run-metric { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 4px 12px; padding: 8px 0; }
   .run-metric dd { display: contents; }
   .run-metric dd > :not(strong) { grid-column: 1 / -1; }
   .run-metric + .run-metric { border-inline-start: 0; border-block-start: 1px solid var(--line); }

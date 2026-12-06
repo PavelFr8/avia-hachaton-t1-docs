@@ -38,7 +38,7 @@ export function RunMetricsOverview({ metrics, runId }: { metrics: AdminMetrics; 
       {benchmark && <p className="run-score-scope"><strong>{benchmark.title}</strong>
         {benchmark.source_kind === 'original_pdf'
           ? <span>В проверке {benchmark.documents} PDF. Команда отметила, какая директива отменяет какую. С этими парами сверяем находки.</span>
-          : <span>Файлов из учебного комплекта организатора — {benchmark.documents}. Сверяем пункты, значения и единицы измерения в карточках этой проверки. Разметку составила команда.</span>}
+          : <span>Учебных файлов — {benchmark.documents}. Сверяем пункты, числа и единицы измерения. Разметку составила команда.</span>}
       </p>}
       {!benchmark && synthetic && <p className="run-score-scope"><strong>Учебный комплект {synthetic.dataset}</strong>
         <span>Для оценки качества сверены пары пунктов и вердикты этой проверки с разметкой учебного комплекта.</span>
