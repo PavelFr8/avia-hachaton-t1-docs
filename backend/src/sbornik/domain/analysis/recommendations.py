@@ -13,10 +13,11 @@
 """
 
 from sbornik.domain.analysis.proposals import proposal_for
-from sbornik.domain.enums import ClaimKind, Verdict
+from sbornik.domain.enums import ClaimKind, Subtype, Verdict
 from sbornik.domain.models import (
     Claim,
     Constraint,
+    Finding,
     Recommendation,
     Resolution,
 )
@@ -25,14 +26,15 @@ _VERDICTS_FOR_EXPERT = {Verdict.CONFLICT, Verdict.INSUFFICIENT_DATA}
 
 
 def recommend(
-    claim_a: Claim,
-    claim_b: Claim,
-    verdict: Verdict,
-    resolution: Resolution,
-    file_names: dict[str, str],
+    finding: Finding, file_names: dict[str, str]
 ) -> Recommendation | None:
-    if not resolution.requires_expert or verdict not in _VERDICTS_FOR_EXPERT:
+    if (
+        not finding.resolution.requires_expert
+        or finding.verdict not in _VERDICTS_FOR_EXPERT
+        or finding.subtype == Subtype.UNRESOLVED_SCOPE
+    ):
         return None
+    claim_a, claim_b = finding.claim_a, finding.claim_b
     value_a, value_b = claim_a.value, claim_b.value
     if (
         claim_a.kind != ClaimKind.QUANTITY

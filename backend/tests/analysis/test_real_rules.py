@@ -135,61 +135,6 @@ def test_unknown_priority_requires_expert_despite_a_newer_date() -> None:
     assert "RRJ-95B" in trace["scope"]
 
 
-@pytest.mark.parametrize(
-    ("model_text", "accepted"),
-    [
-        (
-            "The user requested only JSON according to the provided "
-            "payload schema, using only payload data.",
-            False,
-        ),
-        ("Пользователь запросил ответ в формате JSON о зазоре.", False),
-        ("Сегодня в Москве ожидается хорошая погода.", False),
-        ("В документах указан зазор 500 мм.", False),
-        ("В документах указан зазор −5 мм.", False),
-        ("Пункт требует «проверить зазор перед каждым запуском».", False),
-        ("Для одного кронштейна указан разный зазор: 5 мм и 7 мм.", True),
-        ("Первый пункт требует «Зазор кронштейна ровно 5 мм.»", True),
-        ("Первый пункт требует «зазор кронштейна ровно 5 мм.»", True),
-        ("Первый пункт требует «зазор КРОНШТЕЙНА ровно 5 мм.»", False),
-        (
-            "В НТО-01 п. 5.1 зазор равен 5 мм, "
-            "а в РТО-95-04, пункт 3.1, зазор равен 7 мм.",
-            True,
-        ),
-        ("В РТО-95-04 зазор равен 95 мм.", False),
-        ("В пункте 5.1 зазор равен 5,1 мм.", False),
-        ("В НТО-01 п. 5.10 зазор равен 5 мм.", False),
-        ("В НТО-01 п. 3.1 зазор равен 5 мм.", False),
-        ("В НТО-01 п. 7 зазор равен 5 мм.", False),
-    ],
-)
-def test_explanation_must_describe_the_evidence(model_text, accepted):
-    class Gateway:
-        def complete_json(self, task, prompt_version, payload, schema):
-            return schema(explanation=model_text, proposal_text=None)
-
-    documents = [_document("A", "a.txt"), _document("B", "b.txt")]
-    documents[0].designation = "НТО-01"
-    documents[1].designation = "РТО-95-04"
-    claims = [
-        _claim("a", "A", "5.1", 5, "Зазор кронштейна ровно 5 мм."),
-        _claim("b", "B", "3.1", 7, "Зазор кронштейна ровно 7 мм."),
-    ]
-    settings = AnalysisSettings(
-        run_id="RUN-TEST", analysis_date=dt.date(2026, 12, 6)
-    )
-    (template,) = analyze(documents, claims, settings, None)
-    (finding,) = explain([template], documents, Gateway())
-
-    if accepted:
-        assert finding.explanation_source == "llm"
-        assert finding.explanation == model_text.replace("«зазор", "«Зазор")
-        assert finding.verdict == template.verdict
-    else:
-        assert finding == template
-
-
 def test_wear_limit_conflict_is_high_severity() -> None:
     documents = [
         _document("DOC-A", "first.txt"),

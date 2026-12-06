@@ -25,70 +25,31 @@ uv run --project backend python eval/check_corpora.py \
 
 ## Точность и полнота на размеченных парах
 
-На главной вкладке `/admin` каждая оценка относится к одной задаче. Для 42 подлинных директив проверяется направленная отмена целого документа. Для восьми учебных Markdown организатора проверяются пары конфликтующих числовых требований. Для каждого совпадения, пропуска и лишней карточки сохранены источники. [Методика по PDF](directive-quality/README.md) · [Методика по Markdown](expert-pack/README.md)
+На вкладке `/admin` у каждой оценки свой знаменатель. Для директив считается прямая отмена целого документа, для учебного Markdown — расхождение числовых требований в двух пунктах. У совпадений, пропусков и ложных срабатываний есть ссылки на источники.
 
-Из корня репозитория запустите команды в окружении с зависимостями backend. `PDF_DIR` указывает на каталог с оригиналами из реестра, `MD_DIR` — на распакованный архив организатора. Для PDF нужны Tesseract с языками `rus` и `eng`. Драйвер проверяет SHA-256 входных файлов, распаковывает движок зафиксированной ревизии из Git и запускает загрузку и анализ в новом временном хранилище. Через `--revision` можно проверить изменения движка по тому же ключу. Для неглубокого клона потребуется загрузить историю с указанной ревизией.
+Для 42 директив Росавиации команда сверяет все случаи уже опубликованного отчёта с замороженным ключом и пересчитывает итоги по его отметкам TP, FP и FN. Для самостоятельной оценки обнаружения нужен сохранённый локально полный ответ прежнего API. Для восьми учебных Markdown организатора доступен также новый локальный прогон. [Методика по директивам](directive-quality/README.md) · [Ключ учебного комплекта](expert-pack/README.md)
 
 ```sh
-uv run --project backend python -m eval.reviewed_pairs directives --documents "$PDF_DIR" --output /tmp/directives.json
+python3 -m eval.reviewed_pairs directives --output /tmp/directives.json
+# При наличии локальной выгрузки прежнего API
+python3 -m eval.reviewed_pairs directives --saved-result "$PREVIOUS_RESULT" --output /tmp/directives-rescored.json
 uv run --project backend python -m eval.reviewed_pairs organizer --documents "$MD_DIR" --output /tmp/organizer.json
 ```
 
-Для просмотра оригиналов без сети укажите бэкенду `EVAL_SOURCE_DIR` — отдельный каталог с проверочными оригиналами под именами `<SHA-256>.pdf` или `<SHA-256>.md`. При совпадении контрольной суммы ссылка в карточке откроет этот файл. Для PDF сохраняется номер страницы. По умолчанию используются архивные ссылки из реестра. Полученный от организатора комплект в Git не входит.
+В метриках ссылка на оригинал PDF ведёт на публичную страницу издателя или архивный URL из реестра. Полученный от организатора Markdown можно открыть из каталога `EVAL_SOURCE_DIR` под именем `<SHA-256>.md` после проверки хеша.
 
 ## Реальные данные
 
-Для семи исходников из реестра проекта и семи демонстрационных представлений выполните следующие команды.
+Для демонстрации используйте семь TXT из [демонстрационной подборки](../corpus/real/README.md). В неё входят четыре опубликованные обезличенные выписки из открытых первоисточников и три помеченных учебных файла команды. Исторические результаты по оригиналам и OCR хранятся в [контрольных отчётах](checkpoint/README.md). Для анализа нового корпуса подготовьте отдельный ключ для обезличенных входов.
+
+Команды ниже сверяют SHA-256 и количество страниц по реестру либо состав и контрольные суммы уже полученных ZIP. Проверка выполняется по локальным файлам. `PDF_DIR` должен содержать `Реестр.csv` и дерево файлов реестра. `BENCHMARK_DIR` — каталог с архивами и их манифестом.
 
 ```sh
-python3 corpus/real/fetch.py --demo-dir corpus/real/data/demo
-uv run --project backend python eval/check_corpora.py \
-  --folder corpus/real/data/checkpoint --folder corpus/real/data/demo
+uv run --project backend python eval/check_real_pool.py "$PDF_DIR" --pool --output /tmp/verified-pdf.json
+python3 eval/check_benchmark_suites.py "$BENCHMARK_DIR" "$BENCHMARK_DIR/packages.json" --output /tmp/verified-suites
 ```
 
-Отдельный прогон проверяет финальный внешний реестр Росавиации. В чистом checkout команда `python3 corpus/real/fetch_archive.py --all` восстанавливает публичные PDF в `corpus/real/archive-2026-12-05/`. При наличии локальной копии можно использовать её каталог со структурой `Выборка — 7 PDF` и `Все скачанные PDF`. Для быстрой проверки семи отобранных оригиналов опустите `--pool` и `--require-procedures`.
-
-```sh
-uv run --project backend python eval/check_real_pool.py \
-  corpus/real/archive-2026-12-05 --pool --jobs 4 \
-  --require-revocations --require-procedures \
-  --registry 'corpus/real/archive-2026-12-05/Реестр.csv' \
-  --output eval/results/real-pool.json --summary eval/results/real-summary.json
-```
-
-Для OCR нужны локальный исполняемый файл Tesseract и языковые данные `rus` и `eng`. Проверка использует `tesseract` из PATH или путь из `TESSERACT_CMD`. Отчёт различает страницы с распознанным текстом, чертежи с одними подписями и незавершённое распознавание. Флаг `--require-revocations` проверяет в демонстрационной выборке обе прямые отмены, в том числе цитаты, номер предшествующей директивы, страницу, пункт и выбор документа-преемника. Флаг `--require-procedures` проверяет в трёх технических решениях указания выполнить демонтаж, провести осмотр и направить результаты. Эти три примера выявлены при стресс-тесте архива.
-
-Каждый оригинал до загрузки сверяется с реестром по SHA-256 и числу страниц. Семь демонстрационных PDF анализируются отдельно. При `--pool` общий пул из 107 PDF разбивается на одиннадцать пакетов по семь файлов и пять пакетов по шесть. Каждый пакет анализируется в изолированном хранилище, поэтому поиск связей ограничен документами этого пакета. Отчёт фиксирует по каждому файлу объём извлечённого текста, число утверждений и предупреждений, страницы без текстового слоя и с признаками повреждения. Эти счётчики отражают покрытие автоматического чтения. Экспертной разметки всех утверждений в 107 PDF нет.
-
-### Четыре архива и независимый эталон
-
-В релизе `favt-benchmark-v1` лежат четыре вложенных по составу архива с 2, 7, 25 и 107 оригинальными PDF. В ветке данных `data/favt-benchmark-v1` лежат `packages.json` и размеченный по изображениям оригиналов `golden-set.json`. Для проверки достаточно скачать четыре ZIP в один каталог и положить оба JSON рядом. [Релиз](https://github.com/PavelFr8/avia-hachaton-t1-docs/releases/tag/favt-benchmark-v1) · [Манифест и эталон](https://github.com/PavelFr8/avia-hachaton-t1-docs/tree/data/favt-benchmark-v1/corpus/real/favt-benchmark)
-
-```sh
-uv run --project backend python eval/check_benchmark_suites.py \
-  /path/to/benchmark /path/to/benchmark/packages.json \
-  --output eval/results/release
-uv run --project backend python eval/check_real_gold.py \
-  /path/to/benchmark/golden-set.json eval/results/release/golden-7-evidence.json
-```
-
-Первая команда сверяет хеш каждого ZIP и PDF, загружает документы группами до семи и проводит четыре самостоятельных анализа. Она сохраняет JSON куратора для каждого набора и проверяет координаты цитат. Вторая команда оценивает две отмены директив, два вопроса эксперту, три отрицательных контроля и два случая извлечения сведений. Интервал 25 ± 5 лётных часов проверяется на обеих страницах. Детальные диагностические выгрузки записываются в указанный каталог, сводки проверенного прогона хранятся в [checkpoint](checkpoint).
-
-Для показа на семи оригиналах достаточно скачать `golden-7.zip`, `packages.json` и `golden-set.json` в один каталог и добавить аргумент `--suite golden-7` к первой команде. Чтобы повторить проверку с русским и английским OCR из образа проекта, укажите абсолютный путь к этому каталогу в `BENCHMARK_DIR` и запустите из корня репозитория следующие команды.
-
-```sh
-docker build -t avia-parser-checkpoint-backend -f backend/Dockerfile .
-mkdir -p eval/results/docker-golden
-docker run --rm --network none --read-only --tmpfs /tmp --tmpfs /data \
-  -v "$PWD/eval:/checks:ro" -v "$BENCHMARK_DIR:/inputs:ro" \
-  -v "$PWD/eval/results/docker-golden:/output" avia-parser-checkpoint-backend \
-  .venv/bin/python /checks/check_benchmark_suites.py /inputs /inputs/packages.json \
-  --suite golden-7 --output /output
-python3 eval/check_real_gold.py "$BENCHMARK_DIR/golden-set.json" \
-  eval/results/docker-golden/golden-7-evidence.json
-```
-
-Для отдельного измерения precision, recall и F1 на 18 контролируемых парах TXT используйте [описание набора и команду запуска](controlled-quality/README.md).
+Для отдельного измерения precision, recall и F1 на 18 контролируемых парах TXT используйте [описание набора](controlled-quality/README.md).
 
 ### Какие ошибки проявились на оригинальных PDF
 
@@ -96,23 +57,10 @@ python3 eval/check_real_gold.py "$BENCHMARK_DIR/golden-set.json" \
 
 Оба ключа составлены по оригиналам до первого запуска. Позднее разработчики изучали эти примеры. Полная разметка всех возможных пар в документах отсутствует, поэтому общие precision и recall конфликтов здесь неизвестны. Для первого набора применяется проверка структурированных полей и связанных карточек. Во втором случае оценки команды сверены с фактическим текстом, утверждениями на всех размеченных страницах и полным списком карточек. Скрипт проверяет контрольную сумму этих данных и останавливается при изменениях, требующих повторной оценки.
 
-Чтобы повторить опубликованные измерения, нужны Git, uv и Tesseract с языками rus и eng. Из корня репозитория распакуйте версию анализатора, указанную в сводке, и загрузите PDF по адресам из разметки. Команда проверяет SHA-256 каждого файла. Если оригиналы уже скачаны, подставьте их каталоги и опустите `--download`. Имена файлов указаны в gold.json.
+Для повторного расчёта на сохранённых локальных выгрузках исторических запусков укажите их пути. Полные выгрузки содержат тексты оригиналов и хранятся локально.
 
 ```sh
-ENGINE=$(mktemp -d)
-REVISION=$(python3 -c 'import json; print(json.load(open("eval/checkpoint/real-quality.json"))["revision"])')
-git cat-file -e "$REVISION^{commit}" || git fetch --depth=1 origin "$REVISION"
-git archive "$REVISION" backend eval corpus/real/holdout-2026-12-05 corpus/real/transfer-2026-12-05 | tar -xf - -C "$ENGINE"
-mkdir -p "$ENGINE/inputs/holdout" "$ENGINE/inputs/transfer" eval/results
-for SUITE in holdout transfer
-do
-  PYTHONPATH="$ENGINE/backend/src" CONFIG_DIR="$ENGINE/backend/config" LEXICONS_DIR="$ENGINE/backend/lexicons" \
-  uv run --project "$ENGINE/backend" --frozen python "$ENGINE/eval/replay_holdout.py" \
-    "$ENGINE/corpus/real/${SUITE}-2026-12-05/gold.json" "$ENGINE/inputs/$SUITE" \
-    --download --output "eval/results/${SUITE}-replay.json"
-done
-python3 eval/real_quality.py eval/results/holdout-replay.json \
-  eval/results/transfer-replay.json --output eval/results/real-quality.json
+python3 eval/real_quality.py "$HOLDOUT_REPLAY" "$TRANSFER_REPLAY" --output /tmp/real-quality.json
 ```
 
 Дата в сводке берётся из завершившегося позже из двух запусков. На результат OCR могут влиять версия Tesseract и языковые модели. В опубликованном прогоне использован Tesseract 5.5.5 со следующими файлами языков.

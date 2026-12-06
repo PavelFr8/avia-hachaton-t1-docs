@@ -6,14 +6,15 @@ from sbornik.domain.extraction.dates import DATE
 
 _LIMITED = re.compile(
     r"\b(?:в\s+части|частичн\w*|только\s+для|за\s+исключением|кроме|"
-    r"если|в\s+случае|при\s+условии|предлагается|планируется|проект\w*|"
+    r"если|в\s+случае|при\s+условии|предлага\w*|планиру\w*|проект\w*|"
+    r"рекоменду\w*|запрещ\w*|нельзя|рассмотреть\s+возможность|"
     r"с\s+(?!выходом\b|\d{2}\.\d{2}\.\d{4}\b)момента|"
     r"по\s+истечении|после|через\s+\w+\s+(?:дн\w*|месяц\w*))\b",
     re.I,
 )
 _ON_ISSUE = re.compile(
-    r"\b(?:с\s+(?:момента|даты)|со\s+дня)\s+(?:издания|выпуска)\s+"
-    r"(?:настоящей|данной|этой)\s+директивы\b",
+    r"\b(?:с\s+(?:момента|даты)|со\s+дня)\s+(?:издания|выпуска|выхода)\s+"
+    r"(?:настоящей|данной|этой)\s+директивы(?:\s+л[её]тной\s+годности)?\b",
     re.I,
 )
 _ENDS = re.compile(
@@ -90,6 +91,112 @@ def revoked_directive(text, patterns):
             return None
         return match
     return None
+
+
+# Match only identifiers governed by the same revocation verb. Do not
+# treat references elsewhere in the paragraph as a list of repealed acts.
+_DIRECTIVE = (
+    r"(?:директив[а-яё]*(?:\s+л[её]тной\s+годности)?(?:\s*\(ДЛГ\))?|ДЛГ)"
+)
+_MARK = r"(?:№|N[eo°])"
+_CODE = r"\d{4}[-‑–][\w]+(?:[.\-/‑–][\w]+)+(?![\w/‑–-])"
+_ENTRY = re.compile(
+    rf"(?:{_DIRECTIVE}\s+)?(?:от\s+(?P<before>{DATE})(?:\s*г(?:ода|\.)?)?\s*)?"
+    rf"(?:{_MARK}\s*)?(?P<designation>{_CODE})"
+    rf"(?:\s+от\s+(?P<after>{DATE})(?:\s*г(?:ода|\.)?)?)?",
+    re.I,
+)
+_ENTRIES = re.compile(
+    rf"(?P<head>(?:считать|признать)\s+утративш\w+\s+силу|"
+    rf"отменить|отменяет\s+действие|прекратить\s+действие|действие)\s+"
+    rf"(?:следующ\w+\s+)?{_DIRECTIVE}\s*[:\-]?\s*(?P<items>.+)",
+    re.I | re.S,
+)
+_END_ACTION = re.compile(
+    r"\s+(?:прекратить|прекращается|отменить|отменяется)\b", re.I
+)
+_JOIN = re.compile(r"\s*(?:[,;]\s*(?:и\s+)?|\s+и\s+|\n\s*[-–—]\s*)")
+
+
+_REVERSED = re.compile(
+    rf"\bдирективу(?:\s+л[её]тной\s+годности)?\s+"
+    rf"(?P<items>{_MARK}\s*{_CODE}(?:\s+от\s+{DATE}(?:\s*г(?:ода|\.)?)?)?)"
+    r"\s+(?:считать|признать)\s+утратившей\s+силу\.?\s*$",
+    re.I,
+)
+_SEPARATE_ACTION = re.compile(
+    r"\s+и\s+(?:является\s+дополнением|(?:дополняет|изменяет|сохраняет)\b)",
+    re.I,
+)
+_ISSUE_TRIGGER = re.compile(
+    rf"\bс\s+выходом\s+{_DIRECTIVE}\s+{_MARK}\s*(?P<code>{_CODE})",
+    re.I,
+)
+
+
+def issue_trigger(text):
+    match = _ISSUE_TRIGGER.search(text)
+    return match["code"] if match else None
+
+
+def _list_references(text):
+    if _LIMITED.search(_ON_ISSUE.sub("", text)):
+        return []
+    match = _REVERSED.search(text) or _ENTRIES.search(text)
+    if not match or re.search(
+        r"\b(?:не|предлагали|предложили)\s*$", text[: match.start()], re.I
+    ):
+        return []
+    items = match["items"]
+    action = (match.groupdict().get("head") or "").casefold()
+    if action == "действие":
+        end = _END_ACTION.search(items)
+        if not end:
+            return []
+        tail = items[end.end() :].strip(" .")
+        if tail and not (
+            _ON_ISSUE.fullmatch(tail) or _SCHEDULED.fullmatch(tail)
+        ):
+            return []
+        items = items[: end.start()].rstrip(" ,")
+    else:
+        if action == "отменяет действие":
+            items = _SEPARATE_ACTION.split(items, maxsplit=1)[0]
+        items = re.sub(
+            r"\s+с\s+\d{2}\.\d{2}\.\d{4}\s*\.?$", "", items, flags=re.I
+        )
+    items = items.strip().rstrip(".; ")
+    found = []
+    pos = 0
+    while pos < len(items):
+        entry = _ENTRY.match(items, pos)
+        if not entry or (entry["before"] and entry["after"]):
+            return []
+        found.append(
+            {
+                "designation": entry["designation"],
+                "date": entry["before"] or entry["after"],
+                "raw": entry[0],
+            }
+        )
+        pos = entry.end()
+        if pos == len(items):
+            break
+        separator = _JOIN.match(items, pos)
+        if not separator:
+            return []
+        pos = separator.end()
+    return found
+
+
+def revoked_references(text, patterns):
+    refs = _list_references(text)
+    if refs:
+        return refs
+    match = revoked_directive(text, patterns)
+    if not match:
+        return []
+    return [dict(match.groupdict(), raw=match[0])]
 
 
 def scheduled_date(text):

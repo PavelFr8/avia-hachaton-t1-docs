@@ -185,7 +185,7 @@ export function DocumentsPage() {
               <FileIcon kind="upload" />
               <strong>Перетащите документы сюда или</strong>
               <span className="erp-btn">Выбрать файлы…</span>
-              <small id="upload-formats">TXT, Markdown (.md), DOCX, PDF с текстовым слоем, XLSX · Открытые или синтетические документы</small>
+              <small id="upload-formats">TXT, Markdown (.md), DOCX, PDF с текстовым слоем, XLSX · Только открытые или маркированные учебные документы. Перед загрузкой удалите персональные данные и проверьте приложения.</small>
             </div>
           </div>
         )}

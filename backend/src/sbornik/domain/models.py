@@ -57,6 +57,7 @@ class Document(BaseModel):
     edition: str | None = None
     version_date: dt.date | None = None
     effective_date: dt.date | None = None
+    effective_until: dt.date | None = None
     supersedes: list[str] = []
     status: DocStatus = DocStatus.UNKNOWN
     source_url: str | None = None
@@ -69,6 +70,14 @@ class Document(BaseModel):
     # страницы, текст которых получен OCR: копию с правками не собираем
     ocr_pages: list[int] = []
 
+    def operative_on(self, day: dt.date) -> bool:
+        start = self.effective_date or self.version_date
+        return (
+            self.status not in {DocStatus.SUPERSEDED, DocStatus.CANCELLED}
+            and (start is None or start <= day)
+            and (self.effective_until is None or day <= self.effective_until)
+        )
+
 
 class DocumentPatch(BaseModel):
     title: str | None = None
@@ -78,6 +87,7 @@ class DocumentPatch(BaseModel):
     edition: str | None = None
     version_date: dt.date | None = None
     effective_date: dt.date | None = None
+    effective_until: dt.date | None = None
     supersedes: list[str] | None = None
     status: DocStatus | None = None
     source_url: str | None = None
@@ -303,15 +313,14 @@ class CascadeItem(BaseModel):
 class AnalysisSettings(BaseModel):
     run_id: str
     analysis_date: dt.date
-    llm_mode: LlmMode = LlmMode.ONLINE
+    llm_mode: LlmMode = LlmMode.OFF
     limits_differ_is_conflict: bool = True
-    newer_wins_same_level: bool = False
 
 
 class AnalysisRequest(BaseModel):
     doc_ids: list[str] | None = None
     analysis_date: dt.date | None = None
-    llm_mode: LlmMode = LlmMode.ONLINE
+    llm_mode: LlmMode = LlmMode.OFF
 
 
 class RunCounts(BaseModel):

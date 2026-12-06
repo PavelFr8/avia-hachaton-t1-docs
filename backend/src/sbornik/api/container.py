@@ -52,14 +52,12 @@ def build_container(
             telemetry=telemetry,
             lexicons=load_lexicons(settings.lexicons_dir),
             rules=load_rules(settings.config_dir),
-            gateway_factory=partial(build_gateway, telemetry=telemetry),
+            gateway_factory=partial(
+                build_gateway, telemetry=telemetry, settings=settings
+            ),
+            server_llm_mode=settings.llm_mode,
             clock=clock,
         ),
         drafts=DraftService(repository, settings.data_dir / "drafts"),
-        help=HelpService(
-            load_help_topics(TOPICS_PATH),
-            build_gateway(
-                settings.help_llm_mode or settings.llm_mode, telemetry
-            ),
-        ),
+        help=HelpService(load_help_topics(TOPICS_PATH)),
     )

@@ -60,6 +60,12 @@ def test_dated_transition_preserves_exact_reference(client, citation):
 @pytest.mark.parametrize(
     ("citation", "transition", "section", "day"),
     [
+        (
+            CITATION.replace("Учёт ведут", "В проекте учёт предлагали вести"),
+            TRANSITION,
+            "7.2",
+            "11.06.2026",
+        ),
         (CITATION.replace("№ 1", "№ 2"), TRANSITION, "7.2", "11.06.2026"),
         (CITATION.replace("018", "0180"), TRANSITION, "7.2", "11.06.2026"),
         (

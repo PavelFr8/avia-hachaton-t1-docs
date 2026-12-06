@@ -8,8 +8,6 @@ import math
 import re
 from typing import Iterable
 
-from pydantic import BaseModel
-
 from sbornik.domain.analysis import filing
 from sbornik.domain.analysis.dated_references import (
     dated_reference_evaluations,
@@ -20,6 +18,7 @@ from sbornik.domain.analysis.directives import directive_evaluations
 from sbornik.domain.analysis.flight_schedules import schedule_reviews
 from sbornik.domain.analysis.numeric_evidence import explain_exact_values
 from sbornik.domain.analysis.observations import observation_evaluation
+from sbornik.domain.analysis.phrasing import explain  # noqa: F401 (public API)
 from sbornik.domain.analysis.proposals import proposal_for
 from sbornik.domain.analysis.recommendations import recommend
 from sbornik.domain.analysis.source_authority import (
@@ -34,7 +33,6 @@ from sbornik.domain.enums import (
     DocStatus,
     FileFormat,
     Force,
-    LlmTask,
     Polarity,
     RuleId,
     Severity,
@@ -43,7 +41,7 @@ from sbornik.domain.enums import (
     ValueKind,
     Verdict,
 )
-from sbornik.domain.extraction import measurements
+from sbornik.domain.extraction import measurements, operating_conditions
 from sbornik.domain.extraction.edition_dates import EDITION_NUMBER
 from sbornik.domain.extraction.named_quantities import variant_relation
 from sbornik.domain.extraction.nominal_obligations import (
@@ -68,14 +66,6 @@ from sbornik.domain.models import (
     TraceStep,
 )
 from sbornik.domain.ports import LLMGateway
-
-
-class ExplanationOutput(BaseModel):
-    """Минимальная схема ответа LLM для вспомогательного текста."""
-
-    explanation: str
-    proposal_text: str | None = None
-    recommendation_text: str | None = None
 
 
 @dataclass(frozen=True)
@@ -173,6 +163,9 @@ def analyze(
     evaluations.extend(
         directive_evaluations(documents_by_id, claims, settings.analysis_date)
     )
+    evaluations.extend(
+        _renamed_documents(documents_by_id, claims, settings.analysis_date)
+    )
     evaluations.extend(schedule_reviews(claims))
     keys = {
         claim.claim_id: _claim_key(
@@ -227,7 +220,7 @@ def analyze(
         if frozenset((a.claim_id, b.claim_id)) in known:
             continue
         doc = documents_by_id[a.doc_id]
-        if not _operative_document(doc, settings.analysis_date):
+        if not doc.operative_on(settings.analysis_date):
             continue
         result = _evaluate_pair(
             a, b, documents_by_id, settings, filing_authorities, issue_spans
@@ -259,84 +252,11 @@ def analyze(
             evaluation=evaluation,
             settings=settings,
         )
-        recommendation = recommend(
-            claim_a,
-            claim_b,
-            finding.verdict,
-            finding.resolution,
-            file_names,
-        )
+        recommendation = recommend(finding, file_names)
         findings.append(
             finding.model_copy(update={"recommendation": recommendation})
         )
     return findings
-
-
-def explain(
-    findings: list[Finding],
-    documents: list[Document],
-    llm: LLMGateway | None,
-) -> list[Finding]:
-    """Формулирует объяснение и принимает только проверенный ответ LLM."""
-    if llm is None:
-        return findings
-
-    explained: list[Finding] = []
-    for finding in findings:
-        document_labels = _evidence_document_labels(finding, documents)
-        payload = _explanation_payload(finding, document_labels)
-        try:
-            response = llm.complete_json(
-                LlmTask.EXPLANATION,
-                "explain_v2",
-                payload,
-                ExplanationOutput,
-            )
-        except Exception:
-            response = None
-
-        if not isinstance(response, ExplanationOutput):
-            explained.append(finding)
-            continue
-        response = _verified_response(response, finding, document_labels)
-        if response is None:
-            explained.append(finding)
-            continue
-
-        proposal = finding.proposal
-        # A draft applies the structured replacement. Keep the same direction
-        # and wording on screen even if the model swaps two genuine quotes.
-        if (
-            proposal is not None
-            and proposal.replace_from is None
-            and response.proposal_text
-        ):
-            proposal = proposal.model_copy(
-                update={
-                    "text": response.proposal_text,
-                    "source": "llm",
-                }
-            )
-        recommendation = finding.recommendation
-        if recommendation is not None and response.recommendation_text:
-            recommendation = recommendation.model_copy(
-                update={
-                    "text": response.recommendation_text,
-                    "text_source": "llm",
-                }
-            )
-        explained.append(
-            finding.model_copy(
-                update={
-                    "explanation": response.explanation,
-                    "explanation_source": "llm",
-                    "llm_used": True,
-                    "proposal": proposal,
-                    "recommendation": recommendation,
-                }
-            )
-        )
-    return explained
 
 
 def _candidate_pairs(
@@ -515,11 +435,21 @@ def _evaluate_pair(
     issues = _printed_issues(document_a, document_b, issue_spans)
     if issues and issues[1].version_date > settings.analysis_date:
         return None
-    if not same_family and any(
-        doc.status == DocStatus.SUPERSEDED
-        or (doc.effective_date and doc.effective_date > settings.analysis_date)
+    if (not same_family or document_a.edition == document_b.edition) and any(
+        not doc.operative_on(settings.analysis_date)
         for doc in (document_a, document_b)
     ):
+        return None
+    if (
+        same_family
+        and not issues
+        and any(
+            (doc.effective_date or doc.version_date or dt.date.min)
+            > settings.analysis_date
+            for doc in (document_a, document_b)
+        )
+    ):
+        # A future edition has no obsolete requirements to correct today.
         return None
 
     if (
@@ -543,28 +473,33 @@ def _evaluate_pair(
             f"Условия требуют наличия и отсутствия признака. {condition}",
         )
         return replace(result, supporting_spans=evidence)
-    scope_relation = variant or _scope_relation(claim_a, claim_b)
+    scope_relation, excluding_claim = _scope_relation(claim_a, claim_b)
+    scope_relation = variant or scope_relation
     if _special_scope(claim_a, claim_b, document_a, document_b):
         return _special_scope_evaluation(claim_a, claim_b)
-    excluding_claim = _claim_excluding_other(claim_a, claim_b)
     if excluding_claim is not None:
         return _excluded_scope_evaluation(claim_a, claim_b, excluding_claim)
     if scope_relation == "disjoint":
         return _compatible_evaluation(
             claim_a,
             claim_b,
-            ContradictionType.NUMERIC,
+            _value_type(claim_a),
             Subtype.DISJOINT_SCOPE,
-            "Условия применения не пересекаются",
-            "Требования относятся к разным областям применения",
+            "Условия применения не пересекаются. "
+            + _scope_detail(claim_a, claim_b),
+            "Каждое требование действует в своей области применения",
         )
     if scope_relation == "unknown":
         return _insufficient_evaluation(
             claim_a,
             claim_b,
             Subtype.UNRESOLVED_SCOPE,
-            "Условие применения присутствует, но не разобрано",
-            ["уточнить область применения"],
+            "Совпадение условий не установлено. "
+            + _scope_detail(claim_a, claim_b),
+            [
+                "Уточнить, в каких случаях действуют оба пункта. "
+                + _scope_detail(claim_a, claim_b)
+            ],
         )
 
     if OBSERVED in (claim_a.extraction_method, claim_b.extraction_method):
@@ -762,7 +697,7 @@ def _threshold_edition_review(claim_a, claim_b, issues, issue_spans, settings):
     support = [doc.header_span for doc in issues] + [
         issue_spans[doc.doc_id] for doc in issues
     ]
-    if later.status not in {DocStatus.CANCELLED, DocStatus.SUPERSEDED} and (
+    if later.operative_on(settings.analysis_date) and (
         explicit
         and effective_now
         or confirmed
@@ -864,6 +799,92 @@ def _declares_replacement(claim: Claim) -> bool:
     }
 
 
+def _replacement_target(reference, documents):
+    if reference.target_doc_id:
+        return documents.get(reference.target_doc_id)
+    matches = [
+        doc
+        for doc in documents.values()
+        if _normalise(doc.designation or "")
+        == _normalise(reference.designation)
+        and (reference.edition is None or doc.edition == reference.edition)
+    ]
+    return matches[0] if len(matches) == 1 else None
+
+
+def _renamed_documents(documents, claims, day):
+    """Report a replacement declared under a different document identifier."""
+    first_claim = {}
+    for claim in claims:
+        first_claim.setdefault(claim.doc_id, claim)
+    seen = set()
+    for declaration in claims:
+        if not _declares_replacement(declaration):
+            continue
+        successor = documents[declaration.doc_id]
+        if not successor.operative_on(day):
+            continue
+        for ref in declaration.references:
+            old = _replacement_target(ref, documents)
+            if not old or not old.designation or not successor.designation:
+                continue
+            if _normalise(old.designation) == _normalise(
+                successor.designation
+            ):
+                continue
+            pair = (old.doc_id, successor.doc_id)
+            if pair in seen or old.doc_id not in first_claim:
+                continue
+            seen.add(pair)
+            old_claim = first_claim[old.doc_id]
+            reason = (
+                f"«{successor.designation}» прямо заменяет "
+                f"«{old.designation}»."
+            )
+            result = _base_evaluation(
+                old_claim,
+                declaration,
+                Verdict.VERSION,
+                Subtype.EDITION_CHANGE,
+                ContradictionType.REFERENCE,
+                reason,
+                reason,
+                TraceOutcome.PASS,
+            )
+            result = replace(
+                result,
+                severity=None,
+                supporting_spans=[
+                    s for s in (old.header_span, successor.header_span) if s
+                ],
+            )
+            if not (
+                successor.effective_date
+                or successor.version_date
+                or successor.status == DocStatus.ACTIVE
+            ):
+                missing = "дата введения документа, изданного взамен"
+                resolution = Resolution(
+                    rule=RuleId.EXPERT,
+                    requires_expert=True,
+                    reason=reason,
+                    missing_data=[missing],
+                )
+                yield old_claim, declaration, replace(
+                    result, resolution=resolution
+                )
+            else:
+                resolution = Resolution(
+                    rule=RuleId.EXPLICIT_SUPERSEDE,
+                    reason=reason,
+                    winner_doc_id=successor.doc_id,
+                    winner_claim_id=declaration.claim_id,
+                )
+                yield old_claim, declaration, replace(
+                    result, resolution=resolution, stale_edition_of=old.doc_id
+                )
+
+
 def _enrich_documents_from_claims(
     documents: list[Document], claims: list[Claim], day: dt.date
 ) -> dict[str, Document]:
@@ -873,21 +894,18 @@ def _enrich_documents_from_claims(
         if not _declares_replacement(metadata):
             continue
         successor = result.get(metadata.doc_id)
-        if successor is None or not _operative_document(successor, day):
+        if (
+            successor is None
+            or not successor.operative_on(day)
+            or not (
+                successor.effective_date
+                or successor.version_date
+                or successor.status == DocStatus.ACTIVE
+            )
+        ):
             continue
         for reference in metadata.references:
-            previous = result.get(reference.target_doc_id or "")
-            if previous is None:
-                previous = next(
-                    (
-                        document
-                        for document in result.values()
-                        if _normalise(document.designation or "")
-                        == _normalise(reference.designation)
-                        and document.edition == reference.edition
-                    ),
-                    None,
-                )
+            previous = _replacement_target(reference, result)
             if previous is None:
                 continue
             successor_updates: dict[str, object] = {
@@ -1077,10 +1095,7 @@ def _evaluate_accepted_measurement(
     if not measurements.accepted_difference_exceeds(limit, observation):
         return None
     document = documents[limit.doc_id]
-    if document.status in (DocStatus.SUPERSEDED, DocStatus.CANCELLED) or (
-        document.effective_date
-        and document.effective_date > settings.analysis_date
-    ):
+    if not document.operative_on(settings.analysis_date):
         return None
     cap = limit.value.base_high
     delta = observation.value.base_low
@@ -1209,14 +1224,6 @@ def _compare_values(
     )
 
 
-def _operative_document(document: Document, day: dt.date) -> bool:
-    start = document.effective_date or document.version_date
-    return document.status not in {
-        DocStatus.SUPERSEDED,
-        DocStatus.CANCELLED,
-    } and (start is None or start <= day)
-
-
 def _evaluate_reference(
     reference: Claim,
     metadata: Claim,
@@ -1230,25 +1237,12 @@ def _evaluate_reference(
     reference_data = _matching_reference(reference, metadata)
     if reference_data is None:
         return None
-    target_doc = documents.get(reference_data.target_doc_id or "")
-    if target_doc is None:
-        target_doc = next(
-            (
-                document
-                for document in documents.values()
-                if _normalise(document.designation or "")
-                == _normalise(reference_data.designation)
-                and document.edition == reference_data.edition
-            ),
-            None,
-        )
+    target_doc = _replacement_target(reference_data, documents)
     successor = documents.get(metadata.doc_id)
     citing = documents.get(reference.doc_id)
     if target_doc is None or successor is None or citing is None:
         return None
-    if not _operative_document(citing, day) or not _operative_document(
-        successor, day
-    ):
+    if not citing.operative_on(day) or not successor.operative_on(day):
         return None
     if not _is_successor(successor, target_doc):
         return None
@@ -1413,65 +1407,54 @@ def _with_resolution(
         and content_differs
         and document_a.edition != document_b.edition
     ):
-        winner = _active_edition(
-            document_a, document_b, settings.analysis_date
-        )
-        if winner is not None:
-            stale = (
-                document_b
-                if winner.doc_id == document_a.doc_id
-                else document_a
+        explicit = _explicit_successor(document_a, document_b)
+        if (
+            explicit
+            and explicit.operative_on(settings.analysis_date)
+            and (
+                explicit.effective_date
+                or explicit.version_date
+                or explicit.status == DocStatus.ACTIVE
             )
-            resolution = Resolution(
-                rule=RuleId.ACTIVE_EDITION,
-                winner_doc_id=winner.doc_id,
-                winner_claim_id=(
-                    claim_a.claim_id
-                    if winner.doc_id == claim_a.doc_id
-                    else claim_b.claim_id
-                ),
-                reason="Действует редакция, актуальная на дату анализа",
+        ):
+            winner = explicit
+            rule = RuleId.EXPLICIT_SUPERSEDE
+        else:
+            winner = _active_edition(
+                document_a, document_b, settings.analysis_date
             )
-            return _version_evaluation(
-                evaluation,
+            rule = RuleId.ACTIVE_EDITION
+        if winner is None:
+            missing = "сведения о действующей редакции на дату анализа"
+            result = _insufficient_evaluation(
                 claim_a,
                 claim_b,
-                resolution,
-                stale.doc_id,
-                winner,
+                Subtype.EDITION_CHANGE,
+                f"Нужны {missing}.",
+                [missing],
             )
-
-    explicit = _explicit_successor(document_a, document_b)
-    if explicit is not None and same_family and content_differs:
+            return replace(
+                result,
+                verdict=Verdict.VERSION,
+                severity=None,
+                finding_type=ContradictionType.REFERENCE,
+            )
         stale = (
-            document_b if explicit.doc_id == document_a.doc_id else document_a
+            document_b if winner.doc_id == document_a.doc_id else document_a
         )
         resolution = Resolution(
-            rule=RuleId.EXPLICIT_SUPERSEDE,
-            winner_doc_id=explicit.doc_id,
+            rule=rule,
+            winner_doc_id=winner.doc_id,
             winner_claim_id=(
-                claim_a.claim_id
-                if explicit.doc_id == claim_a.doc_id
-                else claim_b.claim_id
+                claim_a.claim_id if winner == document_a else claim_b.claim_id
             ),
-            reason="Новая редакция явно заменяет прежнюю",
+            reason="Действует редакция, актуальная на дату анализа",
         )
         return _version_evaluation(
-            evaluation,
-            claim_a,
-            claim_b,
-            resolution,
-            stale.doc_id,
-            explicit,
+            evaluation, claim_a, claim_b, resolution, stale.doc_id, winner
         )
 
-    resolution = _resolve_priority(
-        document_a,
-        document_b,
-        claim_a,
-        claim_b,
-        settings,
-    )
+    resolution = _resolve_priority(document_a, document_b, claim_a, claim_b)
     proposal = proposal_for(claim_a, claim_b, resolution)
     explanation = _explanation_for(evaluation, resolution)
     return _Evaluation(
@@ -1556,9 +1539,27 @@ def _version_evaluation(
     )
 
 
-def _scope_relation(claim_a: Claim, claim_b: Claim) -> str:
-    if claim_a.scope.unresolved or claim_b.scope.unresolved:
-        return "unknown"
+def _scope_relation(
+    claim_a: Claim, claim_b: Claim
+) -> tuple[str, Claim | None]:
+    claims = (claim_a, claim_b)
+    if any(claim.scope.unresolved for claim in claims):
+        return "unknown", None
+    operating = [operating_conditions.for_scope(c.scope) for c in claims]
+    for i, claim in enumerate(claims):
+        if not claim.scope.exception:
+            continue
+        other = 1 - i
+        relation, axes = operating_conditions.exception_relation(
+            claim.scope.exception, operating[other], claims[other].scope
+        )
+        if relation == "excluded":
+            return "disjoint", claim
+        if relation == "unknown":
+            return "unknown", None
+        # The general rule expressly applies to this other alternative.
+        for axis in axes - operating[i].keys():
+            operating[other].pop(axis, None)
     for left, right in (
         (claim_a.scope.aircraft, claim_b.scope.aircraft),
         (claim_a.scope.engine, claim_b.scope.engine),
@@ -1566,9 +1567,11 @@ def _scope_relation(claim_a: Claim, claim_b: Claim) -> str:
         (claim_a.scope.environment, claim_b.scope.environment),
         (claim_a.scope.phase, claim_b.scope.phase),
     ):
+        left = [v for v in left if not operating_conditions.condition_key(v)]
+        right = [v for v in right if not operating_conditions.condition_key(v)]
         if left and right and not _overlap(left, right):
-            return "disjoint"
-    return "overlap"
+            return "disjoint", None
+    return operating_conditions.compare_conditions(*operating), None
 
 
 def _special_scope(
@@ -1585,12 +1588,13 @@ def _special_scope(
         delegation = general.scope.delegation
         if delegation is None:
             continue
+        specific = claim_b if general is claim_a else claim_a
         if (
-            specific_document.doc_type is not None
-            and specific_document.doc_type not in delegation.to_doc_types
+            specific_document.doc_type not in delegation.to_doc_types
+            or specific.scope.unresolved
+            or general.scope.unresolved
         ):
             continue
-        specific = claim_b if general is claim_a else claim_a
         named = named_delegation(delegation.raw)
         if named:
             kind, title, mode = named
@@ -1649,33 +1653,6 @@ def _special_scope_evaluation(claim_a: Claim, claim_b: Claim) -> _Evaluation:
         explanation=result.explanation,
         supporting_spans=result.supporting_spans,
     )
-
-
-def _claim_excluding_other(claim_a: Claim, claim_b: Claim) -> Claim | None:
-    """Return the claim whose «кроме …» names the other claim's condition."""
-    for general, specific in ((claim_a, claim_b), (claim_b, claim_a)):
-        exception_text = general.scope.exception
-        if not exception_text:
-            continue
-        specific_conditions = (
-            specific.scope.aircraft
-            + specific.scope.engine
-            + specific.scope.mode
-            + specific.scope.environment
-            + specific.scope.phase
-        )
-        if any(
-            _mentions(exception_text, condition)
-            for condition in specific_conditions
-        ):
-            return general
-    return None
-
-
-def _mentions(text: str, value: str) -> bool:
-    # «RRJ-95» must not match inside «RRJ-95LR».
-    pattern = rf"(?<![\w-]){re.escape(_normalise(value))}(?![\w-])"
-    return re.search(pattern, _normalise(text)) is not None
 
 
 def _excluded_scope_evaluation(
@@ -1887,7 +1864,6 @@ def _resolve_priority(
     document_b: Document,
     claim_a: Claim,
     claim_b: Claim,
-    settings: AnalysisSettings,
 ) -> Resolution:
     unknown_levels = [
         f"уровень документа «{_doc_label(document)}»"
@@ -1917,26 +1893,6 @@ def _resolve_priority(
                 f"имеет приоритет перед «{_doc_label(lower)}» "
                 f"(уровень {lower.priority_level})"
             ),
-        )
-
-    if (
-        settings.newer_wins_same_level
-        and document_a.version_date
-        and document_b.version_date
-        and document_a.version_date != document_b.version_date
-    ):
-        winner = max(
-            (document_a, document_b),
-            key=lambda document: document.version_date or dt.date.min,
-        )
-        winner_claim = (
-            claim_a if winner.doc_id == document_a.doc_id else claim_b
-        )
-        return Resolution(
-            rule=RuleId.NEWER_VERSION,
-            winner_doc_id=winner.doc_id,
-            winner_claim_id=winner_claim.claim_id,
-            reason="Включён флаг выбора более новой версии одного уровня",
         )
 
     return Resolution(
@@ -2249,26 +2205,27 @@ def _active_edition(
     analysis_date: dt.date,
 ) -> Document | None:
     candidates = [
-        document
-        for document in (left, right)
-        if document.status != DocStatus.CANCELLED
-        and (document.effective_date or document.version_date or dt.date.min)
-        <= analysis_date
+        doc for doc in (left, right) if doc.operative_on(analysis_date)
     ]
-    if not candidates:
+    evidence = [
+        doc
+        for doc in candidates
+        if doc.effective_date or doc.status == DocStatus.ACTIVE
+    ]
+    if not evidence or len(evidence) != len(candidates):
         return None
-    active = [
-        document
-        for document in candidates
-        if document.status == DocStatus.ACTIVE
-    ]
-    return max(
-        active or candidates,
-        key=lambda document: (
-            document.effective_date or document.version_date or dt.date.min,
-            document.edition or "",
-        ),
-    )
+    if len(evidence) == 1:
+        return evidence[0]
+    active = [doc for doc in evidence if doc.status == DocStatus.ACTIVE]
+    if len(active) == 1:
+        return active[0]
+    if (
+        left.effective_date
+        and right.effective_date
+        and left.effective_date != right.effective_date
+    ):
+        return max(evidence, key=lambda doc: doc.effective_date)
+    return None
 
 
 def _explicit_successor(left: Document, right: Document) -> Document | None:
@@ -2381,165 +2338,3 @@ def _normalise_unit(value: str) -> str:
     if spelling in {"мПа", "mPa"}:
         return "mPa"
     return _normalise(value).replace(".", "")
-
-
-def _evidence_document_labels(
-    finding: Finding, documents: list[Document]
-) -> dict[str, str]:
-    involved = {finding.claim_a.doc_id, finding.claim_b.doc_id}
-    involved.update(span.doc_id for span in finding.supporting_spans)
-    return {
-        document.doc_id: document.designation or document.file_name
-        for document in documents
-        if document.doc_id in involved
-    }
-
-
-def _explanation_payload(
-    finding: Finding, document_labels: dict[str, str]
-) -> dict[str, object]:
-    return {
-        "verdict": finding.verdict.value,
-        "type": finding.type.value,
-        "rule": (
-            finding.resolution.rule.value if finding.resolution.rule else None
-        ),
-        "decisive_condition": finding.decisive_condition,
-        "baseline_explanation": finding.explanation,
-        "documents": document_labels,
-        "claims": [
-            {
-                "doc_id": claim.doc_id,
-                "clause": claim.span.clause,
-                "quote": claim.span.quote,
-                "entity": claim.entity,
-                "attribute": claim.attribute,
-                "raw_value": claim.value.raw if claim.value else None,
-            }
-            for claim in (finding.claim_a, finding.claim_b)
-        ],
-        "supporting_spans": [
-            {"doc_id": span.doc_id, "clause": span.clause, "quote": span.quote}
-            for span in finding.supporting_spans
-        ],
-        "proposal": (
-            finding.proposal.model_dump() if finding.proposal else None
-        ),
-        "recommendation": (
-            finding.recommendation.text if finding.recommendation else None
-        ),
-    }
-
-
-def _verified_response(
-    response: ExplanationOutput,
-    finding: Finding,
-    document_labels: dict[str, str],
-) -> ExplanationOutput | None:
-    spans = [
-        finding.claim_a.span,
-        finding.claim_b.span,
-        *finding.supporting_spans,
-    ]
-    evidence = " ".join(
-        [
-            *(span.quote for span in spans),
-            finding.decisive_condition,
-            finding.explanation,
-            finding.proposal.text if finding.proposal else "",
-            finding.recommendation.text if finding.recommendation else "",
-        ]
-    )
-    evidence_terms = _topic_terms(evidence)
-    clauses_by_label: dict[str, set[str]] = {}
-    for span in spans:
-        label = document_labels.get(span.doc_id, "")
-        clauses = clauses_by_label.setdefault(label, set())
-        if span.clause:
-            clauses.add(span.clause)
-    all_clauses = {span.clause for span in spans if span.clause}
-    labels = sorted(
-        (s for s in clauses_by_label if any(c.isalpha() for c in s)),
-        key=len,
-        reverse=True,
-    )
-    names = "|".join(re.escape(label) for label in labels) or "(?!)"
-    label_pattern = rf"(?<![\w-])(?:{names})(?![\w-]|[.,]\d)"
-    designation = re.compile(label_pattern)
-    clause_ref = re.compile(
-        rf"(?:(?P<label>{label_pattern})[\s,]*)?"
-        r"(?<!\w)(?i:п\.\s*|пункт(?:е|а|у|ом)?\s+)"
-        r"(?P<clause>\d+(?:\.\d+)*)(?!\w|\.\d)"
-    )
-
-    def content_numbers(text: str) -> set[str]:
-        return _numbers(designation.sub(" ", clause_ref.sub(" ", text)))
-
-    allowed_numbers = content_numbers(evidence)
-    recommendation_text = (
-        response.recommendation_text if finding.recommendation else None
-    )
-    texts = [response.explanation]
-    if response.proposal_text:
-        texts.append(response.proposal_text)
-    if recommendation_text:
-        texts.append(recommendation_text)
-    for index, text in enumerate(texts):
-        if len(re.findall(r"[а-яё]{2,}", text, re.IGNORECASE)) < 2:
-            return None
-        if _RESPONSE_FORMAT_COMMENT.search(text):
-            return None
-        if not evidence_terms.intersection(_topic_terms(text)):
-            return None
-        for ref in clause_ref.finditer(text):
-            permitted = clauses_by_label.get(ref["label"], all_clauses)
-            if ref["clause"] not in permitted:
-                return None
-        if not content_numbers(text).issubset(allowed_numbers):
-            return None
-        text = _restore_quote_case(text, spans)
-        for match in _QUOTED_TEXT.finditer(text):
-            direct_quote = match.group()[1:-1]
-            if not any(direct_quote in span.quote for span in spans):
-                return None
-        texts[index] = text
-    checked = iter(texts[1:])
-    return ExplanationOutput(
-        explanation=texts[0],
-        proposal_text=next(checked) if response.proposal_text else None,
-        recommendation_text=(next(checked) if recommendation_text else None),
-    )
-
-
-_RESPONSE_FORMAT_COMMENT = re.compile(
-    r"\b(?:формат\w*|схем\w*|только|верн\w*|вот)\s+json\b"
-    r"|\bjson[- ]?схем\w*|\b(?:payload|промпт\w*)\b",
-    re.IGNORECASE,
-)
-_QUOTED_TEXT = re.compile(r'«[^«»]+»|“[^“”]+”|"[^"\n]+"')
-
-
-def _restore_quote_case(text: str, spans: list[Span]) -> str:
-    def restore(match: re.Match[str]) -> str:
-        raw = match.group()
-        quote = raw[1:-1]
-        if any(quote in span.quote for span in spans):
-            return raw
-        corrected = quote[0].swapcase() + quote[1:]
-        if any(corrected in span.quote for span in spans):
-            return raw[0] + corrected + raw[-1]
-        return raw
-
-    return _QUOTED_TEXT.sub(restore, text)
-
-
-def _topic_terms(text: str) -> set[str]:
-    # Сопоставляем и разные окончания: «зазор», «зазоре».
-    words = re.findall(r"[а-яёa-z]{4,}", text.lower().replace("ё", "е"))
-    return {word[:5] for word in words}
-
-
-def _numbers(text: str) -> set[str]:
-    # Дефис в обозначении КК-7 не означает отрицательное число.
-    values = re.findall(r"(?:(?<!\w)[+−-])?\d+(?:[.,]\d+)?", text)
-    return {value.replace(",", ".").replace("−", "-") for value in values}

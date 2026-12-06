@@ -4,7 +4,7 @@ import json
 from sbornik.settings import REPO_DIR
 
 
-def test_originals_require_verified_bytes_and_preserve_pdf_page(
+def test_pdf_links_use_publisher_and_markdown_requires_verified_bytes(
     client, container, tmp_path
 ):
     body = b"%PDF-1.6 original source bytes"
@@ -33,10 +33,8 @@ def test_originals_require_verified_bytes_and_preserve_pdf_page(
     settings.eval_source_dir = directory
     path = directory / name
     path.write_bytes(body)
-    response = client.get(uri)
-    assert response.content == body
-    assert response.headers["content-type"] == "application/pdf"
-    assert displayed_url() == uri + "#page=12"
+    assert client.get(uri).status_code == 404
+    assert displayed_url() == remote
 
     path.write_bytes(b"changed")
     assert client.get(uri).status_code == 404
@@ -56,3 +54,16 @@ def test_originals_require_verified_bytes_and_preserve_pdf_page(
     assert response.headers["content-type"].startswith("text/plain")
     assert response.headers["x-content-type-options"] == "nosniff"
     assert client.get(uri.replace(".pdf", ".html")).status_code == 404
+    md_path = directory / md_name
+    md_path.write_bytes(b"changed")
+    assert (
+        client.get(f"/api/admin/benchmark-sources/{md_name}").status_code
+        == 404
+    )
+    md_path.unlink()
+    outside.write_bytes(markdown)
+    md_path.symlink_to(outside)
+    assert (
+        client.get(f"/api/admin/benchmark-sources/{md_name}").status_code
+        == 404
+    )

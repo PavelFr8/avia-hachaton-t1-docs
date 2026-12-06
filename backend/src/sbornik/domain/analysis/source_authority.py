@@ -5,7 +5,6 @@ from dataclasses import replace
 
 from sbornik.domain.enums import (
     ContradictionType,
-    DocStatus,
     RuleId,
     TraceOutcome,
     ValueKind,
@@ -164,10 +163,7 @@ def _senior_objections(rows, docs, day, claim_key):
                 doc.priority_level is None
                 or level is None
                 or level > doc.priority_level
-                or other_doc.status
-                in (DocStatus.CANCELLED, DocStatus.SUPERSEDED)
-                or (other_doc.effective_date or other_doc.version_date or day)
-                > day
+                or not other_doc.operative_on(day)
             ):
                 continue
             best = objections[claim.claim_id]
@@ -323,10 +319,7 @@ def apply_source_instructions(rows, docs, claims, day, proposal_for):
         }:
             continue
         doc = docs[claim.doc_id]
-        if (
-            doc.status in {DocStatus.CANCELLED, DocStatus.SUPERSEDED}
-            or (doc.effective_date or doc.version_date or day) > day
-        ):
+        if not doc.operative_on(day):
             continue
         policies[claim.doc_id].append(claim)
     if not policies:

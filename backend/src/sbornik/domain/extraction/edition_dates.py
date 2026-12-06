@@ -5,7 +5,6 @@ from collections.abc import Iterable
 from datetime import date
 import re
 
-from sbornik.domain.enums import DocStatus
 from sbornik.domain.extraction.dates import DATE, source_date
 from sbornik.domain.models import Claim, Document
 
@@ -118,10 +117,9 @@ def effective_order_ids(
         for doc in documents
         if doc.title
         and doc.title.strip().casefold().partition(" ")[0] == "приказ"
-        and doc.status not in {DocStatus.CANCELLED, DocStatus.SUPERSEDED}
+        and doc.operative_on(analysis_date)
         and doc.version_date
         and doc.version_date <= analysis_date
-        and (doc.effective_date is None or doc.effective_date <= analysis_date)
     }
 
 

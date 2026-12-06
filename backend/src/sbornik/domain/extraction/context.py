@@ -7,6 +7,8 @@ from typing import Any
 from pymorphy3 import MorphAnalyzer
 import yaml
 
+from sbornik.domain.extraction import operating_conditions
+
 
 @dataclass(frozen=True)
 class NameRule:
@@ -180,13 +182,31 @@ def _exception_span(match, text):
 def _scope_in(
     text: str, lexicon: ContextLexicon
 ) -> list[tuple[str, re.Match[str]]]:
-    results: list[tuple[str, re.Match[str]]] = []
+    exceptions = [
+        limited
+        for match in lexicon.conditions["exception"].finditer(text)
+        if (limited := _exception_span(match, text)) is not None
+    ]
+
+    def excluded(match):
+        return any(e.start() <= match.start() < e.end() for e in exceptions)
+
+    # A qualifier inside «кроме …» belongs only to the exception.
+    results = [
+        (field, match)
+        for field, match in operating_conditions.matches(text)
+        if not excluded(match)
+    ]
     for field, pattern in lexicon.conditions.items():
+        if field == "exception":
+            results.extend((field, match) for match in exceptions)
+            continue
         for match in pattern.finditer(text):
-            if field == "exception":
-                match = _exception_span(match, text)
-                if match is None:
-                    continue
+            if excluded(match) or any(
+                other == field and known.span() == match.span()
+                for other, known in results
+            ):
+                continue
             if (
                 field == "aircraft"
                 and lexicon.aircraft_reference_prefix.search(
@@ -203,6 +223,13 @@ def _scope_in(
                 results.extend(_listed_models(text, field, match, lexicon))
             else:
                 results.append((field, match))
+    results.extend(
+        ("unresolved", match)
+        for match in operating_conditions.trailing_unknown(
+            text, [m for _, m in results]
+        )
+        if not excluded(match)
+    )
     return results
 
 
@@ -252,7 +279,7 @@ def _collect_scope(
                             value = "дневной"
                     else:
                         value = (
-                            "ночной" if "ночн" in raw.casefold() else "дневной"
+                            "ночной" if "ноч" in raw.casefold() else "дневной"
                         )
                 if field == "phase":
                     value = value[:1].lower() + value[1:]

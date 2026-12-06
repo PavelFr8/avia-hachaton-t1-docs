@@ -10,28 +10,27 @@ from fastapi import (
 from sbornik.adapters.parsers import UnsupportedFormatError
 from sbornik.api.container import Container
 from sbornik.api.deps import get_container
+from sbornik.application.data_policy import RestrictedDocumentError
 from sbornik.domain.models import Document, DocumentPatch, DocumentText
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-async def upload_documents(
+def upload_documents(
     files: list[UploadFile],
     container: Container = Depends(get_container),
 ) -> list[Document]:
-    uploaded = []
-    for upload in files:
-        content = await upload.read()
-        try:
-            uploaded.append(
-                container.documents.upload(upload.filename or "", content)
-            )
-        except UnsupportedFormatError as error:
-            raise HTTPException(
-                status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, str(error)
-            ) from error
-    return uploaded
+    try:
+        return container.documents.upload_many(
+            (upload.filename or "", upload.file.read()) for upload in files
+        )
+    except RestrictedDocumentError as error:
+        raise HTTPException(422, str(error)) from error
+    except UnsupportedFormatError as error:
+        raise HTTPException(
+            status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, str(error)
+        ) from error
 
 
 @router.get("")

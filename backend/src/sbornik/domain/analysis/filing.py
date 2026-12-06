@@ -3,7 +3,6 @@
 from functools import lru_cache
 import re
 
-from sbornik.domain.enums import DocStatus
 from sbornik.domain.extraction.context import _morphology
 from sbornik.domain.extraction.storage_directions import COPY_FOR
 
@@ -92,11 +91,7 @@ def authority_evidence(claims, documents, analysis_date):
         if claim.extraction_method != "rule:equal_authority":
             continue
         doc = documents.get(claim.doc_id)
-        if (
-            not doc
-            or doc.status == DocStatus.SUPERSEDED
-            or (doc.effective_date and doc.effective_date > analysis_date)
-        ):
+        if not doc or not doc.operative_on(analysis_date):
             continue
         parties = frozenset(r.designation for r in claim.references)
         if len(parties) == 2:

@@ -6,6 +6,9 @@ from sbornik.adapters.parsers import parse_document
 from sbornik.domain.analysis import analyze
 from sbornik.domain.extraction import extract_claims
 from sbornik.domain.models import AnalysisSettings
+from sbornik.settings import REPO_DIR
+from tests.conftest import analyze as run_analysis
+from tests.conftest import upload
 
 
 def _run(tmp_path, container, content):
@@ -163,3 +166,31 @@ def test_explicit_interval_covering_the_boundary_suppresses_question(
     )
     _, _, findings = _run(tmp_path, container, text)
     assert not findings
+
+
+def test_ansat_transcript_reports_only_the_uncovered_threshold(client):
+    source = (
+        REPO_DIR
+        / "corpus"
+        / "real"
+        / "transcripts"
+        / "2020-АНСАТ-К-09_стр-1_фрагмент.txt"
+    )
+    upload(client, [source])
+    run = run_analysis(client)
+    response = client.get(f"/api/analyses/{run['run_id']}/findings")
+    response.raise_for_status()
+    pair = [
+        item
+        for item in response.json()
+        if {item[side]["span"]["clause"] for side in ("claim_a", "claim_b")}
+        == {"1.а", "1.б"}
+    ]
+    assert len(pair) == 1
+    finding = pair[0]
+    assert finding["verdict"] == "insufficient_data"
+    assert finding["resolution"]["requires_expert"]
+    assert "ровно 300 ч" in finding["resolution"]["reason"]
+    assert "ровно 300 ч" in finding["explanation"]
+    assert finding["proposal"] is None
+    assert finding["recommendation"] is None

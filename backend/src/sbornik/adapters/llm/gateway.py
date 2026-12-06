@@ -8,15 +8,17 @@ import time
 
 import httpx
 
-from sbornik.domain.enums import LlmMode, LlmTask
+from sbornik.domain.analysis.phrasing import ProposalStyle
+from sbornik.domain.enums import ContradictionType, LlmMode, LlmTask
 from sbornik.domain.models import LLMCallRecord
 from sbornik.domain.ports import SchemaT, TelemetrySink
 from sbornik.settings import AppSettings
 
 
 class YandexGateway:
-    def __init__(self, mode: LlmMode, telemetry: TelemetrySink) -> None:
-        settings = AppSettings()
+    def __init__(
+        self, mode: LlmMode, telemetry: TelemetrySink, settings: AppSettings
+    ) -> None:
         self.mode = mode
         self.telemetry = telemetry
         self.base_url = settings.yandex_base_url
@@ -41,33 +43,21 @@ class YandexGateway:
             )
             return None
 
+        if (
+            task != LlmTask.EXPLANATION
+            or schema is not ProposalStyle
+            or set(payload) != {"type"}
+            or payload["type"] not in tuple(ContradictionType)
+        ):
+            self._record(task, prompt_version, "rejected_by_verifier", started)
+            return None
+
         instruction = (
-            "Верни только JSON по указанной схеме. "
-            "Используй только данные из payload."
+            "Выбери стиль текста унификации из двух вариантов. "
+            "direct: заменить исходный фрагмент на согласованный. "
+            "instead: вместо исходного фрагмента использовать согласованный. "
+            "Верни только идентификатор стиля в заданной JSON-схеме."
         )
-        if task == LlmTask.EXPLANATION:
-            instruction += (
-                " В поле explanation по-русски кратко объясни инженеру "
-                "готовый вердикт по исходному пояснению и двум цитатам. "
-                "Назови объект или параметр и укажи, что именно совпало "
-                "или различается. Сохрани значения, единицы и приоритет. "
-                "Напиши одно-два предложения без кавычек. Пункты и "
-                "обозначения документов уже видны в карточке. "
-                "Если предложения нет, верни proposal_text: null. "
-                "Если в payload есть recommendation, перескажи её в "
-                "recommendation_text для инженера, не меняя выбранный "
-                "вариант, значения и единицы; иначе верни null. "
-                "Не описывай запрос, схему или формат ответа."
-            )
-        elif task == LlmTask.HELP_ANSWER:
-            instruction += (
-                " Ответь по-русски, коротко, только по темам из поля "
-                "topics в payload. В поле answer верни ответ, в поле "
-                "topic_ids — идентификаторы использованных тем. Если "
-                "вопрос не о продукте, верни в answer ровно фразу "
-                "«Я отвечаю только на вопросы о работе со „Сборщиком "
-                "правок“» и пустой topic_ids."
-            )
         body = {
             "model": self.model,
             "temperature": 0,
@@ -137,8 +127,10 @@ class YandexGateway:
 
 
 def build_gateway(
-    mode: LlmMode, telemetry: TelemetrySink
+    mode: LlmMode,
+    telemetry: TelemetrySink,
+    settings: AppSettings | None = None,
 ) -> YandexGateway | None:
     if mode == LlmMode.OFF:
         return None
-    return YandexGateway(mode, telemetry)
+    return YandexGateway(mode, telemetry, settings or AppSettings())

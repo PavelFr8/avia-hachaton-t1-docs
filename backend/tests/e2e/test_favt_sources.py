@@ -6,6 +6,7 @@ from urllib.error import URLError
 import pytest
 
 from sbornik.settings import REPO_DIR
+from tests.conftest import analyze, upload
 
 SOURCES = REPO_DIR / "corpus" / "real"
 PDF = b"%PDF-1.5\nfixture bytes"
@@ -61,32 +62,47 @@ def test_failure_does_not_replace_download_with_error_page(tmp_path):
     assert existing.read_bytes() == b"corrupt previous copy"
 
 
-def test_prepare_demo_uses_one_representation_per_directive(tmp_path):
+def test_prepare_demo_mixes_four_registered_extracts_and_three_examples(
+    tmp_path, client
+):
     prepare = runpy.run_path(str(SOURCES / "fetch.py"))["prepare_demo"]
     with (SOURCES / "sources.csv").open(encoding="utf-8") as source:
         rows = [r for r in csv.DictReader(source) if r["checkpoint"] == "1"]
-    originals = tmp_path / "pdfs"
-    originals.mkdir()
-    records = []
-    for i, row in enumerate(rows):
-        path = originals / f"{i}.pdf"
-        path.write_bytes(PDF)
-        records.append((row, path))
     demo = tmp_path / "demo"
-    prepare(records, demo)
-    files = list(demo.iterdir())
-    assert len(files) == 7
-    assert len([p for p in files if p.suffix == ".pdf"]) == 2
-    for row, original in records:
-        source = (
-            SOURCES / "transcripts" / row["transcript"]
-            if row["transcript"]
-            else original
+    prepare(rows, demo)
+    files = sorted(demo.glob("*.txt"))
+    assert len(files) == len(list(demo.iterdir())) == 7
+    real = {r["transcript"] for r in rows if r["transcript"]}
+    assert len(real) == 4
+    for name in real:
+        assert (demo / name).read_bytes() == (
+            SOURCES / "transcripts" / name
+        ).read_bytes()
+    examples = [p for p in files if p.name not in real]
+    assert all(
+        p.name.startswith("учебный_")
+        and p.read_text(encoding="utf-8").startswith(
+            "created_for_testing: true"
         )
-        assert (demo / source.name).read_bytes() == source.read_bytes()
+        for p in examples
+    )
+    upload(client, files)
+    run = analyze(client, "off")
+    response = client.get(f"/api/analyses/{run['run_id']}/findings")
+    response.raise_for_status()
+    conflict_types = {
+        f["type"] for f in response.json() if f["verdict"] == "conflict"
+    }
+    assert {
+        "numeric",
+        "units",
+        "dates",
+        "terminology",
+        "modality",
+    } <= conflict_types
     (demo / ".DS_Store").touch()
-    prepare(records, demo)
+    prepare(rows, demo)
     (demo / "other.txt").write_text("leave this file alone")
     with pytest.raises(ValueError, match="other.txt"):
-        prepare(records, demo)
+        prepare(rows, demo)
     assert (demo / "other.txt").read_text() == "leave this file alone"

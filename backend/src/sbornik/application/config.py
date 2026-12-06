@@ -8,7 +8,6 @@ import yaml
 
 class RulesConfig(BaseModel):
     limits_differ_is_conflict: bool = True
-    newer_wins_same_level: bool = False
 
 
 def load_rules(config_dir: Path) -> RulesConfig:

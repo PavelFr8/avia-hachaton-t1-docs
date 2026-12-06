@@ -11,7 +11,6 @@ from typing import TYPE_CHECKING
 from sbornik.domain.enums import (
     ClaimKind,
     ContradictionType,
-    DocStatus,
     RuleId,
     Severity,
     Subtype,
@@ -39,6 +38,7 @@ if TYPE_CHECKING:
 _CLAUSE = re.compile(r"^(?:пункт[уыеа]?|п\.)\s+(\d+(?:\.\d+)*)\b", re.I)
 _NONOPERATIVE = re.compile(
     r"\b(?:ранее|прежде|например|исторически|справочно|для\s+сравнения)\b"
+    r"|\b(?:в\s+проекте|предлагал(?:и|ось|ся|ась)|планировалось)\b"
     r"|\bне\s+(?:выда|примен|использ|оформ|руководств|ссыл|следу)\w*",
     re.I,
 )
@@ -177,7 +177,7 @@ def _target_clause(source, point):
     )
 
 
-def _direct_replacement(claim, ref, declared, active, documents, sources):
+def _direct_replacement(claim, ref, declared, active, documents, sources, day):
     from sbornik.domain.analysis import _replacement_evaluation
 
     # Direct document references require explicit edition numbers on both
@@ -193,7 +193,7 @@ def _direct_replacement(claim, ref, declared, active, documents, sources):
     if claim.doc_id in {old[0].doc_id, current.doc_id}:
         return None
     successor = documents[current.doc_id]
-    if successor.status in {DocStatus.SUPERSEDED, DocStatus.CANCELLED}:
+    if not successor.operative_on(day):
         return None
     evaluation = _replacement_evaluation(
         claim,
@@ -295,12 +295,7 @@ def dated_reference_evaluations(
     evaluations, covered, reviewed = [], set(), set()
     for claim in claims:
         source = documents.get(claim.doc_id)
-        if source is None or source.status in {
-            DocStatus.SUPERSEDED,
-            DocStatus.CANCELLED,
-        }:
-            continue
-        if source.effective_date and source.effective_date > day:
+        if source is None or not source.operative_on(day):
             continue
         if claim.kind not in {
             ClaimKind.REFERENCE,
@@ -333,6 +328,7 @@ def dated_reference_evaluations(
                         declared_active[family],
                         documents,
                         sources,
+                        day,
                     )
                     if result:
                         evaluations.append(result)
@@ -363,7 +359,7 @@ def dated_reference_evaluations(
                 or old.effective_date >= selected[0].value.date_value
             ):
                 continue
-            if new.status in {DocStatus.SUPERSEDED, DocStatus.CANCELLED}:
+            if not new.operative_on(day):
                 continue
             if (
                 new.effective_date

@@ -4,12 +4,12 @@ from collections import defaultdict
 
 from sbornik.domain.enums import (
     ContradictionType,
-    DocStatus,
     RuleId,
     Subtype,
     TraceOutcome,
     Verdict,
 )
+from sbornik.domain.extraction.directives import issue_trigger
 from sbornik.domain.models import Resolution, TraceStep
 
 
@@ -34,9 +34,14 @@ def directive_evaluations(documents, claims, day):
             continue
         issuer = documents[claim.doc_id]
         issued = issuer.effective_date or issuer.version_date
-        if not issued or issued > day or issuer.status == DocStatus.CANCELLED:
+        if not issued or not issuer.operative_on(day):
             continue
         if not issuer.title or "директива" not in issuer.title.lower():
+            continue
+        trigger = issue_trigger(claim.span.quote)
+        if trigger and _identifier(trigger) != _identifier(
+            issuer.designation or ""
+        ):
             continue
         effective = max(issued, claim.value.date_value or issued)
         if effective > day:

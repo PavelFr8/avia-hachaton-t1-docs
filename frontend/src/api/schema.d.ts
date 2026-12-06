@@ -360,7 +360,7 @@ export interface components {
             doc_ids?: string[] | null;
             /** Analysis Date */
             analysis_date?: string | null;
-            /** @default online */
+            /** @default off */
             llm_mode: components["schemas"]["LlmMode"];
         };
         /** AnalysisRun */
@@ -696,6 +696,8 @@ export interface components {
             version_date?: string | null;
             /** Effective Date */
             effective_date?: string | null;
+            /** Effective Until */
+            effective_until?: string | null;
             /**
              * Supersedes
              * @default []
@@ -746,6 +748,8 @@ export interface components {
             version_date?: string | null;
             /** Effective Date */
             effective_date?: string | null;
+            /** Effective Until */
+            effective_until?: string | null;
             /** Supersedes */
             supersedes?: string[] | null;
             status?: components["schemas"]["DocStatus"] | null;
@@ -2051,7 +2055,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/pdf": unknown;
                     "text/plain": unknown;
                 };
             };

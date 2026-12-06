@@ -16,7 +16,7 @@ from sbornik.adapters.parsers.headers import (
     PROVENANCE,
 )
 from sbornik.domain.extraction.dates import written_date
-from sbornik.domain.extraction.directives import revoked_directive
+from sbornik.domain.extraction.directives import revoked_references
 from sbornik.domain.extraction.surnames import surname_errors
 from sbornik.domain.text import first_line, SOURCE_LINE
 
@@ -230,13 +230,18 @@ def _parse_lines(
         body = source[item["start"] : item["end"]]
         if not re.search(r"директив|ДЛГ", body, re.I):
             continue
-        for sentence in sentenize(body):
-            revoked = revoked_directive(sentence.text, lexicon["patterns"])
-            if (
-                revoked
-                and revoked["designation"] not in metadata["supersedes"]
-            ):
-                metadata["supersedes"].append(revoked["designation"])
+        refs = revoked_references(body, lexicon["patterns"])
+        if len(refs) < 2:
+            refs = [
+                ref
+                for sentence in sentenize(body)
+                for ref in revoked_references(
+                    sentence.text, lexicon["patterns"]
+                )
+            ]
+        for ref in refs:
+            if ref["designation"] not in metadata["supersedes"]:
+                metadata["supersedes"].append(ref["designation"])
     if "doc_type" in metadata:
         metadata.setdefault(
             "priority_level",
@@ -520,7 +525,12 @@ def _set_metadata(
             metadata[name] = value.casefold() == "true"
         else:
             metadata["warnings"].append(f"Некорректное поле шапки: {name}")
-    elif name in {"version_date", "effective_date", "retrieved_at"}:
+    elif name in {
+        "version_date",
+        "effective_date",
+        "effective_until",
+        "retrieved_at",
+    }:
         parsed_date = _parse_date(value)
         if parsed_date is None:
             metadata["warnings"].append(f"Не удалось разобрать дату: {value}")

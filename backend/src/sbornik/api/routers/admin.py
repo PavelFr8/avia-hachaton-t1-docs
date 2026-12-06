@@ -1,5 +1,3 @@
-import re
-
 from fastapi import APIRouter, Depends, HTTPException, Response
 
 from sbornik.adapters.storage.benchmark_sources import verified_bytes
@@ -29,31 +27,26 @@ def admin_metrics(
         return metrics
     available: dict[str, bool] = {}
     for report in metrics.benchmarks:
-        extension = "pdf" if report.source_kind == "original_pdf" else "md"
+        if report.source_kind == "original_pdf":
+            continue
         for case in report.cases:
             for side in (case.left, case.right):
                 if side.sha256 is None:
                     continue
-                name = f"{side.sha256}.{extension}"
+                name = f"{side.sha256}.md"
                 if name not in available:
                     available[name] = (
                         verified_bytes(directory, name) is not None
                     )
                 if available[name]:
-                    page = (side.url or "").partition("#")[2]
-                    suffix = (
-                        f"#{page}"
-                        if re.fullmatch(r"page=[1-9][0-9]*", page)
-                        else ""
-                    )
-                    side.url = f"/api/admin/benchmark-sources/{name}{suffix}"
+                    side.url = f"/api/admin/benchmark-sources/{name}"
     return metrics
 
 
 @router.get(
     "/benchmark-sources/{name}",
     response_class=Response,
-    responses={200: {"content": {"application/pdf": {}, "text/plain": {}}}},
+    responses={200: {"content": {"text/plain": {}}}},
 )
 def benchmark_source(
     name: str, container: Container = Depends(get_container)
@@ -61,9 +54,8 @@ def benchmark_source(
     data = verified_bytes(container.settings.eval_source_dir, name)
     if data is None:
         raise HTTPException(404, "Оригинал недоступен")
-    media_type = "application/pdf" if name.endswith(".pdf") else "text/plain"
     return Response(
         content=data,
-        media_type=media_type,
+        media_type="text/plain",
         headers={"X-Content-Type-Options": "nosniff"},
     )
