@@ -2,20 +2,24 @@
 Владелец — Максим."""
 
 from collections import Counter
-import json
+import logging
 import math
 from pathlib import Path
+
+from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from sbornik.adapters.telemetry.memory import InMemoryTelemetry
 from sbornik.application.clock import Clock
 from sbornik.domain.enums import DecisionAction, LlmTask, RuleId, Stage
 from sbornik.domain.models import (
     AdminMetrics,
+    ControlledQuality,
     DecisionMetrics,
     FindingFilters,
     LlmMetrics,
     LlmTaskStats,
     PipelineMetrics,
+    QualityEvidence,
     QualityReport,
     RuleDecisionStats,
     StageTiming,
@@ -46,13 +50,25 @@ def build_admin_metrics(
     eval_results: Path,
     clock: Clock,
     run_id: str | None = None,
+    *,
+    checkpoint_dir: Path,
 ) -> AdminMetrics:
     runs = repository.list_runs()
     run = repository.get_run(run_id) if run_id else next(iter(runs), None)
     return AdminMetrics(
         generated_at=clock.now(),
         run_id=run.run_id if run else None,
-        quality=_quality(eval_results),
+        quality=_quality(
+            eval_results
+            if eval_results.is_file()
+            else checkpoint_dir / "regression-quality.json"
+        ),
+        evidence=_checkpoint(
+            checkpoint_dir / "real-quality.json", QualityEvidence
+        ),
+        controlled=_checkpoint(
+            checkpoint_dir / "controlled-quality.json", ControlledQuality
+        ),
         pipeline=_pipeline(repository, telemetry, runs, run),
         llm=_llm(telemetry),
         decisions=_decisions(repository, run.run_id if run else None),
@@ -60,10 +76,29 @@ def build_admin_metrics(
 
 
 def _quality(eval_results: Path) -> list[QualityReport]:
-    if not eval_results.exists():
+    try:
+        return TypeAdapter(list[QualityReport]).validate_json(
+            eval_results.read_bytes()
+        )
+    except FileNotFoundError:
         return []
-    content = json.loads(eval_results.read_text(encoding="utf-8"))
-    return [QualityReport.model_validate(item) for item in content]
+    except (OSError, ValidationError):
+        logging.getLogger(__name__).exception(
+            "Invalid regression results at %s", eval_results
+        )
+        return []
+
+
+def _checkpoint[T: BaseModel](path: Path, model: type[T]) -> T | None:
+    try:
+        return model.model_validate_json(path.read_bytes())
+    except FileNotFoundError:
+        return None
+    except (OSError, ValidationError):
+        logging.getLogger(__name__).exception(
+            "Invalid quality data at %s", path
+        )
+        return None
 
 
 def _pipeline(repository, telemetry, runs, run) -> PipelineMetrics:

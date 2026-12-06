@@ -34,3 +34,4 @@ class AppSettings(BaseSettings):
     config_dir: Path = BACKEND_DIR / "config"
     lexicons_dir: Path = BACKEND_DIR / "lexicons"
     eval_results: Path = REPO_DIR / "eval" / "results" / "latest.json"
+    eval_checkpoint_dir: Path = REPO_DIR / "eval" / "checkpoint"

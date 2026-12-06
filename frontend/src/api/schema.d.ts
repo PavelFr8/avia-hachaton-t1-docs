@@ -329,6 +329,8 @@ export interface components {
             run_id: string | null;
             /** Quality */
             quality: components["schemas"]["QualityReport"][];
+            evidence?: components["schemas"]["QualityEvidence"] | null;
+            controlled?: components["schemas"]["ControlledQuality"] | null;
             pipeline: components["schemas"]["PipelineMetrics"];
             llm: components["schemas"]["LlmMetrics"];
             decisions: components["schemas"]["DecisionMetrics"];
@@ -523,6 +525,32 @@ export interface components {
          * @enum {string}
          */
         ContradictionType: "numeric" | "units" | "dates" | "terminology" | "reference" | "modality";
+        /** ControlledQuality */
+        ControlledQuality: {
+            /** Dataset */
+            dataset: string;
+            /** Scope */
+            scope: string;
+            /**
+             * Evaluated At
+             * Format: date-time
+             */
+            evaluated_at: string;
+            /** Revision */
+            revision: string;
+            /** Positives */
+            positives: number;
+            /** Negatives */
+            negatives: number;
+            /** Tp */
+            tp: number;
+            /** Fp */
+            fp: number;
+            /** Fn */
+            fn: number;
+            /** Tn */
+            tn: number;
+        };
         /** Decision */
         Decision: {
             action: components["schemas"]["DecisionAction"];
@@ -695,6 +723,45 @@ export interface components {
         DraftResult: {
             /** Files */
             files: components["schemas"]["DraftFile"][];
+        };
+        /** EvidenceDataset */
+        EvidenceDataset: {
+            /** Id */
+            id: string;
+            /** Dataset */
+            dataset: string;
+            /** Documents */
+            documents: number;
+            /** Pages */
+            pages: number;
+            /** Gold Sha256 */
+            gold_sha256: string;
+            /** Scope */
+            scope: string;
+            /** Measures */
+            measures: components["schemas"]["EvidenceMeasure"][];
+            /** Examples */
+            examples: components["schemas"]["EvidenceExample"][];
+        };
+        /** EvidenceExample */
+        EvidenceExample: {
+            /** Label */
+            label: string;
+            /** Expected */
+            expected: string;
+            /** Observed */
+            observed: string;
+        };
+        /** EvidenceMeasure */
+        EvidenceMeasure: {
+            /** Label */
+            label: string;
+            /** Matched */
+            matched: number;
+            /** Total */
+            total: number;
+            /** Description */
+            description: string;
         };
         /**
          * FileFormat
@@ -921,6 +988,19 @@ export interface components {
              * @enum {string}
              */
             source: "template" | "llm";
+        };
+        /** QualityEvidence */
+        QualityEvidence: {
+            /**
+             * Evaluated At
+             * Format: date-time
+             */
+            evaluated_at: string;
+            /** Revision */
+            revision: string;
+            llm_mode: components["schemas"]["LlmMode"];
+            /** Datasets */
+            datasets: components["schemas"]["EvidenceDataset"][];
         };
         /** QualityReport */
         QualityReport: {

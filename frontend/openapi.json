@@ -1082,6 +1082,26 @@
             "type": "array",
             "title": "Quality"
           },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QualityEvidence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "controlled": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ControlledQuality"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "pipeline": {
             "$ref": "#/components/schemas/PipelineMetrics"
           },
@@ -1692,6 +1712,71 @@
         ],
         "title": "ContradictionType"
       },
+      "ControlledQuality": {
+        "properties": {
+          "dataset": {
+            "type": "string",
+            "title": "Dataset"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "evaluated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Evaluated At"
+          },
+          "revision": {
+            "type": "string",
+            "title": "Revision"
+          },
+          "positives": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Positives"
+          },
+          "negatives": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Negatives"
+          },
+          "tp": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Tp"
+          },
+          "fp": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Fp"
+          },
+          "fn": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Fn"
+          },
+          "tn": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Tn"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dataset",
+          "scope",
+          "evaluated_at",
+          "revision",
+          "positives",
+          "negatives",
+          "tp",
+          "fp",
+          "fn",
+          "tn"
+        ],
+        "title": "ControlledQuality"
+      },
       "Decision": {
         "properties": {
           "action": {
@@ -2269,6 +2354,116 @@
           "files"
         ],
         "title": "DraftResult"
+      },
+      "EvidenceDataset": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "dataset": {
+            "type": "string",
+            "title": "Dataset"
+          },
+          "documents": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Documents"
+          },
+          "pages": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Pages"
+          },
+          "gold_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Gold Sha256"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "measures": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceMeasure"
+            },
+            "type": "array",
+            "title": "Measures"
+          },
+          "examples": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceExample"
+            },
+            "type": "array",
+            "title": "Examples"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "dataset",
+          "documents",
+          "pages",
+          "gold_sha256",
+          "scope",
+          "measures",
+          "examples"
+        ],
+        "title": "EvidenceDataset"
+      },
+      "EvidenceExample": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "expected": {
+            "type": "string",
+            "title": "Expected"
+          },
+          "observed": {
+            "type": "string",
+            "title": "Observed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "expected",
+          "observed"
+        ],
+        "title": "EvidenceExample"
+      },
+      "EvidenceMeasure": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "matched": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Matched"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "matched",
+          "total",
+          "description"
+        ],
+        "title": "EvidenceMeasure"
       },
       "FileFormat": {
         "type": "string",
@@ -2944,6 +3139,37 @@
           "target_doc_id"
         ],
         "title": "Proposal"
+      },
+      "QualityEvidence": {
+        "properties": {
+          "evaluated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Evaluated At"
+          },
+          "revision": {
+            "type": "string",
+            "title": "Revision"
+          },
+          "llm_mode": {
+            "$ref": "#/components/schemas/LlmMode"
+          },
+          "datasets": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceDataset"
+            },
+            "type": "array",
+            "title": "Datasets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "evaluated_at",
+          "revision",
+          "llm_mode",
+          "datasets"
+        ],
+        "title": "QualityEvidence"
       },
       "QualityReport": {
         "properties": {

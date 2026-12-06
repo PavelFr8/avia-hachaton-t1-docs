@@ -19,4 +19,5 @@ def admin_metrics(
         container.settings.eval_results,
         container.clock,
         run_id,
+        checkpoint_dir=container.settings.eval_checkpoint_dir,
     )

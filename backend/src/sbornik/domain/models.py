@@ -454,10 +454,73 @@ class DecisionMetrics(BaseModel):
     by_rule: list[RuleDecisionStats]
 
 
+class EvidenceMeasure(BaseModel):
+    label: str
+    matched: int = Field(ge=0)
+    total: int = Field(ge=0)
+    description: str
+
+    @model_validator(mode="after")
+    def valid_count(self):
+        if self.matched > self.total:
+            raise ValueError("matched exceeds total")
+        return self
+
+
+class EvidenceExample(BaseModel):
+    label: str
+    expected: str
+    observed: str
+
+
+class EvidenceDataset(BaseModel):
+    id: str
+    dataset: str
+    documents: int = Field(gt=0)
+    pages: int = Field(gt=0)
+    gold_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    scope: str
+    measures: list[EvidenceMeasure]
+    examples: list[EvidenceExample]
+
+
+class QualityEvidence(BaseModel):
+    evaluated_at: dt.datetime
+    revision: str
+    llm_mode: LlmMode
+    datasets: list[EvidenceDataset]
+
+
+class ControlledQuality(BaseModel):
+    dataset: str
+    scope: str
+    evaluated_at: dt.datetime
+    revision: str
+    positives: int = Field(ge=0)
+    negatives: int = Field(ge=0)
+    tp: int = Field(ge=0)
+    fp: int = Field(ge=0)
+    fn: int = Field(ge=0)
+    tn: int = Field(ge=0)
+
+    @model_validator(mode="after")
+    def valid_totals(self):
+        if (
+            self.tp + self.fn != self.positives
+            or self.fp + self.tn != self.negatives
+        ):
+            raise ValueError(
+                "Counts disagree with labelled positives or negatives"
+            )
+        return self
+
+
 class AdminMetrics(BaseModel):
     generated_at: dt.datetime
     run_id: str | None
     quality: list[QualityReport]
+    evidence: QualityEvidence | None = None
+    controlled: ControlledQuality | None = None
     pipeline: PipelineMetrics
     llm: LlmMetrics
     decisions: DecisionMetrics
