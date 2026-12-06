@@ -3,6 +3,8 @@
 from collections import defaultdict
 import re
 
+from razdel import sentenize
+
 from sbornik.domain.extraction.dates import DATE
 
 _LIMITED = re.compile(
@@ -251,31 +253,55 @@ def directive_requirement(text):
     ]
 
 
-def apply_directive_links(documents, claims):
+def _old_work_links(parsed, stop_pattern):
+    links = set()
+    if not parsed.document.supersedes:
+        return links
+    for block in parsed.blocks:
+        text = parsed.source_text[block.start : block.end]
+        if "выполнять" not in text.casefold():
+            continue
+        for sentence in sentenize(text):
+            # Older uploads treated a matching prefix as a document repeal,
+            # even if a qualification followed the stop-work instruction.
+            stop = stop_pattern.match(sentence.text)
+            if stop:
+                links.add(stop["designation"])
+    return links
+
+
+def apply_directive_links(parsed_documents, claims, stop_pattern):
     """Refresh automatically extracted links only for the current run."""
     revoked = defaultdict(list)
-    stopped = defaultdict(set)
+    declared = defaultdict(set)
     for claim in claims:
-        if claim.extraction_method == "rule:stop_directive_work":
-            stopped[claim.doc_id].update(
-                ref.designation for ref in claim.references
-            )
-        elif claim.extraction_method == "rule:revoke_directive":
+        if claim.extraction_method == "rule:revoke_directive":
             revoked[claim.doc_id].extend(
                 ref.designation for ref in claim.references
             )
+        elif claim.extraction_method in {
+            "rule:header_supersedes",
+            "rule:body_supersedes",
+        }:
+            declared[claim.doc_id].add(claim.value.text)
+            declared[claim.doc_id].update(
+                ref.designation for ref in claim.references
+            )
     result = []
-    for doc in documents:
-        if not doc.metadata_edited and (
-            doc.doc_id in stopped or doc.doc_id in revoked
-        ):
-            retained = [
-                code
-                for code in doc.supersedes
-                if code not in stopped[doc.doc_id]
-            ]
-            links = list(dict.fromkeys([*retained, *revoked[doc.doc_id]]))
-            if links != doc.supersedes:
-                doc = doc.model_copy(update={"supersedes": links})
+    for parsed in parsed_documents:
+        doc = parsed.document
+        if not doc.metadata_edited:
+            obsolete = (
+                _old_work_links(parsed, stop_pattern) - declared[doc.doc_id]
+            )
+            if obsolete or revoked[doc.doc_id]:
+                links = [
+                    code for code in doc.supersedes if code not in obsolete
+                ]
+                for code in revoked[doc.doc_id]:
+                    if code not in links:
+                        links.append(code)
+                if links != doc.supersedes:
+                    doc = doc.model_copy(update={"supersedes": links})
         result.append(doc)
     return result

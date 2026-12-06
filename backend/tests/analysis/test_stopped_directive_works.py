@@ -92,6 +92,29 @@ def test_stop_for_different_aircraft_keeps_the_work_comparable(tmp_path):
     assert conflicts(result)
 
 
+@pytest.mark.parametrize("first_aircraft", ["RRJ-95", "ИЛ-76"])
+def test_distinct_work_stops_in_either_clause_order(tmp_path, first_aircraft):
+    other = "ИЛ-76" if first_aircraft == "RRJ-95" else "RRJ-95"
+    orders = "\n7. ".join(
+        STOP.replace("RRJ-95", model) for model in (first_aircraft, other)
+    )
+    result = findings(
+        tmp_path,
+        orders,
+        date(2026, 12, 5),
+        applicability="Применимость — самолеты ИЛ-76\n",
+    )
+    scoped = [f for f in result if f.subtype == "special_scope"]
+    assert {tuple(f.claim_b.scope.aircraft) for f in scoped} == {
+        ("RRJ-95",),
+        ("ИЛ-76",),
+    }
+    [review] = [f for f in result if f.subtype == "unresolved_scope"]
+    assert len(review.supporting_spans) == 1
+    assert "ИЛ-76" in review.supporting_spans[0].quote
+    assert not conflicts(result)
+
+
 def test_separate_provision_remains_in_force_after_works_stop(tmp_path):
     result = findings(
         tmp_path,
@@ -130,6 +153,31 @@ def test_conditional_or_partial_stop_does_not_end_the_directive(
     assert not [
         f for f in result if f.subtype in {"special_scope", "edition_change"}
     ]
+
+
+@pytest.mark.parametrize("explicit", [True, False])
+def test_old_qualified_work_stop_only_removes_the_inferred_document_link(
+    client, container, tmp_path, explicit
+):
+    body = STOP.rstrip(".") + " на период испытаний."
+    extra = (
+        f"2. Считать утратившей силу директиву № {OLD}." if explicit else ""
+    )
+    path = tmp_path / "old.txt"
+    path.write_text(
+        f"ДИРЕКТИВА ЛЕТНОЙ ГОДНОСТИ\n24 февраля 2022 года № 2022-901-05\n"
+        f"1. {body}\n{extra}"
+    )
+    parsed = parse_document(path, "DOC-001")
+    parsed.document.supersedes = [OLD]
+    container.repository.save_document(parsed)
+    started = client.post(
+        "/api/analyses", json={"analysis_date": "2026-12-05"}
+    )
+    started.raise_for_status()
+    run = started.json()["run_id"]
+    [snapshot] = client.get("/api/documents", params={"run_id": run}).json()
+    assert snapshot["supersedes"] == ([OLD] if explicit else [])
 
 
 @pytest.mark.parametrize("manual", [False, True])

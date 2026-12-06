@@ -138,10 +138,12 @@ class AnalysisService:
             lambda: self._extract(parsed_documents),
             items_in=len(parsed_documents),
         )
-        documents = apply_edition_dates(
-            [p.document for p in parsed_documents], claims, run.analysis_date
+        documents = apply_directive_links(
+            parsed_documents,
+            claims,
+            self.lexicons.patterns["directive_works_stopped"],
         )
-        documents = apply_directive_links(documents, claims)
+        documents = apply_edition_dates(documents, claims, run.analysis_date)
         settings = AnalysisSettings(
             run_id=run.run_id,
             analysis_date=run.analysis_date,

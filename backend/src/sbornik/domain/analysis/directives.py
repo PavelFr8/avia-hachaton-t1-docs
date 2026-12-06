@@ -68,7 +68,7 @@ def directive_evaluations(documents, claims, day):
             if len(matches) != 1:
                 continue
             old = matches[0]
-            key = (claim.doc_id, old.doc_id, claim.extraction_method)
+            key = (claim.claim_id if stop_work else claim.doc_id, old.doc_id)
             if key in seen:
                 continue
             seen.add(key)
