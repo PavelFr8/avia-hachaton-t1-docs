@@ -36,9 +36,10 @@ Similarity = Callable[[Sequence[str], Sequence[str]], list[list[float]]]
 
 _SLOT = "N"
 _WORD = re.compile(r"[\w-]+|[°%]")
-_QUALIFIER_POS = {"ADJF", "ADJS", "COMP", "PRTF"}
+_QUALIFIER_POS = {"ADJF", "ADJS", "COMP", "PRTF", "ORDINAL"}
 _PREPOSITION = "PREP"
 _CODE = "CODE"
+_ORDINAL = "ORDINAL"
 _CONDITION_HEADS = {"для", "при"}
 _CONDITION_TAILS = {"время", "период", "серия", "сезон"}
 _CONDITION_LOOKBACK = 3
@@ -51,6 +52,8 @@ def _lemma(token: str) -> tuple[str, str]:
     if re.search(r"\d|[a-z]", token):
         return token, _CODE
     parse = _morphology().parse(token)[0]
+    if "Anum" in parse.tag:
+        return parse.normal_form, _ORDINAL
     return parse.normal_form, str(parse.tag.POS)
 
 
@@ -86,19 +89,18 @@ def _words_of(lemmas: list[tuple[str, str]], parts: set[str]) -> set[str]:
 
 
 def _narrowing(lemmas: list[tuple[str, str]]) -> str | None:
-    """A qualified noun present on one side only names a narrower object,
-    e.g. «торца второго держателя» against «торца»."""
-    qualifiers = _words_of(lemmas, _QUALIFIER_POS | {_CODE})
-    nouns = _words_of(lemmas, {"NOUN"})
-    if qualifiers and nouns:
+    """An ordinal or a code on one side only picks out a specific object,
+    e.g. «торца второго держателя» against «торца». Other one-sided words
+    are a longer or shorter quote of the same requirement."""
+    if _words_of(lemmas, {_ORDINAL, _CODE}):
         return " ".join(word for word, _ in lemmas)
     return None
 
 
 def contrasting_condition(left: str, right: str) -> str | None:
     """Return the differing condition, or None if one text restates the
-    other. Inserted or dropped words are allowed unless they add a
-    qualified object; replaced qualifiers, replaced prepositions
+    other. Inserted or dropped words are allowed unless they add an
+    ordinal or a code; replaced qualifiers, replaced prepositions
     («до» / «после») and replacements inside «для … / при …» are not."""
     left_lemmas, right_lemmas = _lemmas(left), _lemmas(right)
     left_words = [word for word, _ in left_lemmas]
