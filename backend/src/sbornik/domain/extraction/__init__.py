@@ -61,6 +61,7 @@ from sbornik.domain.extraction.nominal_obligations import (
     event_evidence,
     identify_procedure,
     PROCEDURE_METHOD,
+    verb_action,
 )
 from sbornik.domain.extraction.numeric import (
     compile_numeric_rules,
@@ -436,6 +437,8 @@ def _requirement_fields(
             text, base, modality, parents, lexicons.procedure_heads
         ):
             method = PROCEDURE_METHOD
+        elif not base["action"]:
+            base["action"] = verb_action(text, modality)
         return [
             dict(
                 base,
