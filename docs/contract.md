@@ -59,7 +59,7 @@
 | `RuleId` | `active_edition`, `explicit_supersede`, `special_scope`, `hierarchy`, `explicit_link`, `expert`, `newer_version` | R1…R6; `newer_version` — только при флаге `newer_wins_same_level` |
 | `DecisionAction` | `accept`, `reject`, `edit` | |
 | `RunStatus` | `queued`, `running`, `done`, `failed` | |
-| `LlmMode` | `online`, `offline`, `off` | `offline`: только кэш; `off`: LLM не вызывается |
+| `LlmMode` | `online`, `offline`, `off` | В `online` сетевому вызову нужны ключ и модель. В `offline` шлюз фиксирует пропуск вызова, в `off` анализ работает без шлюза. |
 | `LlmTask` | `extraction_assist`, `same_subject`, `definition_equivalence`, `explanation`, `help_answer` | пять разрешённых задач; `help_answer` — только чат «Помощь», без текста документов |
 | `HelpSource` | `llm`, `faq`, `none` | откуда ответ чата «Помощь»: модель / справка / не найдено |
 | `Stage` | `parse`, `extract`, `pair`, `check`, `resolve`, `explain`, `export` | этапы для телеметрии |
@@ -449,9 +449,8 @@ class LLMGateway(Protocol):
         payload: dict,
         schema: type[T],
     ) -> T | None:
-        """None — модель недоступна, ответ не прошёл схему за 2 попытки
-        или режим off/offline без кэша. Каждый вызов пишет LLMCallRecord
-        в TelemetrySink."""
+        """При пропуске вызова, ошибке запроса или проверки схемы
+        возвращает None. Шлюз регистрирует результат в TelemetrySink."""
 ```
 
 Пашок также пишет `eval/metrics.py` и кладёт результат в `eval/results/latest.json` по модели `QualityReport` (раздел 7).
@@ -678,7 +677,7 @@ class AdminMetrics(BaseModel):
 - `StageRecord` — `DocumentService` и `AnalysisService` (Максим);
 - `LLMCallRecord` — шлюз LLM (Пашок) через `TelemetrySink`, который ему передают в конструктор;
 - `QualityReport` — `eval/metrics.py` (Пашок);
-- `AdminMetrics` собирает API (Максим) из SQLite и `eval/results/latest.json`.
+- `AdminMetrics` собирает API из трёх источников. Прогоны и решения хранятся в SQLite, события этапов и обращений к LLM берутся из памяти текущего процесса, оценки качества — из `eval/results/latest.json`. Копии событий записываются в JSONL в `DATA_DIR/telemetry/`.
 
 **Как eval считает совпадение.** Находка совпадает с записью `gold.json`, если:
 - совпала пара (файл, пункт) без учёта порядка;
@@ -714,29 +713,19 @@ high: ["ресурс", "интервал", "периодичность", "доп
 medium: ["масса", "давление"]
 by_type: {modality: high, terminology: medium, reference: medium}
 default: low
-
-# llm.yaml
-base_url: https://llm.api.cloud.yandex.net/v1
-model: ${LLM_MODEL}
-fallback_model: ${LLM_FALLBACK_MODEL}
-temperature: 0
-max_attempts: 2
-timeout_s: 30
-cache_dir: .cache/llm
 ```
 
-Переменные окружения — в `.env` (в git только `.env.example`):
+Действующие настройки шлюз читает из [AppSettings](../backend/src/sbornik/settings.py). Для внешней модели нужны URL совместимого API, ключ и имя модели. Значения для запасной модели, повторных попыток и дискового кэша в `backend/config/llm.yaml` зарезервированы для дальнейшей реализации.
 
 | Переменная | Что |
 |---|---|
-| `YANDEX_API_KEY` | ключ AI Studio |
-| `YANDEX_FOLDER_ID` | каталог Yandex Cloud |
-| `LLM_MODEL` | URI основной модели (Qwen3-235B) |
-| `LLM_FALLBACK_MODEL` | URI запасной модели (DeepSeek V3.2) |
+| `YANDEX_BASE_URL` | адрес API, по умолчанию Yandex AI Studio |
+| `YANDEX_API_KEY` | ключ сервиса, также принимается `OPENAI_API_KEY` |
+| `LLM_MODEL` | идентификатор модели, выданный сервисом |
 | `LLM_MODE` | `online` / `offline` / `off` |
-| `DATA_DIR` | где SQLite, загруженные файлы и кэш (по умолчанию `./data`) |
-
-Точные URI моделей берём из консоли AI Studio и проверяем одним запросом с `response_format` типа `json_schema` (задача пятницы).
+| `HELP_LLM_MODE` | режим справочного чата, по умолчанию совпадает с `LLM_MODE` |
+| `LLM_TIMEOUT_S` | время ожидания одного запроса в секундах |
+| `DATA_DIR` | каталог базы SQLite, загрузок, черновиков и файлов телеметрии. Локально по умолчанию `backend/data`, в Docker — `/data`. |
 
 ## 9. Сервис выгрузки `exporter`
 
