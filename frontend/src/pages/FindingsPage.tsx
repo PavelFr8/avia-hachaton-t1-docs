@@ -91,10 +91,10 @@ export function FindingsPage() {
       <Link className="erp-btn erp-primary" to="/documents">＋ Новая проверка</Link>
       {canExport && <button type="button" className="erp-btn" onClick={() => setExportOpen(true)}>Выгрузить</button>}
       <button type="button" className="erp-btn" onClick={() => { void run.refetch(); void findings.refetch() }}>Обновить</button>
-      {status === 'done' && (run.data?.doc_ids.length ?? 0) >= 2 && <button type="button" className="erp-btn"
-        onClick={() => update({ view: showGroups ? null : 'groups', finding: null })}>
+      {status === 'done' && (run.data?.doc_ids.length ?? 0) >= 2 && <Link className="erp-btn"
+        to={`/findings?run=${encodeURIComponent(runId)}&view=${showGroups ? 'all' : 'groups'}`}>
         {showGroups ? 'К списку находок' : 'По требованиям'}
-      </button>}
+      </Link>}
       <p className="erp-note">Материал для проверки экспертом. Вердикт и приоритет рассчитаны по правилам, решение принимает эксперт.</p>
     </div>
     {status === 'failed' && <p role="alert" className="erp-alert">{analysisFailureText(run.data?.error)}</p>}

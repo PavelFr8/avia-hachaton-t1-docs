@@ -163,7 +163,7 @@ it('в колонке «Решение» списка назван выбран�
   showPage('/findings?run=RUN-0001')
   const table = await screen.findByRole('table', { name: 'Результаты проверки документов' })
   const statuses = within(table).getAllByRole('row').slice(1).map(row => row.querySelector('.erp-decision')?.textContent?.trim())
-  expect(statuses).toEqual(['✓ Первый источник', '✓ Второй источник', '✎ Новый вариант', '✕ Отклонено', '⚠ Требует решения'])
+  expect(statuses).toEqual(['✓ Первый источник', '✓ Второй источник', '✎ Новый вариант', '✕ Отклонено', '⚠ Нужен эксперт'])
   expect(within(table).queryByText('Изменено')).toBeNull()
 })
 
