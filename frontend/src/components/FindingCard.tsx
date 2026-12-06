@@ -45,12 +45,28 @@ function SourceDialog({ span, name, runId, onClose }: { span: Span; name: string
   </dialog>
 }
 
+/** Тексты без повторов: сравнение без регистра и знаков препинания. */
+function uniqueTexts(texts: string[]): string[] {
+  const seen: string[] = []
+  const result: string[] = []
+  for (const text of texts) {
+    const key = text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+    if (seen.some(other => other === key || (key && other.includes(key)))) {
+      if (!result.length) result.push(text)
+      continue
+    }
+    seen.push(key)
+    result.push(text)
+  }
+  return result
+}
+
 export function FindingCard({ finding, documents }: CardProps) {
   const { proposal, resolution, claim_a, claim_b } = finding
   const recommendation = finding.recommendation ?? null
   const winner = preferredClaim(finding)
   const [selected, setSelected] = useState<string | undefined>(winner?.claim_id)
-  const [mode, setMode] = useState<'short' | 'context'>('context')
+  const [mode, setMode] = useState<'short' | 'context'>('short')
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState(proposal?.text ?? '')
   const [comment, setComment] = useState('')
@@ -104,6 +120,12 @@ export function FindingCard({ finding, documents }: CardProps) {
   const canChooseSource = Boolean(proposal || (manual && (finding.verdict === 'conflict' || finding.verdict === 'insufficient_data')))
   const recommended = (claim: Claim) => manual && Boolean(recommendation?.claim_ids.includes(claim.claim_id))
   const offerRecommendation = manual && recommendation && !editing && !alternative
+  // Рекомендация уже отвечает на вопрос «чего не хватает»; повторы не выводим.
+  const expertNotes = uniqueTexts([
+    resolution.reason ?? '',
+    ...(recommendation ? [] : resolution.missing_data),
+    ...resolution.hints,
+  ]).slice(1)
   const winningDocId = winner?.doc_id ?? resolution.winner_doc_id
   const winningSpan = winner?.span ?? finding.supporting_spans.find(span => span.doc_id === winningDocId)
   const targetSpan = proposal && [claim_a.span, claim_b.span].find(span =>
@@ -145,8 +167,7 @@ export function FindingCard({ finding, documents }: CardProps) {
             : <p>{proposal.text}</p>}
         </>}
         {(manual || !proposal) && resolution.reason && <p>{resolution.reason}</p>}
-        {manual && resolution.missing_data.length > 0 && <p>{resolution.missing_data.join('; ')}</p>}
-        {manual && resolution.hints.length > 0 && <ul>{resolution.hints.map(hint => <li key={hint}>{hint}</li>)}</ul>}
+        {manual && expertNotes.length > 0 && <ul>{expertNotes.map(note => <li key={note}>{note}</li>)}</ul>}
       </section>
       <div className="rv-sources">{[claim_a, claim_b].map((claim, index) => {
         const span = claim.span
@@ -199,7 +220,7 @@ export function FindingCard({ finding, documents }: CardProps) {
             {editing || alternative ? 'Сохранить решение' : proposal ? 'Принять' : 'Подтвердить вывод'} <kbd aria-hidden="true">Ctrl ↵</kbd>
           </button>}
           <button type="button" className="rv-link" disabled={decide.isPending} onClick={() => save('reject')}>Отклонить</button>
-          <small>Исходные файлы сохраняются без изменений.</small>
+          {mode === 'context' && <small>Исходные файлы сохраняются без изменений.</small>}
         </div>}
         {decide.isPending && <p role="status">Сохраняем решение…</p>}
         {decide.error && <p role="alert">Ошибка сохранения. {decide.error.message}</p>}

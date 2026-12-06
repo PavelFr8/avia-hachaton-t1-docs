@@ -20,15 +20,32 @@ function renderCard(finding: Finding) {
   )
 }
 
+/** Режим «С контекстом»: файл, пункт и цитата под каждым значением. */
+function renderCardWithContext(finding: Finding) {
+  renderCard(finding)
+  fireEvent.click(screen.getByRole('button', { name: 'С контекстом' }))
+}
+
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
 })
 
 describe('карточка находки', () => {
+  it('по умолчанию открывается в кратком режиме без цитат и мелких подписей', () => {
+    const finding = mockFindings.find(f => f.claim_a.span.quote && f.claim_b.span.quote)!
+    renderCard(finding)
+    expect(screen.getByRole('button', { name: 'Кратко' }).getAttribute('aria-pressed')).toBe('true')
+    expect(document.querySelector('.rv-sheet blockquote')).toBeNull()
+    expect(screen.queryByText('Исходные файлы сохраняются без изменений.')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'С контекстом' }))
+    expect(document.querySelectorAll('.rv-sheet blockquote')).toHaveLength(2)
+  })
+
+
   it('показывает файлы, пункты, обе цитаты, правило и правку', () => {
     const finding = mockFindings.find((f) => f.proposal && !f.resolution.requires_expert)!
-    renderCard(finding)
+    renderCardWithContext(finding)
     for (const claim of [finding.claim_a, finding.claim_b]) {
       expect(screen.getAllByText(documents[claim.doc_id].file_name).length).toBeGreaterThan(0)
       expect(quoteNode(claim.span.quote)).toBeTruthy()
@@ -64,7 +81,7 @@ describe('карточка находки', () => {
 
   it('показывает значение и дату редакции рядом с каждой цитатой', () => {
     const finding = mockFindings.find((f) => f.claim_a.value && f.claim_b.value)!
-    renderCard(finding)
+    renderCardWithContext(finding)
     for (const claim of [finding.claim_a, finding.claim_b]) {
       const source = within(quoteNode(claim.span.quote).closest('figure')!)
       expect(source.getByText(claim.value!.raw, { selector: 'strong' })).toBeTruthy()
@@ -76,7 +93,7 @@ describe('карточка находки', () => {
 
   it('указывает источник варианта, выбранного анализатором', () => {
     const finding = mockFindings.find((f) => f.resolution.winner_claim_id)!
-    renderCard(finding)
+    renderCardWithContext(finding)
     const source = screen.getByText('Выбранный вариант').closest('figure')!
     const winning = [finding.claim_a, finding.claim_b].find(
       (claim) => claim.claim_id === finding.resolution.winner_claim_id,
@@ -196,7 +213,7 @@ describe('рекомендация эксперту', () => {
 
   it('показывает подсказку и отмечает рекомендуемый вариант, ничего не сохраняя', () => {
     const decide = vi.spyOn(api, 'decide')
-    renderCard(stricter)
+    renderCardWithContext(stricter)
     const note = screen.getByRole('note', { name: 'Рекомендация' })
     expect(within(note).getByText(stricter.recommendation!.text)).toBeTruthy()
     expect(within(note).getByText(/подсказка, решение за экспертом/i)).toBeTruthy()
@@ -279,7 +296,7 @@ it('вариант выбирается кликом по шапке листа 
   const finding = mockFindings.find(f => f.proposal && !f.decision && f.resolution.winner_claim_id)!
   const other = [finding.claim_a, finding.claim_b].find(c => c.claim_id !== finding.resolution.winner_claim_id)!
   const fileName = documents[other.doc_id].file_name
-  renderCard(finding)
+  renderCardWithContext(finding)
   const sheet = screen.getAllByTestId('quote').find(node => within(node).queryByText(fileName))!
   fireEvent.click(within(sheet).getByText(fileName))
   expect((screen.getByRole('radio', { name: 'Выбрать вариант из ' + fileName }) as HTMLInputElement).checked).toBe(true)
