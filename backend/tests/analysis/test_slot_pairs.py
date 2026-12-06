@@ -73,6 +73,13 @@ def test_contrasting_conditions_are_not_paired(client, left, right):
     assert verdicts(client, left, right) == []
 
 
+def test_named_subject_pairs_with_unnamed_restatement(client):
+    # Only the left quote names the stored object and its retention term.
+    left = "Журнал технического обслуживания хранится не менее 5 лет."
+    right = "Журнал техобслуживания хранить не менее 3 лет."
+    assert verdicts(client, left, right) == ["conflict"]
+
+
 def test_unrelated_quantities_are_not_paired(client):
     left = "Протирку иллюминаторов выполнять через 30 дней."
     right = "Время ожидания трапа не более 15 минут."

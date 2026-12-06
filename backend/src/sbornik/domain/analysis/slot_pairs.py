@@ -25,6 +25,7 @@ from rapidfuzz import fuzz
 
 from sbornik.domain.enums import ClaimKind
 from sbornik.domain.extraction.context import _morphology
+from sbornik.domain.extraction.subject_phrases import has_subject
 from sbornik.domain.models import Claim
 
 # Scores are in [0, 1]. Chosen on the dev pairs before the 18 frozen
@@ -36,6 +37,7 @@ Similarity = Callable[[Sequence[str], Sequence[str]], list[list[float]]]
 _SLOT = "N"
 _WORD = re.compile(r"[\w-]+|[°%]")
 _QUALIFIER_POS = {"ADJF", "ADJS", "COMP", "PRTF"}
+_PREPOSITION = "PREP"
 _CODE = "CODE"
 _CONDITION_HEADS = {"для", "при"}
 _CONDITION_TAILS = {"время", "период", "серия", "сезон"}
@@ -79,17 +81,48 @@ def lexical_similarity(
     ]
 
 
+def _words_of(lemmas: list[tuple[str, str]], parts: set[str]) -> set[str]:
+    return {word for word, pos in lemmas if pos in parts}
+
+
+def _narrowing(lemmas: list[tuple[str, str]]) -> str | None:
+    """A qualified noun present on one side only names a narrower object,
+    e.g. «торца второго держателя» against «торца»."""
+    qualifiers = _words_of(lemmas, _QUALIFIER_POS | {_CODE})
+    nouns = _words_of(lemmas, {"NOUN"})
+    if qualifiers and nouns:
+        return " ".join(word for word, _ in lemmas)
+    return None
+
+
 def contrasting_condition(left: str, right: str) -> str | None:
     """Return the differing condition, or None if one text restates the
-    other. Inserted or dropped words are allowed; replaced qualifiers and
-    replacements inside «для … / при …» are not."""
+    other. Inserted or dropped words are allowed unless they add a
+    qualified object; replaced qualifiers, replaced prepositions
+    («до» / «после») and replacements inside «для … / при …» are not."""
     left_lemmas, right_lemmas = _lemmas(left), _lemmas(right)
     left_words = [word for word, _ in left_lemmas]
     right_words = [word for word, _ in right_lemmas]
     matcher = SequenceMatcher(a=left_words, b=right_words, autojunk=False)
     for operation, i1, i2, j1, j2 in matcher.get_opcodes():
+        if operation in ("insert", "delete"):
+            narrowing = _narrowing(left_lemmas[i1:i2] + right_lemmas[j1:j2])
+            if narrowing:
+                return narrowing
+            continue
         if operation != "replace":
             continue
+        left_prepositions = _words_of(left_lemmas[i1:i2], {_PREPOSITION})
+        right_prepositions = _words_of(right_lemmas[j1:j2], {_PREPOSITION})
+        if (
+            left_prepositions
+            and right_prepositions
+            and left_prepositions != right_prepositions
+        ):
+            return (
+                f"{', '.join(sorted(left_prepositions))} / "
+                f"{', '.join(sorted(right_prepositions))}"
+            )
         left_qualifiers = {
             word
             for word, pos in left_lemmas[i1:i2]
@@ -142,6 +175,16 @@ def _unnamed(key: tuple[str, ...] | None) -> bool:
     return key is None or key[0] == "wording"
 
 
+def _eligible(claim: Claim, key: tuple[str, ...] | None) -> bool:
+    """A named claim may pair with an unnamed restatement. An unnamed one
+    still needs a subject in its own words, not a bare «значение»."""
+    if not _measured(claim):
+        return False
+    if not _unnamed(key):
+        return True
+    return has_subject(slot_context(claim), "", "")
+
+
 def _best(scores: list[float]) -> int:
     return max(range(len(scores)), key=lambda index: scores[index])
 
@@ -151,10 +194,11 @@ def slot_pairs(
     keys: dict[str, tuple[str, ...] | None],
     similarity: Similarity = lexical_similarity,
 ) -> list[tuple[Claim, Claim]]:
-    """Pairs of unnamed numeric claims from different documents."""
+    """Pairs of numeric claims from different documents where at least
+    one side has no named subject."""
     by_document: dict[str, list[Claim]] = {}
     for claim in claims:
-        if _unnamed(keys.get(claim.claim_id)) and _measured(claim):
+        if _eligible(claim, keys.get(claim.claim_id)):
             by_document.setdefault(claim.doc_id, []).append(claim)
 
     pairs = []
@@ -174,6 +218,11 @@ def slot_pairs(
                 if scores[i][j] < SIMILARITY_THRESHOLD:
                     continue
                 claim_b = right[j]
+                if not (
+                    _unnamed(keys.get(claim_a.claim_id))
+                    or _unnamed(keys.get(claim_b.claim_id))
+                ):
+                    continue
                 if claim_a.value.base_unit != claim_b.value.base_unit:
                     continue
                 if _same_bounds(claim_a, claim_b):
