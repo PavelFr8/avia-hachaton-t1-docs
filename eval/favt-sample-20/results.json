@@ -2,7 +2,146 @@
   "date": "2026-12-06",
   "baseline_commit": "fd00e6b",
   "environment": {
-    "macos": "Tesseract 5.5.5 (Homebrew), rus из tesseract-ocr/tessdata, eng tessdata_fast"
+    "macos": "Tesseract 5.5.5 (Homebrew), rus из tesseract-ocr/tessdata, eng tessdata_fast",
+    "docker": "backend/Dockerfile, Debian, Tesseract 5.5.0, tesseract-ocr-rus/eng, --network none"
+  },
+  "docker": {
+    "baseline": {
+      "verdicts": {
+        "conflict": 1,
+        "version": 3,
+        "insufficient_data": 3
+      },
+      "conflicts": 1,
+      "conflict_cards": [
+        {
+          "verdict": "conflict",
+          "rule": "expert",
+          "sides": [
+            {
+              "doc_id": "DOC-017",
+              "clause": "3.а",
+              "page": 6,
+              "quote": "Проверку необходимо проводить при температуре от 0°С до 30°C и\nотносительной влажности не выше 90%."
+            },
+            {
+              "doc_id": "DOC-018",
+              "clause": "2.3.а",
+              "page": 7,
+              "quote": "Проверку необходимо проводить при температуре от 13°C до 30°С и\nотносительной влажности не выше 90%."
+            }
+          ]
+        }
+      ],
+      "coverage": {
+        "ALL": {
+          "claims": 448,
+          "modal_requirements": 162,
+          "modal_with_action": 25,
+          "modal_with_entity": 4,
+          "action_share": 0.154
+        },
+        "EN": {
+          "claims": 16,
+          "modal_requirements": 10,
+          "modal_with_action": 0,
+          "modal_with_entity": 0,
+          "action_share": 0.0
+        },
+        "RU": {
+          "claims": 432,
+          "modal_requirements": 152,
+          "modal_with_action": 25,
+          "modal_with_entity": 4,
+          "action_share": 0.164
+        }
+      },
+      "golden": {
+        "passed": 9,
+        "checks": 9,
+        "failed": []
+      },
+      "actions": {
+        "labels": 21,
+        "quote_not_found": 1,
+        "filled": 2,
+        "correct": 0
+      },
+      "seconds": {
+        "upload": 153.7,
+        "analysis": 1.1
+      },
+      "warnings": 146,
+      "verified_spans": 467
+    },
+    "after": {
+      "verdicts": {
+        "conflict": 1,
+        "version": 3,
+        "insufficient_data": 3
+      },
+      "conflicts": 1,
+      "conflict_cards": [
+        {
+          "verdict": "conflict",
+          "rule": "expert",
+          "sides": [
+            {
+              "doc_id": "DOC-017",
+              "clause": "3.а",
+              "page": 6,
+              "quote": "Проверку необходимо проводить при температуре от 0°С до 30°C и\nотносительной влажности не выше 90%."
+            },
+            {
+              "doc_id": "DOC-018",
+              "clause": "2.3.а",
+              "page": 7,
+              "quote": "Проверку необходимо проводить при температуре от 13°C до 30°С и\nотносительной влажности не выше 90%."
+            }
+          ]
+        }
+      ],
+      "coverage": {
+        "ALL": {
+          "claims": 448,
+          "modal_requirements": 162,
+          "modal_with_action": 59,
+          "modal_with_entity": 6,
+          "action_share": 0.364
+        },
+        "EN": {
+          "claims": 16,
+          "modal_requirements": 10,
+          "modal_with_action": 0,
+          "modal_with_entity": 0,
+          "action_share": 0.0
+        },
+        "RU": {
+          "claims": 432,
+          "modal_requirements": 152,
+          "modal_with_action": 59,
+          "modal_with_entity": 6,
+          "action_share": 0.388
+        }
+      },
+      "golden": {
+        "passed": 9,
+        "checks": 9,
+        "failed": []
+      },
+      "actions": {
+        "labels": 21,
+        "quote_not_found": 1,
+        "filled": 14,
+        "correct": 10
+      },
+      "seconds": {
+        "upload": 153.9,
+        "analysis": 1.1
+      },
+      "warnings": 146,
+      "verified_spans": 467
+    }
   },
   "macos": {
     "baseline": {
