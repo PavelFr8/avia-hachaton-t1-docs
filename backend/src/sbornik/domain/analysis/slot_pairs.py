@@ -105,10 +105,13 @@ def _words_of(lemmas: list[tuple[str, str]], parts: set[str]) -> set[str]:
 
 
 def _narrowing(lemmas: list[tuple[str, str]]) -> str | None:
-    """An ordinal or a code on one side only picks out a specific object,
+    """A one-sided negation changes the action; an ordinal or code
+    picks out a specific object,
     e.g. «торца второго держателя» against «торца». Other one-sided words
     are a longer or shorter quote of the same requirement."""
-    if _words_of(lemmas, {_ORDINAL, _CODE}):
+    if _words_of(lemmas, {_ORDINAL, _CODE}) or any(
+        word == "не" for word, _ in lemmas
+    ):
         return " ".join(word for word, _ in lemmas)
     return None
 
@@ -116,7 +119,7 @@ def _narrowing(lemmas: list[tuple[str, str]]) -> str | None:
 def contrasting_condition(left: str, right: str) -> str | None:
     """Return the differing condition, or None if one text restates the
     other. Inserted or dropped words are allowed unless they add an
-    ordinal or a code; replaced qualifiers, replaced prepositions
+    ordinal, a code or negation; replaced qualifiers, replaced prepositions
     («до» / «после») and replacements inside «для … / при …» are not."""
     left_lemmas, right_lemmas = _lemmas(left), _lemmas(right)
     left_words = [word for word, _ in left_lemmas]
