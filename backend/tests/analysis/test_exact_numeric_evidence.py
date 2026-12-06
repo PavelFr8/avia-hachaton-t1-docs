@@ -80,8 +80,27 @@ def test_close_values_with_the_same_suffix_keep_both_actual_results(client):
     left = "Оставляют 2,006 см между выступами на салазках."
     right = "Оставляют 20 мм между выступами на салазках."
     [card], _ = findings(client, left, right)
-    assert card["verdict"] == "compatible"
+    assert card["verdict"] == "conflict"
     explanation = card["explanation"]
     for token in ("между выступами на салазках", "20,06 мм", "20 мм"):
         assert token in explanation
-    assert "в пределах точности" in explanation
+    assert "разные точные значения" in explanation
+
+
+@pytest.mark.parametrize(
+    ("left", "right", "outcome"),
+    [
+        ("100 мм", "100,4 мм", "incompatible"),
+        ("10 см", "100,4 мм", "incompatible"),
+        ("10 см", "100 мм", "equal_after_conversion"),
+        ("10,0 ± 0,1 см", "100 ± 1 мм", "equal_after_conversion"),
+        ("100 ± 1 мм", "100,4 ± 1 мм", "limits_differ"),
+        ("100 ± 0,1 мм", "100,4 ± 0,1 мм", "incompatible"),
+    ],
+)
+def test_exact_nominals_and_printed_tolerances(client, left, right, outcome):
+    frame = "Номинальная длина мерной пластинки составляет {}."
+    [card], [row] = findings(client, frame.format(left), frame.format(right))
+    assert card["subtype"] == outcome
+    assert row["quote_a"] == frame.format(left)
+    assert row["quote_b"] == frame.format(right)

@@ -91,10 +91,8 @@ def explain_exact_values(result, left, right):
     conversion = _amounts(left_value, right_value)
     if result.subtype == Subtype.INCOMPATIBLE:
         outcome = "Требования задают разные точные значения"
-    elif left_value.base_low == right_value.base_low:
-        outcome = "Оба требования задают одно значение"
     else:
-        outcome = "Значения совпадают в пределах точности сравнения"
+        outcome = "Оба требования задают одно значение"
     comparison = f"{conversion}. {outcome}."
     condition = f"{subject}. {comparison}"
     resolution = result.resolution

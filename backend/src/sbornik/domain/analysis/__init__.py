@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 import datetime as dt
+from fractions import Fraction
 import math
 import re
 from typing import Iterable
@@ -21,6 +22,10 @@ from sbornik.domain.analysis.observations import observation_evaluation
 from sbornik.domain.analysis.phrasing import explain  # noqa: F401 (public API)
 from sbornik.domain.analysis.proposals import proposal_for
 from sbornik.domain.analysis.recommendations import recommend
+from sbornik.domain.analysis.replacement_cycles import (
+    replacement_cycles,
+    review_replacement_cycles,
+)
 from sbornik.domain.analysis.source_authority import (
     apply_source_instructions,
     review_disputed_priorities,
@@ -147,8 +152,12 @@ def analyze(
 ) -> list[Finding]:
     """Сравнивает пары утверждений без чтения sample-файлов и без LLM."""
     del llm
+    cycles = replacement_cycles(
+        {doc.doc_id: doc for doc in documents}, claims, settings.analysis_date
+    )
+    disputed = {doc_id for members, _ in cycles for doc_id in members}
     documents_by_id = _enrich_documents_from_claims(
-        documents, claims, settings.analysis_date
+        documents, claims, settings.analysis_date, disputed
     )
     filing_authorities = filing.authority_evidence(
         claims, documents_by_id, settings.analysis_date
@@ -227,6 +236,7 @@ def analyze(
         )
         if result is not None and result.verdict == Verdict.CONFLICT:
             evaluations.append((a, b, result))
+    evaluations = review_replacement_cycles(evaluations, cycles)
     evaluations.sort(
         key=lambda item: (
             item[2].proposal is None,
@@ -828,6 +838,8 @@ def _renamed_documents(documents, claims, day):
             old = _replacement_target(ref, documents)
             if not old or not old.designation or not successor.designation:
                 continue
+            if (old.effective_date or old.version_date or day) > day:
+                continue
             if _normalise(old.designation) == _normalise(
                 successor.designation
             ):
@@ -886,12 +898,12 @@ def _renamed_documents(documents, claims, day):
 
 
 def _enrich_documents_from_claims(
-    documents: list[Document], claims: list[Claim], day: dt.date
+    documents: list[Document], claims: list[Claim], day: dt.date, disputed
 ) -> dict[str, Document]:
     """Восстанавливает минимум метаданных из разобранной шапки документа."""
     result = {document.doc_id: document for document in documents}
     for metadata in claims:
-        if not _declares_replacement(metadata):
+        if metadata.doc_id in disputed or not _declares_replacement(metadata):
             continue
         successor = result.get(metadata.doc_id)
         if (
@@ -906,7 +918,12 @@ def _enrich_documents_from_claims(
             continue
         for reference in metadata.references:
             previous = _replacement_target(reference, result)
-            if previous is None:
+            if (
+                previous is None
+                or previous.doc_id in disputed
+                or (previous.effective_date or previous.version_date or day)
+                > day
+            ):
                 continue
             successor_updates: dict[str, object] = {
                 "designation": successor.designation or reference.designation,
@@ -1749,9 +1766,14 @@ def _convert(
     target = _UNIT_FACTORS.get(_normalise_unit(base_unit or ""))
     if source is None:
         return None
+    # Match the parser: decimal unit scales are applied before rounding once
+    # to the float stored in the contract, including for older saved claims.
+    if not math.isfinite(value):
+        return value
+    base = Fraction(str(value)) * Fraction(str(source[1]))
     if target is None or source[0] != target[0]:
-        return value * source[1]
-    return value * source[1] / target[1]
+        return float(base)
+    return float(base / Fraction(str(target[1])))
 
 
 def _interval_equal(
@@ -1761,17 +1783,10 @@ def _interval_equal(
     b: Constraint,
 ) -> bool:
     return (
-        _close(left[0], right[0])
-        and _close(left[1], right[1])
+        left == right
         and a.low_inclusive == b.low_inclusive
         and a.high_inclusive == b.high_inclusive
     )
-
-
-def _close(left: float, right: float) -> bool:
-    if math.isinf(left) or math.isinf(right):
-        return left == right
-    return math.isclose(left, right, rel_tol=0.005, abs_tol=1e-9)
 
 
 def _disjoint_intervals(left, right, a, b):
@@ -1779,11 +1794,7 @@ def _disjoint_intervals(left, right, a, b):
         (left[1], right[0], a.high_inclusive and b.low_inclusive),
         (right[1], left[0], b.high_inclusive and a.low_inclusive),
     ):
-        if upper < lower and not _close(upper, lower):
-            return True
-        if not closed and math.isclose(
-            upper, lower, rel_tol=1e-12, abs_tol=0.0
-        ):
+        if upper < lower or (upper == lower and not closed):
             return True
     return False
 

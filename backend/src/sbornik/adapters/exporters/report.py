@@ -222,13 +222,13 @@ def _source_details(document: Document) -> str:
     return " · ".join(parts)
 
 
-def _location(span: Span) -> str:
+def source_location(span: Span) -> str:
     parts = [span.clause_label]
     if span.line is not None:
         parts.append(f"строка {span.line}")
     if span.page is not None:
         parts.append(f"стр. {span.page}")
-    return ", ".join(parts)
+    return ", ".join(filter(None, parts)) or f"символы {span.start}–{span.end}"
 
 
 def _quote(caption: str, span: Span, documents: dict[str, Document]):
@@ -237,7 +237,7 @@ def _quote(caption: str, span: Span, documents: dict[str, Document]):
         caption=caption,
         file_name=document.file_name if document else span.doc_id,
         document=_document_label(document),
-        location=_location(span),
+        location=source_location(span),
         quote=span.quote,
     )
 
