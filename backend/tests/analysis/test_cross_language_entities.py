@@ -29,9 +29,7 @@ def test_english_unit_name_pairs_with_russian_requirement(client, tmp_path):
     )
     upload(client, [russian, english])
     job = analyze(client)
-    findings = client.get(
-        f"/api/analyses/{job['run_id']}/findings"
-    ).json()
+    findings = client.get(f"/api/analyses/{job['run_id']}/findings").json()
     subjects = {
         (f["claim_a"]["entity_key"], f["claim_a"]["attribute_key"])
         for f in findings
