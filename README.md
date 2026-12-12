@@ -8,6 +8,8 @@
 
 [Открыть демокомплект](https://github.com/PavelFr8/avia-hachaton-t1-docs/tree/main/corpus/synthetic/demo) · [Правила выбора правки](https://github.com/PavelFr8/avia-hachaton-t1-docs/blob/main/docs/decision-logic.md)
 
+[Посмотреть статичное демо](docs/demo/index.html)
+
 ## Что получает эксперт
 
 После загрузки двух демонстрационных документов система сформировала **8 карточек**. Эксперт видит номера пунктов, сопоставляет требования и фиксирует решение. Итог доступен в JSON, HTML и DOCX.
